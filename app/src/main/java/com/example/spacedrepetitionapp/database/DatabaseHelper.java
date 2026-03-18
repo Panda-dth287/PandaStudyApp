@@ -1,0 +1,140 @@
+package com.example.spacedrepetitionapp.database;
+
+import android.content.ContentValues;
+import android.content.Context;
+import android.database.sqlite.SQLiteDatabase;
+import android.database.sqlite.SQLiteOpenHelper;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+
+public class DatabaseHelper extends SQLiteOpenHelper {
+    private static final String db_name = "SpacedRepetition.db";
+    private static final int db_version = 1;
+    private Context mContext;
+    private static DatabaseHelper instance;
+
+    public static synchronized  DatabaseHelper getInstance(Context context){
+        if(instance==null){
+            instance = new DatabaseHelper(context.getApplicationContext());
+        }
+        return instance;
+    }
+
+    private DatabaseHelper(Context context){
+        super(context, db_name, null, db_version);
+        this.mContext = context;
+    }
+
+    @Override
+    public void onCreate(SQLiteDatabase db) {
+        db.execSQL("CREATE TABLE User (userId TEXT PRIMARY KEY, username TEXT, password TEXT, " +
+                "email TEXT, lastSyncTime LONG, token TEXT)");
+
+        db.execSQL("CREATE TABLE Topic (topicId TEXT PRIMARY KEY, topicName TEXT, isDefault INTEGER, " +
+                "totalCards INTEGER, userId TEXT, FOREIGN KEY(userId) REFERENCES User(userId))");
+
+        db.execSQL("CREATE TABLE Flashcard (cardId TEXT PRIMARY KEY, frontWord TEXT, backMeaning TEXT, " +
+                "ipa TEXT, wordType TEXT, example TEXT, topicId TEXT, nextReviewDate LONG, easeFactor REAL, " +
+                "interval INTEGER, repetition INTEGER, status TEXT, isSynced INTEGER, " +
+                "FOREIGN KEY(topicId) REFERENCES Topic(topicId))");
+
+        seedData(db);
+    }
+
+    @Override
+    public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        db.execSQL("DROP TABLE IF EXISTS Flashcard");
+        db.execSQL("DROP TABLE IF EXISTS Topic");
+        db.execSQL("DROP TABLE IF EXISTS User");
+        onCreate(db);
+    }
+
+    private String loadJSONFromAsset(String fileName){
+        StringBuilder content = new StringBuilder();
+        try(InputStream is = mContext.getAssets().open(fileName)){
+            BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
+            String line;
+            while((line = br.readLine()) != null){
+                content.append(line);
+            }
+            return content.toString();
+        }
+        catch (IOException ex){
+            ex.printStackTrace();
+        }
+        return null;
+    }
+    private void seedData(SQLiteDatabase db) {
+        try {
+            JSONArray users = new JSONArray(loadJSONFromAsset("users.json"));
+            for(int i=0; i < users.length(); i++){
+                JSONObject obj = users.getJSONObject(i);
+                ContentValues v = new ContentValues();
+
+                v.put("userId", obj.getString("userId"));
+                v.put("username", obj.getString("username"));
+                v.put("password", obj.getString("password"));
+                v.put("email", obj.getString("email"));
+                v.put("lastSyncTime", obj.getLong("lastSyncTime"));
+                v.put("token", obj.getString("token"));
+                db.insert("User", null, v);
+            }
+
+            JSONArray topics = new JSONArray(loadJSONFromAsset("topics.json"));
+            for (int i = 0; i < topics.length(); i++) {
+                JSONObject obj = topics.getJSONObject(i);
+                ContentValues v = new ContentValues();
+
+                v.put("topicId", obj.getString("topicId"));
+                v.put("topicName", obj.getString("topicName"));
+                v.put("isDefault", obj.getBoolean("isDefault") ? 1 : 0);
+                v.put("totalCards", obj.getInt("totalCards"));
+                v.put("userId", obj.getString("userId"));
+                db.insert("Topic", null, v);
+            }
+
+            JSONArray cards = new JSONArray(loadJSONFromAsset("flashcards.json"));
+            for (int i = 0; i < cards.length(); i++) {
+                JSONObject obj = cards.getJSONObject(i);
+                ContentValues v = new ContentValues();
+
+                v.put("cardId", obj.getString("cardId"));
+                v.put("frontWord", obj.getString("frontWord"));
+                v.put("backMeaning", obj.getString("backMeaning"));
+                v.put("ipa", obj.getString("ipa"));
+                v.put("wordType", obj.getString("wordType"));
+                v.put("example", obj.getString("example"));
+                v.put("topicId", obj.getString("topicId"));
+                v.put("nextReviewDate", obj.getLong("nextReviewDate"));
+                v.put("easeFactor", obj.getDouble("easeFactor"));
+                v.put("interval", obj.getInt("interval"));
+                v.put("repetition", obj.getInt("repetition"));
+                v.put("status", obj.getString("status"));
+                v.put("isSynced", obj.getInt("isSynced"));
+                db.insert("Flashcard", null, v);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    public android.database.Cursor getCardsByTopic(String topicId){
+        SQLiteDatabase db = this.getReadableDatabase();
+        return db.rawQuery("SELECT * FROM Flashcard WHERE topicId = ?", new String[]{topicId});
+    }
+
+    public android.database.Cursor getAllDueCards(String currentUserId){
+        SQLiteDatabase db = this.getReadableDatabase();
+        long currentTime = System.currentTimeMillis();
+        String query = "SELECT F.* FROM Flashcard F JOIN Topic T ON F.topicId = T.topicId " +
+                "WHERE F.nextReviewDate <= ? AND (T.userId = 'SYSTEM' OR T.userId = ?)";
+        return db.rawQuery(query, new String[]{String.valueOf(currentTime), currentUserId});
+    }
+}

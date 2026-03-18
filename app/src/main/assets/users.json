@@ -1,0 +1,5 @@
+[
+  {"userId": "user_01", "username": "hieu_backend", "password": "123", "email": "hieu@st.vimaru.edu.vn", "lastSyncTime": 0, "token": "tk_01"},
+  {"userId": "user_02", "username": "truong_frontend", "password": "123", "email": "truong@st.vimaru.edu.vn", "lastSyncTime": 0, "token": "tk_02"},
+  {"userId": "user_03", "username": "hung_tester", "password": "123", "email": "hung@st.vimaru.edu.vn", "lastSyncTime": 0, "token": "tk_03"}
+]

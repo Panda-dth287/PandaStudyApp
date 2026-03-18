@@ -1,0 +1,77 @@
+package com.example.spacedrepetitionapp.ui.adapters;
+
+import android.content.Intent;
+import android.database.Cursor;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.example.spacedrepetitionapp.R;
+
+public class TopicAdapter extends RecyclerView.Adapter<TopicAdapter.TopicViewHolder> {
+    private Cursor cursor;
+
+    public TopicAdapter(Cursor cursor){
+        this.cursor = cursor;
+    }
+
+    public static class TopicViewHolder extends RecyclerView.ViewHolder{
+        TextView tvName, tvCount;
+        public TopicViewHolder(@NonNull View itemView){
+            super(itemView);
+            tvName = itemView.findViewById(R.id.tvTopicName);
+            tvCount = itemView.findViewById(R.id.tvWordCount);
+        }
+    }
+
+    @NonNull
+    @Override
+    public TopicAdapter.TopicViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_topic, parent, false);
+        return new TopicViewHolder(view);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull TopicAdapter.TopicViewHolder holder, int position) {
+        if(cursor != null && cursor.moveToPosition(position)){
+           bindData(holder);
+           addEvents(holder);
+        }
+    }
+
+    @Override
+    public int getItemCount() {
+        return (cursor != null) ? cursor.getCount() : 0;
+    }
+
+    private void bindData(TopicViewHolder holder){
+        String name = cursor.getString(cursor.getColumnIndexOrThrow("topicName"));
+        int count = cursor.getInt(cursor.getColumnIndexOrThrow("totalCards"));
+        holder.tvName.setText(name);
+        holder.tvCount.setText(count + " từ");
+    }
+
+    private void addEvents(TopicViewHolder holder){
+        holder.itemView.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                int position = holder.getBindingAdapterPosition();
+                if(position != RecyclerView.NO_POSITION && cursor.moveToPosition(position)){
+                    String topicId = cursor.getString(cursor.getColumnIndexOrThrow("topicId"));
+                    String topicName = cursor.getString(cursor.getColumnIndexOrThrow("topicName"));
+
+                    Intent intent = new Intent(v.getContext(), com.example.spacedrepetitionapp.
+                            ui.activities.WordList.class);
+                    intent.putExtra("topicId", topicId);
+                    intent.putExtra("topicName", topicName);
+
+                    v.getContext().startActivity(intent);
+                }
+            }
+        });
+    }
+}

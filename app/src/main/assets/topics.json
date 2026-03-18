@@ -1,0 +1,72 @@
+[
+  {
+    "topicId": "topic_01",
+    "topicName": "Daily Communication",
+    "isDefault": true,
+    "totalCards": 15,
+    "userId": "SYSTEM"
+  },
+  {
+    "topicId": "topic_02",
+    "topicName": "Cuisine & Cooking",
+    "isDefault": true,
+    "totalCards": 15,
+    "userId": "SYSTEM"
+  },
+  {
+    "topicId": "topic_03",
+    "topicName": "Travel & Exploration",
+    "isDefault": true,
+    "totalCards": 15,
+    "userId": "SYSTEM"
+  },
+  {
+    "topicId": "topic_04",
+    "topicName": "Health & Fitness",
+    "isDefault": true,
+    "totalCards": 15,
+    "userId": "SYSTEM"
+  },
+  {
+    "topicId": "topic_05",
+    "topicName": "Movie & Entertainment",
+    "isDefault": true,
+    "totalCards": 15,
+    "userId": "SYSTEM"
+  },
+  {
+    "topicId": "topic_06",
+    "topicName": "Business English",
+    "isDefault": true,
+    "totalCards": 15,
+    "userId": "SYSTEM"
+  },
+  {
+    "topicId": "topic_07",
+    "topicName": "Nature & Environment",
+    "isDefault": true,
+    "totalCards": 15,
+    "userId": "SYSTEM"
+  },
+  {
+    "topicId": "topic_08",
+    "topicName": "Academic Vocabulary",
+    "isDefault": true,
+    "totalCards": 15,
+    "userId": "SYSTEM"
+  },
+  {
+    "topicId": "topic_09",
+    "topicName": "Psychology & Emotions",
+    "isDefault": true,
+    "totalCards": 15,
+    "userId": "SYSTEM"
+  },
+  {
+    "topicId": "topic_10",
+    "topicName": "Space & Science",
+    "isDefault": true,
+    "totalCards": 15,
+    "userId": "SYSTEM"
+  }
+]

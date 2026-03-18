@@ -1,0 +1,66 @@
+package com.example.spacedrepetitionapp.ui.adapters;
+
+import android.database.Cursor;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+
+import androidx.annotation.NonNull;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.example.spacedrepetitionapp.R;
+
+public class WordAdapter extends RecyclerView.Adapter<WordAdapter.WordViewHolder> {
+    private Cursor cursor;
+    public WordAdapter(Cursor cursor){
+        this.cursor = cursor;
+    }
+
+    public static class WordViewHolder extends RecyclerView.ViewHolder{
+        TextView tvWordEng, tvWordType, tvWordIPA, tvWordViet;
+        public WordViewHolder(@NonNull View itemView){
+            super(itemView);
+            tvWordEng = itemView.findViewById(R.id.tvWordEng);
+            tvWordType = itemView.findViewById(R.id.tvWordType);
+            tvWordIPA = itemView.findViewById(R.id.tvWordIPA);
+            tvWordViet = itemView.findViewById(R.id.tvWordViet);
+        }
+    }
+
+    @NonNull
+    @Override
+    public WordAdapter.WordViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_word, parent, false);
+        return new WordViewHolder(view);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull WordAdapter.WordViewHolder holder, int position) {
+        if(cursor !=null && cursor.moveToPosition(position)){
+            bindData(holder);
+            addEvents(holder);
+        }
+    }
+
+    @Override
+    public int getItemCount() {
+        return (cursor != null) ? cursor.getCount() : 0;
+    }
+
+    private void bindData(WordViewHolder holder){
+        String wordEng = cursor.getString(cursor.getColumnIndexOrThrow("frontWord"));
+        String wordType = cursor.getString(cursor.getColumnIndexOrThrow("wordType"));
+        String wordIPA = cursor.getString(cursor.getColumnIndexOrThrow("ipa"));
+        String wordViet = cursor.getString(cursor.getColumnIndexOrThrow("backMeaning"));
+
+        holder.tvWordEng.setText(wordEng);
+        holder.tvWordType.setText(wordType);
+        holder.tvWordIPA.setText(wordIPA);
+        holder.tvWordViet.setText(wordViet);
+    }
+
+    private void addEvents(WordViewHolder holder){
+
+    }
+}
