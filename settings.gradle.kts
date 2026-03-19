@@ -16,8 +16,10 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
+        maven { url = uri("https://jitpack.io") }
     }
 }
 
-rootProject.name = "Spaced Repetition App"
+rootProject.name = "xml_Englishapp"
 include(":app")
+ 
