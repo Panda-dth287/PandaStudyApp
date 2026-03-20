@@ -5,6 +5,7 @@ import android.database.Cursor;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageButton;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -21,10 +22,13 @@ public class TopicAdapter extends RecyclerView.Adapter<TopicAdapter.TopicViewHol
 
     public static class TopicViewHolder extends RecyclerView.ViewHolder{
         TextView tvName, tvCount;
+        private ImageButton btnPlayTopic;
+
         public TopicViewHolder(@NonNull View itemView){
             super(itemView);
             tvName = itemView.findViewById(R.id.tvTopicName);
             tvCount = itemView.findViewById(R.id.tvWordCount);
+            btnPlayTopic = itemView.findViewById(R.id.btnPlayTopic);
         }
     }
 
@@ -56,7 +60,7 @@ public class TopicAdapter extends RecyclerView.Adapter<TopicAdapter.TopicViewHol
     }
 
     private void addEvents(TopicViewHolder holder){
-        holder.itemView.setOnClickListener(new View.OnClickListener() {
+        View.OnClickListener openWordList = new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 int position = holder.getBindingAdapterPosition();
@@ -64,14 +68,15 @@ public class TopicAdapter extends RecyclerView.Adapter<TopicAdapter.TopicViewHol
                     String topicId = cursor.getString(cursor.getColumnIndexOrThrow("topicId"));
                     String topicName = cursor.getString(cursor.getColumnIndexOrThrow("topicName"));
 
-                    Intent intent = new Intent(v.getContext(), com.example.spacedrepetitionapp.
-                            ui.activities.WordList.class);
+                    Intent intent = new Intent(v.getContext(), com.example.spacedrepetitionapp.ui.activities.WordList.class);
                     intent.putExtra("topicId", topicId);
                     intent.putExtra("topicName", topicName);
 
                     v.getContext().startActivity(intent);
                 }
             }
-        });
+        };
+        holder.itemView.setOnClickListener(openWordList);
+        holder.btnPlayTopic.setOnClickListener(openWordList);
     }
 }
