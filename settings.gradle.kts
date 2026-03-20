@@ -20,6 +20,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "xml_Englishapp"
+rootProject.name = "SpacedRepetition_Integrated"
 include(":app")
  
