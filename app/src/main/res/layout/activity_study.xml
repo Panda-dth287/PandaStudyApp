@@ -37,23 +37,21 @@
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="30dp"
         android:layout_marginTop="30dp"
-        app:cardCornerRadius="20dp"
+        android:minHeight="250dp" app:cardCornerRadius="20dp"
         app:cardElevation="8dp"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/tvProgressText">
 
-        <LinearLayout
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:orientation="vertical"
+            android:layout_height="match_parent"
             android:padding="24dp">
 
             <LinearLayout
                 android:id="@+id/layoutFront"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:gravity="center"
                 android:orientation="vertical">
 
@@ -81,17 +79,14 @@
             <LinearLayout
                 android:id="@+id/layoutBack"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
+                android:layout_height="match_parent"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:visibility="gone">
-
-                <View
-                    android:layout_width="match_parent"
-                    android:layout_height="1dp"
-                    android:layout_marginBottom="24dp"
-                    android:background="@color/grey_200" />
+                android:visibility="invisible"> <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginBottom="24dp"
+                android:background="@color/grey_200" />
 
                 <TextView
                     android:id="@+id/tvStudyIPA"
@@ -111,7 +106,7 @@
                     android:textSize="24sp"
                     android:textStyle="bold" />
             </LinearLayout>
-        </LinearLayout>
+        </FrameLayout>
     </androidx.cardview.widget.CardView>
 
     <Button
