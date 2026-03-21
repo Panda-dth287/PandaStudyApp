@@ -48,8 +48,14 @@ public class MainActivity extends AppCompatActivity {
             else if(itemId == R.id.nav_search){
                 selected = new SearchFragment();
             }
+
             else if(itemId == R.id.nav_profile){
                 selected = new ProfileFragment();
+            }
+            else if(itemId == R.id.nav_thongke){
+                android.content.Intent intent = new android.content.Intent(MainActivity.this, thongke.class);
+                startActivity(intent);
+                return true;
             }
 
             if(selected != null){
