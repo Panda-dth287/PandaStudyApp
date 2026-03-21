@@ -5,6 +5,8 @@ import android.content.Context;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
+import com.example.spacedrepetitionapp.models.Flashcard;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -128,6 +130,19 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public android.database.Cursor getCardsByTopic(String topicId){
         SQLiteDatabase db = this.getReadableDatabase();
         return db.rawQuery("SELECT * FROM Flashcard WHERE topicId = ?", new String[]{topicId});
+    }
+
+    public void updateCardProgress(Flashcard flashcard){
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+
+        values.put("repetition", flashcard.getRepetition());
+        values.put("easeFactor", flashcard.getEaseFactor());
+        values.put("interval", flashcard.getInterval());
+        values.put("nextReviewDate", flashcard.getNextReviewDate());
+        values.put("status", flashcard.getStatus());
+
+        db.update("Flashcard", values, "cardId = ?", new String[]{flashcard.getCardId()});
     }
 
     public android.database.Cursor getAllDueCards(String currentUserId){

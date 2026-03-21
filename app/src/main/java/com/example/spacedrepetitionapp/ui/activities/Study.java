@@ -20,6 +20,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.spacedrepetitionapp.R;
+import com.example.spacedrepetitionapp.algorithm.SM2Engine;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.models.Flashcard;
 
@@ -89,6 +90,11 @@ public class Study extends AppCompatActivity {
                     card.setIpa(cursor.getString(cursor.getColumnIndexOrThrow("ipa")));
                     card.setExample(cursor.getString(cursor.getColumnIndexOrThrow("example")));
                     // Các trường khác phục vụ thuật toán SM2 có thể get thêm ở đây
+                    card.setNextReviewDate(cursor.getLong(cursor.getColumnIndexOrThrow("nextReviewDate")));
+                    card.setEaseFactor(cursor.getFloat(cursor.getColumnIndexOrThrow("easeFactor")));
+                    card.setInterval(cursor.getInt(cursor.getColumnIndexOrThrow("interval")));
+                    card.setRepetition(cursor.getInt(cursor.getColumnIndexOrThrow("repetition")));
+                    card.setStatus(cursor.getString(cursor.getColumnIndexOrThrow("status")));
 
                     flashcardList.add(card);
                 } while (cursor.moveToNext());
@@ -135,21 +141,23 @@ public class Study extends AppCompatActivity {
         tvProgressText.setText((index + 1) + " / " + flashcardList.size() + " từ");
     }
 
+    private void handleUserAssessment(int quality){
+        Flashcard currentCard = flashcardList.get(currentIndex);
+        SM2Engine.calculateNextReview(currentCard, quality);
+        DatabaseHelper.getInstance(this).updateCardProgress(currentCard);
+
+        currentIndex++;
+        showCard(currentIndex);
+    }
+
     private void addEvents() {
         // Nút lật thẻ
         btnFlipCard.setOnClickListener(v -> flipCardAnimation());
 
-        // Xử lý chung cho 4 nút đánh giá độ khó (Tạm thời chuyển sang thẻ tiếp theo)
-        View.OnClickListener nextCardListener = v -> {
-            // (Sau này chúng ta sẽ nhúng thuật toán SM2 vào đây để tính ngày ôn tập tiếp theo)
-            currentIndex++;
-            showCard(currentIndex);
-        };
-
-        btnAgain.setOnClickListener(nextCardListener);
-        btnHard.setOnClickListener(nextCardListener);
-        btnGood.setOnClickListener(nextCardListener);
-        btnEasy.setOnClickListener(nextCardListener);
+        btnAgain.setOnClickListener(v->handleUserAssessment(0));
+        btnHard.setOnClickListener(v->handleUserAssessment(1));
+        btnGood.setOnClickListener(v->handleUserAssessment(2));
+        btnEasy.setOnClickListener(v->handleUserAssessment(3));
     }
 
     private void flipCardAnimation() {
