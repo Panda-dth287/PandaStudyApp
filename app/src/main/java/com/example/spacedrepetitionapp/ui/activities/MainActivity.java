@@ -13,6 +13,7 @@ import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.ui.fragments.HomeFragment;
 import com.example.spacedrepetitionapp.ui.fragments.ProfileFragment;
 import com.example.spacedrepetitionapp.ui.fragments.SearchFragment;
+import com.example.spacedrepetitionapp.ui.fragments.ThongKeFragment;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 
 public class MainActivity extends AppCompatActivity {
@@ -53,9 +54,7 @@ public class MainActivity extends AppCompatActivity {
                 selected = new ProfileFragment();
             }
             else if(itemId == R.id.nav_thongke){
-                android.content.Intent intent = new android.content.Intent(MainActivity.this, thongke.class);
-                startActivity(intent);
-                return true;
+                selected = new ThongKeFragment();
             }
 
             if(selected != null){
