@@ -10,7 +10,7 @@
         android:title="Tra cứu" />
     <item
         android:id="@+id/nav_thongke"
-        android:icon="@android:drawable/ic_menu_sort_by_size"
+        android:icon="@drawable/ic_thongke"
         android:title="Thống kê" />
     <item
         android:id="@+id/nav_profile"
