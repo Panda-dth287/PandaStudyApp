@@ -2,6 +2,7 @@ package com.example.spacedrepetitionapp.database;
 
 import android.content.ContentValues;
 import android.content.Context;
+import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
@@ -145,11 +146,25 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.update("Flashcard", values, "cardId = ?", new String[]{flashcard.getCardId()});
     }
 
-    public android.database.Cursor getAllDueCards(String currentUserId){
+    public int getDueCardsCount(String currentUserId){
         SQLiteDatabase db = this.getReadableDatabase();
         long currentTime = System.currentTimeMillis();
-        String query = "SELECT F.* FROM Flashcard F JOIN Topic T ON F.topicId = T.topicId " +
-                "WHERE F.nextReviewDate <= ? AND (T.userId = 'SYSTEM' OR T.userId = ?)";
+        String query = "SELECT COUNT(*) FROM Flashcard F JOIN Topic T ON F.topicId = T.topicId WHERE F.nextReviewDate <= " +
+                "? AND F.repetition >= 1 AND (T.userId = 'SYSTEM' OR T.userId = ?)";
+        Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(currentTime), currentUserId});
+        int count = 0;
+        if(cursor.moveToFirst()){
+            count = cursor.getInt(0);
+        }
+        cursor.close();
+        return count;
+    }
+
+    public Cursor getDueCardsCursor(String currentUserId){
+        SQLiteDatabase db = this.getReadableDatabase();
+        long currentTime = System.currentTimeMillis();
+        String query = "SELECT F.* FROM Flashcard F JOIN Topic T ON F.topicId = T.topicId WHERE F.nextReviewDate <= ? " +
+                "AND F.repetition >= 1 AND (T.userId = 'SYSTEM' OR T.userId = ?) ORDER BY F.nextReviewDate ASC";
         return db.rawQuery(query, new String[]{String.valueOf(currentTime), currentUserId});
     }
 }

@@ -16,7 +16,8 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-        maven { url = uri("https://jitpack.io") }
+        // Cách viết chuẩn cho file .kts
+        maven { url = java.net.URI.create("https://jitpack.io") }
     }
 }
 

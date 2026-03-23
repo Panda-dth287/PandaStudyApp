@@ -45,7 +45,7 @@ public class Study extends AppCompatActivity {
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_study);
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.fragment_profile), (v, insets) -> {
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.study_activity), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
@@ -78,10 +78,17 @@ public class Study extends AppCompatActivity {
     }
 
     private void loadFlashcards() {
+        String mode = getIntent().getStringExtra("MODE");
         String topicId = getIntent().getStringExtra("topicId");
-        if (topicId != null) {
-            Cursor cursor = DatabaseHelper.getInstance(this).getCardsByTopic(topicId);
-            if (cursor != null && cursor.moveToFirst()) {
+        Cursor cursor;
+        if("REVIEW_ALL".equals(mode)){
+            cursor = DatabaseHelper.getInstance(this).getDueCardsCursor("user_01");
+        }
+        else{
+            cursor = DatabaseHelper.getInstance(this).getCardsByTopic(topicId);
+        }
+        if (cursor != null) {
+            if (cursor.moveToFirst()) {
                 do {
                     Flashcard card = new Flashcard();
                     card.setCardId(cursor.getString(cursor.getColumnIndexOrThrow("cardId")));
@@ -105,15 +112,18 @@ public class Study extends AppCompatActivity {
         if (!flashcardList.isEmpty()) {
             showCard(0);
         } else {
-            Toast.makeText(this, "Không tải được từ vựng!", Toast.LENGTH_SHORT).show();
+            String msg = "REVIEW_ALL".equals(mode) ? "Hôm nay bạn không có từ nào cần ôn tập!" : "Chủ đề này chưa có từ vựng!";
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
             finish();
         }
     }
 
     private void showCard(int index) {
+        String mode = getIntent().getStringExtra("MODE");
+        String msg = "REVIEW_ALL".equals(mode) ? "Bạn đã hoàn thành các từ cần ôn tập hôm nay!" : "Bạn đã hoàn thành phiên học!";
         if (index >= flashcardList.size()) {
-            Toast.makeText(this, "Bạn đã hoàn thành phiên học!", Toast.LENGTH_LONG).show();
-            finish(); // Thoát về màn hình WordList
+            Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+            finish();
             return;
         }
 
