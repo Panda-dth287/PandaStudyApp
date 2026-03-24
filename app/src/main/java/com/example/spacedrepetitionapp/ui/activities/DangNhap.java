@@ -1,6 +1,11 @@
 package com.example.spacedrepetitionapp.ui.activities;
 
+import android.content.Intent;
 import android.os.Bundle;
+import android.view.View;
+import android.widget.Button;
+import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.appcompat.app.AppCompatActivity;
@@ -9,18 +14,87 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.spacedrepetitionapp.R;
+import com.example.spacedrepetitionapp.database.DatabaseHelper;
+import com.google.android.material.textfield.TextInputEditText;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.firestore.FirebaseFirestore;
 
 public class DangNhap extends AppCompatActivity {
-
+    private TextInputEditText etLoginEmail, etLoginPassword;
+    private Button btnLoginSubmit;
+    private TextView tvGoToRegister;
+    private FirebaseAuth mAuth;
+    public void findViews(){
+        etLoginEmail = findViewById(R.id.etLoginEmail);
+        etLoginPassword = findViewById(R.id.etLoginPassword);
+        btnLoginSubmit = findViewById(R.id.btnLoginSubmit);
+        tvGoToRegister = findViewById(R.id.tvGoToRegister);
+    }
+    public void performLogin(){
+        String email = etLoginEmail.getText().toString().trim();
+        String pass = etLoginPassword.getText().toString().trim();
+        if(email.isEmpty() || pass.isEmpty()){
+            Toast.makeText(this, "Vui lòng nhập đủ Email và Mật khẩu!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        mAuth.signInWithEmailAndPassword(email, pass).addOnCompleteListener(this, task -> {
+            if(task.isSuccessful()){
+                String uid = mAuth.getCurrentUser().getUid();
+                DatabaseHelper db = DatabaseHelper.getInstance(this);
+                if(!db.isUserExists(uid)){
+                    FirebaseFirestore.getInstance().collection("Users").document(uid).get().addOnSuccessListener(documentSnapshot -> {
+                        if(documentSnapshot.exists()){
+                            String userName = documentSnapshot.getString("username");
+                            String userEmail = documentSnapshot.getString("email");
+                            db.addUser(uid, userName, userEmail);
+                        }
+                        finishLogin();
+                    }).addOnFailureListener(e -> finishLogin());
+                }
+                else{
+                    finishLogin();
+                }
+            }
+            else{
+                String error = task.getException() != null ? task.getException().getMessage() : "Sai tài khoản hoặc mật khẩu!";
+                Toast.makeText(DangNhap.this, "Lỗi: " + error, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+    public void finishLogin(){
+        Toast.makeText(DangNhap.this, "Chào mừng bạn trở lại!", Toast.LENGTH_SHORT).show();
+        Intent intent = new Intent(DangNhap.this, MainActivity.class);
+        startActivity(intent);
+        finish();
+    }
+    public void addEvents(){
+        btnLoginSubmit.setOnClickListener(v->performLogin());
+        tvGoToRegister.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent intent = new Intent(DangNhap.this, DangKy.class);
+                startActivity(intent);
+            }
+        });
+    }
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_dang_nhap);
+        mAuth = FirebaseAuth.getInstance();
+        if(mAuth.getCurrentUser() != null){
+            Intent intent = new Intent(DangNhap.this, MainActivity.class);
+            startActivity(intent);
+            finish();
+        }
+
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.dangnhap_activity), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+        findViews();
+        addEvents();
     }
 }
