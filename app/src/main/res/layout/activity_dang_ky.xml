@@ -7,7 +7,7 @@
     android:fillViewport="true">
 
     <LinearLayout
-        android:id="@+id/word_list_activity_root"
+        android:id="@+id/dangky_activity_root"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_horizontal"
@@ -48,6 +48,20 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:padding="24dp">
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="16dp"
+                    android:hint="Tên hiển thị (Username)"
+                    app:startIconDrawable="@android:drawable/ic_menu_edit">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etRegUsername"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textPersonName" />
+                </com.google.android.material.textfield.TextInputLayout>
 
                 <com.google.android.material.textfield.TextInputLayout
                     style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
@@ -86,7 +100,7 @@
                     android:layout_marginTop="16dp"
                     android:hint="Xác nhận mật khẩu"
                     app:passwordToggleEnabled="true"
-                    app:startIconDrawable="@android:drawable/ic_menu_edit">
+                    app:startIconDrawable="@android:drawable/ic_lock_idle_lock">
 
                     <com.google.android.material.textfield.TextInputEditText
                         android:id="@+id/etRegConfirm"
@@ -101,7 +115,7 @@
                     android:layout_height="60dp"
                     android:layout_marginTop="32dp"
                     android:backgroundTint="@color/primary"
-                    android:text="BẮT ĐẦU NGAY"
+                    android:text="ĐĂNG KÝ"
                     android:textSize="16sp"
                     android:textStyle="bold"
                     app:cornerRadius="30dp" />

@@ -1,6 +1,7 @@
 package com.example.spacedrepetitionapp.ui.fragments;
 
 import android.content.Intent;
+import android.database.Cursor;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -17,10 +18,12 @@ import androidx.fragment.app.Fragment;
 
 import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 public class ProfileFragment extends Fragment {
-    private TextView tvTotalDue;
-    private Button btnStudyAll;
+    private TextView tvTotalDue, tvUserName, tvUserEmail;
+    private Button btnStudyAll, btnLogout;
     private View view;
 
     public ProfileFragment() {
@@ -35,7 +38,10 @@ public class ProfileFragment extends Fragment {
 
     public void findViews(){
         tvTotalDue = view.findViewById(R.id.tvTotalDue);
+        tvUserName = view.findViewById(R.id.tvUserName);
+        tvUserEmail = view.findViewById(R.id.tvUserEmail);
         btnStudyAll = view.findViewById(R.id.btnStudyAll);
+        btnLogout = view.findViewById(R.id.btnLogout);
     }
 
     public void addEvents(){
@@ -45,6 +51,15 @@ public class ProfileFragment extends Fragment {
                 Intent intent = new Intent(getActivity(), com.example.spacedrepetitionapp.ui.activities.Study.class);
                 intent.putExtra("MODE", "REVIEW_ALL");
                 startActivity(intent);
+            }
+        });
+        btnLogout.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                FirebaseAuth.getInstance().signOut();
+                Intent intent = new Intent(getActivity(), com.example.spacedrepetitionapp.ui.activities.DangNhap.class);
+                startActivity(intent);
+                getActivity().finish();
             }
         });
     }
@@ -63,9 +78,26 @@ public class ProfileFragment extends Fragment {
     @Override
     public void onResume(){
         super.onResume();
-        int count = DatabaseHelper.getInstance(getContext()).getDueCardsCount("user_01");
-        if(tvTotalDue != null){
-            tvTotalDue.setText(count + " từ");
+        FirebaseUser fbu = FirebaseAuth.getInstance().getCurrentUser();
+        if(fbu != null){
+            String uid = fbu.getUid();
+            if(tvUserEmail != null){
+                tvUserEmail.setText(fbu.getEmail());
+            }
+
+            Cursor cursor = DatabaseHelper.getInstance(getContext()).getUserById(uid);
+            if(cursor != null && cursor.moveToFirst()){
+                int nameIndex = cursor.getColumnIndex("username");
+                if(nameIndex != -1){
+                    String name = cursor.getString(nameIndex);
+                    tvUserName.setText(name);
+                }
+                cursor.close();
+            }
+            int count = DatabaseHelper.getInstance(getContext()).getDueCardsCount(uid);
+            if(tvTotalDue != null){
+                tvTotalDue.setText(count + " từ");
+            }
         }
     }
 }

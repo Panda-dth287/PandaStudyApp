@@ -59,6 +59,28 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         onCreate(db);
     }
 
+    public long addUser(String uid, String username, String email){
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put("userId", uid);
+        values.put("username", username);
+        values.put("email", email);
+        values.put("password", "");
+        values.put("lastSyncTime", 0);
+        values.put("token", "");
+        return db.insert("User", null, values);
+    }
+    public Cursor getUserById(String uid){
+        SQLiteDatabase db = this.getReadableDatabase();
+        return db.rawQuery("SELECT * FROM User WHERE userId = ?", new String[]{uid});
+    }
+    public boolean isUserExists(String uid){
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT 1 FROM User WHERE userId = ?", new String[]{uid});
+        boolean exists = cursor.getCount() > 0;
+        cursor.close();
+        return exists;
+    }
     private String loadJSONFromAsset(String fileName){
         StringBuilder content = new StringBuilder();
         try(InputStream is = mContext.getAssets().open(fileName)){
@@ -76,19 +98,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
     private void seedData(SQLiteDatabase db) {
         try {
-            JSONArray users = new JSONArray(loadJSONFromAsset("users.json"));
-            for(int i=0; i < users.length(); i++){
-                JSONObject obj = users.getJSONObject(i);
-                ContentValues v = new ContentValues();
-
-                v.put("userId", obj.getString("userId"));
-                v.put("username", obj.getString("username"));
-                v.put("password", obj.getString("password"));
-                v.put("email", obj.getString("email"));
-                v.put("lastSyncTime", obj.getLong("lastSyncTime"));
-                v.put("token", obj.getString("token"));
-                db.insert("User", null, v);
-            }
 
             JSONArray topics = new JSONArray(loadJSONFromAsset("topics.json"));
             for (int i = 0; i < topics.length(); i++) {
