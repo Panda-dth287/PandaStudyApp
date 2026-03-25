@@ -176,4 +176,17 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "AND F.repetition >= 1 AND (T.userId = 'SYSTEM' OR T.userId = ?) ORDER BY F.nextReviewDate ASC";
         return db.rawQuery(query, new String[]{String.valueOf(currentTime), currentUserId});
     }
+    public int countCardsByStatus(String currentUserId, String status) {
+        android.database.sqlite.SQLiteDatabase db = this.getReadableDatabase();
+        // Tìm các thẻ thuộc về user này (hoặc thẻ mặc định 'SYSTEM') và có status tương ứng
+        String query = "SELECT COUNT(*) FROM Flashcard F JOIN Topic T ON F.topicId = T.topicId " +
+                "WHERE (T.userId = 'SYSTEM' OR T.userId = ?) AND F.status = ?";
+        android.database.Cursor cursor = db.rawQuery(query, new String[]{currentUserId, status});
+        int count = 0;
+        if (cursor.moveToFirst()) {
+            count = cursor.getInt(0);
+        }
+        cursor.close();
+        return count;
+    }
 }
