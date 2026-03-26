@@ -23,6 +23,7 @@ import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.algorithm.SM2Engine;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.models.Flashcard;
+import com.google.firebase.auth.FirebaseAuth;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -80,12 +81,13 @@ public class Study extends AppCompatActivity {
     private void loadFlashcards() {
         String mode = getIntent().getStringExtra("MODE");
         String topicId = getIntent().getStringExtra("topicId");
+        String currentUserId = FirebaseAuth.getInstance().getUid();
         Cursor cursor;
         if("REVIEW_ALL".equals(mode)){
-            cursor = DatabaseHelper.getInstance(this).getDueCardsCursor("user_01");
+            cursor = DatabaseHelper.getInstance(this).getDueCardsCursor(currentUserId);
         }
         else{
-            cursor = DatabaseHelper.getInstance(this).getCardsByTopic(topicId);
+            cursor = DatabaseHelper.getInstance(this).getCardsByTopic(topicId, currentUserId);
         }
         if (cursor != null) {
             if (cursor.moveToFirst()) {
@@ -153,8 +155,9 @@ public class Study extends AppCompatActivity {
 
     private void handleUserAssessment(int quality){
         Flashcard currentCard = flashcardList.get(currentIndex);
+        String currentUserId = FirebaseAuth.getInstance().getUid();
         SM2Engine.calculateNextReview(currentCard, quality);
-        DatabaseHelper.getInstance(this).updateCardProgress(currentCard);
+        DatabaseHelper.getInstance(this).saveOrUpdateProgress(currentCard, currentUserId);
 
         currentIndex++;
         showCard(currentIndex);

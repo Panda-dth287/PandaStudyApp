@@ -1,5 +1,9 @@
 package com.example.spacedrepetitionapp.ui.fragments;
 
+import android.app.AlertDialog;
+import android.content.ContentValues;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.KeyEvent;
@@ -7,6 +11,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -28,8 +33,13 @@ import com.example.spacedrepetitionapp.api.FreeDictApi;
 import com.example.spacedrepetitionapp.api.FreeDictResponse;
 import com.example.spacedrepetitionapp.api.MyMemoryApi;
 import com.example.spacedrepetitionapp.api.MyMemoryResponse;
+import com.example.spacedrepetitionapp.database.DatabaseHelper;
+import com.example.spacedrepetitionapp.models.Flashcard;
+import com.google.firebase.auth.FirebaseAuth;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -272,8 +282,20 @@ public class SearchFragment extends Fragment {
     }
 
     private void showAddToTopicDialog() {
+        String currentWord = tvResultWord.getText().toString().trim();
+        DatabaseHelper dbHelper = DatabaseHelper.getInstance(requireContext());
+        String currentUserId = FirebaseAuth.getInstance().getUid();
+        String existingTopicName = dbHelper.getTopicNameIfWordExists(currentWord, currentUserId);
+
+        if(existingTopicName != null){
+            new AlertDialog.Builder(getContext()).setTitle("Từ đã tồn tại").
+                    setMessage("Từ '" + currentWord + "' đã có trong chủ đề: " + existingTopicName +
+                            ". Vui lòng không thêm trùng lặp để đảm bảo hiệu quả học tập.").
+                    setPositiveButton("ĐÃ HIỂU", null).show();
+            return;
+        }
+
         // Lấy toàn bộ dữ liệu hiện tại trên màn hình
-        String currentWord = tvResultWord.getText().toString();
         String currentIpaText = tvResultIPA.getText().toString();
         String currentExample = tvResultExample.getText().toString();
 
@@ -293,9 +315,9 @@ public class SearchFragment extends Fragment {
         LayoutInflater inflater = requireActivity().getLayoutInflater();
         View dialogView = inflater.inflate(R.layout.dialog_add_to_topic, null);
 
-        android.app.AlertDialog.Builder builder = new android.app.AlertDialog.Builder(getContext());
+        AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
         builder.setView(dialogView);
-        android.app.AlertDialog dialog = builder.create();
+        AlertDialog dialog = builder.create();
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         }
@@ -310,16 +332,13 @@ public class SearchFragment extends Fragment {
         tvDialogWordPreview.setText("Lưu từ: " + currentWord);
 
         // --- TRUY VẤN SQLITE LẤY CHỦ ĐỀ CÁ NHÂN ---
-        com.example.spacedrepetitionapp.database.DatabaseHelper dbHelper =
-                com.example.spacedrepetitionapp.database.DatabaseHelper.getInstance(requireContext());
-        android.database.sqlite.SQLiteDatabase db = dbHelper.getReadableDatabase();
+        SQLiteDatabase db = dbHelper.getReadableDatabase();
 
         // Lấy topicId và topicName chuẩn xác từ bảng Topic
-        android.database.Cursor cursor = db.rawQuery(
-                "SELECT topicId, topicName FROM Topic WHERE userId != 'SYSTEM'", null);
+        Cursor cursor = db.rawQuery("SELECT topicId, topicName FROM Topic WHERE userId = ?", new String[]{currentUserId});
 
-        java.util.ArrayList<TopicItem> topicList = new java.util.ArrayList<>();
-        if (cursor != null && cursor.moveToFirst()) {
+        ArrayList<TopicItem> topicList = new ArrayList<>();
+        if (cursor.moveToFirst()) {
             do {
                 String id = cursor.getString(cursor.getColumnIndexOrThrow("topicId"));
                 String name = cursor.getString(cursor.getColumnIndexOrThrow("topicName"));
@@ -339,11 +358,8 @@ public class SearchFragment extends Fragment {
             llHasTopics.setVisibility(View.VISIBLE);
             tvNoTopicsWarning.setVisibility(View.GONE);
 
-            android.widget.ArrayAdapter<TopicItem> adapter = new android.widget.ArrayAdapter<>(
-                    requireContext(),
-                    android.R.layout.simple_spinner_item,
-                    topicList
-            );
+            ArrayAdapter<TopicItem> adapter = new ArrayAdapter<>(requireContext(),
+                    android.R.layout.simple_spinner_item, topicList);
             adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
             spinnerTopics.setAdapter(adapter);
         }
@@ -366,36 +382,39 @@ public class SearchFragment extends Fragment {
             }
 
             // --- LƯU VÀO BẢNG FLASHCARD ---
-            android.database.sqlite.SQLiteDatabase writeDb = dbHelper.getWritableDatabase();
-            android.content.ContentValues values = new android.content.ContentValues();
+            SQLiteDatabase writeDb = dbHelper.getWritableDatabase();
+            String newCardId = UUID.randomUUID().toString();
 
-            // Tạo ID ngẫu nhiên chuẩn xác cho thẻ mới
-            String newCardId = java.util.UUID.randomUUID().toString();
+            // 1. LƯU NỘI DUNG VÀO BẢNG FLASHCARD (Bảng này giờ chỉ chứa thông tin chữ nghĩa)
+            ContentValues cardValues = new ContentValues();
+            cardValues.put("cardId", newCardId);
+            cardValues.put("frontWord", currentWord);
+            cardValues.put("backMeaning", finalCurrentMeaning);
+            cardValues.put("ipa", ipa);
+            cardValues.put("wordType", wordType);
+            cardValues.put("example", currentExample);
+            cardValues.put("topicId", targetTopicId);
 
-            values.put("cardId", newCardId);
-            values.put("frontWord", currentWord);
-            values.put("backMeaning", finalCurrentMeaning);
-            values.put("ipa", ipa);
-            values.put("wordType", wordType);
-            values.put("example", currentExample);
-            values.put("topicId", targetTopicId);
+            long cardResult = writeDb.insert("Flashcard", null, cardValues);
 
-            // Cài đặt các chỉ số Spaced Repetition cho từ mới học
-            values.put("nextReviewDate", System.currentTimeMillis());
-            values.put("easeFactor", 2.5); // Hệ số chuẩn
-            values.put("interval", 0);
-            values.put("repetition", 0);
-            values.put("status", "New");
-            values.put("isSynced", 0);
+            if (cardResult != -1) {
+                // 2. KHỞI TẠO TIẾN ĐỘ VÀO BẢNG USERPROGRESS (Bảng chứa thông tin SM2)
+                Flashcard newCardModel = new Flashcard();
+                newCardModel.setCardId(newCardId);
+                newCardModel.setNextReviewDate(System.currentTimeMillis());
+                newCardModel.setEaseFactor(2.5f);
+                newCardModel.setInterval(0);
+                newCardModel.setRepetition(0);
+                newCardModel.setStatus("New");
 
-            long result = writeDb.insert("Flashcard", null, values);
+                // Gọi hàm Hiếu đã viết trong DatabaseHelper để lưu vào bảng UserProgress
+                dbHelper.saveOrUpdateProgress(newCardModel, currentUserId);
 
-            if (result != -1) {
-                // Tùy chọn: Tăng số lượng thẻ (totalCards) của Topic đó lên 1
+                // Cập nhật số lượng thẻ trong Topic
                 writeDb.execSQL("UPDATE Topic SET totalCards = totalCards + 1 WHERE topicId = ?", new String[]{targetTopicId});
                 Toast.makeText(getContext(), "Đã lưu vào: " + selectedTopic.name, Toast.LENGTH_SHORT).show();
             } else {
-                Toast.makeText(getContext(), "Lỗi khi lưu từ vựng!", Toast.LENGTH_SHORT).show();
+                Toast.makeText(getContext(), "Lỗi khi lưu nội dung từ vựng!", Toast.LENGTH_SHORT).show();
             }
 
             dialog.dismiss();

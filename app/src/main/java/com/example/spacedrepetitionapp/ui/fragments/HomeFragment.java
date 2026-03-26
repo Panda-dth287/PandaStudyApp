@@ -20,6 +20,7 @@ import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.ui.adapters.TopicAdapter;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.firebase.auth.FirebaseAuth;
 
 public class HomeFragment extends Fragment {
     private RecyclerView rvTopics;
@@ -55,7 +56,6 @@ public class HomeFragment extends Fragment {
         }
 
         TextInputEditText etTopicName = dialogView.findViewById(R.id.etTopicName);
-        TextInputEditText etTopicDesc = dialogView.findViewById(R.id.etTopicDesc);
         Button btnCancel = dialogView.findViewById(R.id.btnCancelTopic);
         Button btnSave = dialogView.findViewById(R.id.btnSaveTopic);
 
@@ -63,7 +63,6 @@ public class HomeFragment extends Fragment {
 
         btnSave.setOnClickListener(v -> {
             String topicName = etTopicName.getText().toString().trim();
-            // Bỏ qua topicDesc vì Database của bạn không có cột lưu mô tả
 
             if (topicName.isEmpty()) {
                 etTopicName.setError("Vui lòng nhập tên chủ đề!");
@@ -102,7 +101,8 @@ public class HomeFragment extends Fragment {
                     cursor.close(); // Đóng con trỏ cũ
                 }
                 // Truy vấn lại dữ liệu mới nhất
-                cursor = databaseHelper.getReadableDatabase().rawQuery("SELECT * FROM Topic", null);
+                cursor = databaseHelper.getReadableDatabase().rawQuery("SELECT * FROM Topic WHERE isDefault = 1 OR userId = ?",
+                        new String[]{currentUserId});
                 // Tạo Adapter mới và gán lại cho RecyclerView (giống hệt hàm initData của bạn)
                 topicAdapter = new TopicAdapter(cursor);
                 rvTopics.setAdapter(topicAdapter);
@@ -117,7 +117,9 @@ public class HomeFragment extends Fragment {
 
     public void initData(){
         databaseHelper = DatabaseHelper.getInstance(requireContext());
-        cursor = databaseHelper.getReadableDatabase().rawQuery("SELECT * FROM Topic", null);
+        String currentUserId = FirebaseAuth.getInstance().getUid();
+        cursor = databaseHelper.getReadableDatabase().rawQuery("SELECT * FROM Topic WHERE isDefault = 1 OR userId = ?",
+                new String[]{currentUserId});
 
         topicAdapter = new TopicAdapter(cursor);
         rvTopics.setAdapter(topicAdapter);
