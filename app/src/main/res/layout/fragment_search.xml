@@ -79,16 +79,16 @@
                     android:textColor="@color/primary"
                     android:textSize="32sp"
                     android:textStyle="bold"
-                    app:layout_constraintEnd_toStartOf="@+id/btnAddToNotebook"
+                    app:layout_constraintEnd_toStartOf="@+id/btnAddToTopic"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
 
                 <Button
-                    android:id="@+id/btnAddToNotebook"
+                    android:id="@+id/btnAddToTopic"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:backgroundTint="@color/secondary"
-                    android:text="Thêm vào sổ tay"
+                    android:text="Thêm vào chủ đề"
                     android:textSize="12sp"
                     app:cornerRadius="20dp"
                     app:icon="@android:drawable/ic_input_add"

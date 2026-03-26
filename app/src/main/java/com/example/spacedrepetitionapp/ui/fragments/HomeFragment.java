@@ -1,10 +1,13 @@
 package com.example.spacedrepetitionapp.ui.fragments;
 
+import android.app.AlertDialog;
 import android.database.Cursor;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -15,12 +18,15 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.ui.adapters.TopicAdapter;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.textfield.TextInputEditText;
 
 public class HomeFragment extends Fragment {
     private RecyclerView rvTopics;
     private TopicAdapter topicAdapter;
     private DatabaseHelper databaseHelper;
     private Cursor cursor;
+    private FloatingActionButton fabAddTopic;
 
     public HomeFragment() {
     }
@@ -28,6 +34,85 @@ public class HomeFragment extends Fragment {
     public void findViews(View view){
         rvTopics = view.findViewById(R.id.rvTopics);
         rvTopics.setLayoutManager(new LinearLayoutManager(getContext()));
+        fabAddTopic = view.findViewById(R.id.fabAddTopic);
+    }
+    public void addEvents(){
+        fabAddTopic.setOnClickListener(v -> {
+            showAddTopicDialog();
+        });
+    }
+
+    private void showAddTopicDialog() {
+        LayoutInflater inflater = requireActivity().getLayoutInflater();
+        View dialogView = inflater.inflate(R.layout.dialog_add_topic, null);
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
+        builder.setView(dialogView);
+        AlertDialog dialog = builder.create();
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        TextInputEditText etTopicName = dialogView.findViewById(R.id.etTopicName);
+        TextInputEditText etTopicDesc = dialogView.findViewById(R.id.etTopicDesc);
+        Button btnCancel = dialogView.findViewById(R.id.btnCancelTopic);
+        Button btnSave = dialogView.findViewById(R.id.btnSaveTopic);
+
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+
+        btnSave.setOnClickListener(v -> {
+            String topicName = etTopicName.getText().toString().trim();
+            // Bỏ qua topicDesc vì Database của bạn không có cột lưu mô tả
+
+            if (topicName.isEmpty()) {
+                etTopicName.setError("Vui lòng nhập tên chủ đề!");
+                return;
+            }
+
+            // 1. Lấy userId hiện tại từ Firebase
+            com.google.firebase.auth.FirebaseUser currentUser = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
+            if (currentUser == null) {
+                Toast.makeText(getContext(), "Lỗi: Bạn chưa đăng nhập!", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            String currentUserId = currentUser.getUid();
+
+            // 2. Tạo topicId ngẫu nhiên
+            String newTopicId = java.util.UUID.randomUUID().toString();
+
+            // 3. Chuẩn bị dữ liệu theo đúng cấu trúc bảng Topic của DatabaseHelper
+            android.database.sqlite.SQLiteDatabase db = databaseHelper.getWritableDatabase();
+            android.content.ContentValues values = new android.content.ContentValues();
+            values.put("topicId", newTopicId);
+            values.put("topicName", topicName);
+            values.put("isDefault", 0); // 0 = False (Đây là chủ đề cá nhân, không phải mặc định)
+            values.put("totalCards", 0); // Chủ đề mới chưa có thẻ nào
+            values.put("userId", currentUserId);
+
+            // 4. Lưu vào SQLite
+            long result = db.insert("Topic", null, values);
+
+            if (result != -1) {
+                Toast.makeText(getContext(), "Đã tạo chủ đề: " + topicName, Toast.LENGTH_SHORT).show();
+                dialog.dismiss();
+
+                // 5. Cập nhật (Refresh) lại danh sách RecyclerView ngay lập tức
+                if (cursor != null && !cursor.isClosed()) {
+                    cursor.close(); // Đóng con trỏ cũ
+                }
+                // Truy vấn lại dữ liệu mới nhất
+                cursor = databaseHelper.getReadableDatabase().rawQuery("SELECT * FROM Topic", null);
+                // Tạo Adapter mới và gán lại cho RecyclerView (giống hệt hàm initData của bạn)
+                topicAdapter = new TopicAdapter(cursor);
+                rvTopics.setAdapter(topicAdapter);
+
+            } else {
+                Toast.makeText(getContext(), "Có lỗi xảy ra khi lưu vào CSDL!", Toast.LENGTH_SHORT).show();
+            }
+        });
+
+        dialog.show();
     }
 
     public void initData(){
@@ -56,6 +141,7 @@ public class HomeFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
         findViews(view);
         initData();
+        addEvents();
     }
 
 }
