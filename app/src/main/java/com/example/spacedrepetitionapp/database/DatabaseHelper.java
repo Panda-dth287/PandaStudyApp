@@ -222,9 +222,19 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     public int countCardsByStatus(String currentUserId, String status) {
         SQLiteDatabase db = this.getReadableDatabase();
-        // Đếm trực tiếp trong bảng UserProgress của chính User đó
-        String query = "SELECT COUNT(*) FROM UserProgress WHERE userId = ? AND status = ?";
-        Cursor cursor = db.rawQuery(query, new String[]{currentUserId, status});
+
+        // Nối bảng Flashcard với bảng UserProgress của User VÀ của SYSTEM.
+        //Ưu tiên lấy trạng thái của User, nếu User chưa học (NULL) thì lấy trạng thái của SYSTEM.
+        String query = "SELECT COUNT(*) FROM Flashcard F " +
+                "JOIN Topic T ON F.topicId = T.topicId " +
+                "LEFT JOIN UserProgress P ON F.cardId = P.cardId AND P.userId = ? " +
+                "LEFT JOIN UserProgress S ON F.cardId = S.cardId AND S.userId = 'SYSTEM' " +
+                "WHERE (T.userId = 'SYSTEM' OR T.userId = ?) " +
+                "AND COALESCE(P.status, S.status) = ?";
+
+
+        Cursor cursor = db.rawQuery(query, new String[]{currentUserId, currentUserId, status});
+
         int count = 0;
         if (cursor.moveToFirst()) {
             count = cursor.getInt(0);

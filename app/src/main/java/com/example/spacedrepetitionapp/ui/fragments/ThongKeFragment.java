@@ -115,5 +115,9 @@ public class ThongKeFragment extends Fragment {
             if (tvun != null) tvun.setText("Chưa đăng nhập Firebase");
         }
     }
+    public void onResume(){
+        super.onResume();
+        setupPieChart();
+    }
 }
 
