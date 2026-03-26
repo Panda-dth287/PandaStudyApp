@@ -18,6 +18,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.ui.adapters.WordAdapter;
+import com.google.firebase.auth.FirebaseAuth;
 
 public class WordList extends AppCompatActivity {
     private Toolbar toolbar;
@@ -43,7 +44,8 @@ public class WordList extends AppCompatActivity {
         }
 
         databaseHelper = DatabaseHelper.getInstance(this);
-        cursor = databaseHelper.getCardsByTopic(topicId);
+        String currentUserId = FirebaseAuth.getInstance().getUid();
+        cursor = databaseHelper.getCardsByTopic(topicId, currentUserId);
 
         wordAdapter = new WordAdapter(cursor);
         rvWords.setAdapter(wordAdapter);
