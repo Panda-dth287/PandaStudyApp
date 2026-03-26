@@ -62,12 +62,35 @@ public class HomeFragment extends Fragment {
         btnCancel.setOnClickListener(v -> dialog.dismiss());
 
         btnSave.setOnClickListener(v -> {
-            String topicName = etTopicName.getText().toString().trim();
-
-            if (topicName.isEmpty()) {
+            String rawTopicName = etTopicName.getText().toString().trim();
+            if (rawTopicName.isEmpty()) {
                 etTopicName.setError("Vui lòng nhập tên chủ đề!");
                 return;
             }
+            String topicName = capitalizeEachWord(rawTopicName);
+
+            // ===============================================================
+            // --- ĐOẠN CODE MỚI: KIỂM TRA TRÙNG LẶP TÊN CHỦ ĐỀ ---
+            // ===============================================================
+            android.database.sqlite.SQLiteDatabase temp_db = databaseHelper.getReadableDatabase();
+
+            // Dùng COLLATE NOCASE để so sánh không phân biệt hoa thường (VD: "Money" và "money" coi là trùng)
+            android.database.Cursor checkCursor = temp_db.rawQuery(
+                    "SELECT 1 FROM Topic WHERE topicName = ? COLLATE NOCASE",
+                    new String[]{topicName}
+            );
+
+            if (checkCursor != null && checkCursor.getCount() > 0) {
+                // Nếu Count > 0 nghĩa là đã tìm thấy chủ đề trùng tên
+                checkCursor.close();
+                etTopicName.setError("Chủ đề này đã tồn tại!");
+                Toast.makeText(getContext(), "Vui lòng chọn tên khác.", Toast.LENGTH_SHORT).show();
+                return; // << Lệnh return này sẽ CẤM chạy tiếp đoạn code Lưu phía dưới
+            }
+            if (checkCursor != null) {
+                checkCursor.close(); // Dọn dẹp RAM nếu không trùng
+            }
+            // ===============================================================
 
             // 1. Lấy userId hiện tại từ Firebase
             com.google.firebase.auth.FirebaseUser currentUser = com.google.firebase.auth.FirebaseAuth.getInstance().getCurrentUser();
@@ -145,5 +168,21 @@ public class HomeFragment extends Fragment {
         initData();
         addEvents();
     }
+    private String capitalizeEachWord(String text) {
+        if (text == null || text.isEmpty()) {
+            return text;
+        }
+        // Tách chuỗi thành các từ dựa trên khoảng trắng
+        String[] words = text.split("\\s+");
+        StringBuilder capitalizedString = new StringBuilder();
 
+        for (String word : words) {
+            if (word.length() > 0) {
+                capitalizedString.append(word.substring(0, 1).toUpperCase())
+                        .append(word.substring(1).toLowerCase())
+                        .append(" ");
+            }
+        }
+        return capitalizedString.toString().trim();
+    }
 }

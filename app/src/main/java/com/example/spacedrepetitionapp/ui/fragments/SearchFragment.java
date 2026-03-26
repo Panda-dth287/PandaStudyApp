@@ -16,6 +16,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -55,6 +56,7 @@ public class SearchFragment extends Fragment {
     private ImageView btnPlayAudio;
     private android.media.MediaPlayer mediaPlayer;
     private Button btnAddToTopic;
+    private ProgressBar progressBarSearch;
 
     public SearchFragment() {
         // Required empty public constructor
@@ -89,6 +91,7 @@ public class SearchFragment extends Fragment {
         tvResultExample = view.findViewById(R.id.tvResultExample);
         btnPlayAudio = view.findViewById(R.id.btnPlayAudio);
         btnAddToTopic = view.findViewById(R.id.btnAddToTopic);
+        progressBarSearch = view.findViewById(R.id.progressBarSearch);
     }
 
     public void addEvents(){
@@ -115,6 +118,10 @@ public class SearchFragment extends Fragment {
     }
 
     private void performSearch(String word) {
+        progressBarSearch.setVisibility(View.VISIBLE);
+        cvSearchResult.setVisibility(View.GONE);
+        llEmptyState.setVisibility(View.GONE);
+
         Retrofit retrofitFreeDict = new Retrofit.Builder()
                 .baseUrl("https://api.dictionaryapi.dev/")
                 .addConverterFactory(GsonConverterFactory.create())
@@ -231,6 +238,7 @@ public class SearchFragment extends Fragment {
                                 // Nối nghĩa Tiếng Việt in hoa lên trên, Tiếng Anh ở dưới
                                 tvResultMeaning.setText(vietnameseMeaning + finalFallbackDef);
 
+                                progressBarSearch.setVisibility(View.GONE); // << TẮT LOADING Ở ĐÂY
                                 llEmptyState.setVisibility(View.GONE);
                                 cvSearchResult.setVisibility(View.VISIBLE);
                             }
@@ -243,6 +251,7 @@ public class SearchFragment extends Fragment {
                                 tvResultExample.setText(finalExample);
                                 tvResultMeaning.setText(finalFallbackDef);
 
+                                progressBarSearch.setVisibility(View.GONE); // << TẮT LOADING Ở ĐÂY
                                 llEmptyState.setVisibility(View.GONE);
                                 cvSearchResult.setVisibility(View.VISIBLE);
                             }
@@ -252,6 +261,7 @@ public class SearchFragment extends Fragment {
                         Toast.makeText(getContext(), "Lỗi khi đọc dữ liệu từ vựng", Toast.LENGTH_SHORT).show();
                     }
                 } else {
+                    progressBarSearch.setVisibility(View.GONE);
                     Toast.makeText(getContext(), "Không tìm thấy từ này trong từ điển!", Toast.LENGTH_SHORT).show();
                     llEmptyState.setVisibility(View.VISIBLE);
                     cvSearchResult.setVisibility(View.GONE);
@@ -260,7 +270,9 @@ public class SearchFragment extends Fragment {
 
             @Override
             public void onFailure(Call<List<FreeDictResponse>> call, Throwable t) {
+                progressBarSearch.setVisibility(View.GONE); // << TẮT LOADING
                 Toast.makeText(getContext(), "Lỗi mạng: Không thể kết nối", Toast.LENGTH_SHORT).show();
+                llEmptyState.setVisibility(View.VISIBLE);
             }
         });
     }

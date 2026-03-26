@@ -29,6 +29,15 @@
             android:paddingEnd="16dp" />
     </LinearLayout>
 
+    <ProgressBar
+        android:id="@+id/progressBarSearch"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:layout_marginTop="32dp"
+        android:visibility="gone"
+        android:indeterminateTint="@color/primary" />
+
     <LinearLayout
         android:id="@+id/llEmptyState"
         android:layout_width="match_parent"
@@ -116,7 +125,7 @@
                     android:background="?attr/selectableItemBackgroundBorderless"
                     android:clickable="true"
                     android:focusable="true"
-                    android:src="@android:drawable/ic_lock_silent_mode_off"
+                    android:src="@drawable/ic_loudspeaker"
                     app:tint="@color/primary"
                     app:layout_constraintBottom_toBottomOf="@+id/tvResultIPA"
                     app:layout_constraintStart_toEndOf="@+id/tvResultIPA"
