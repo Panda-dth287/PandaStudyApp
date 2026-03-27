@@ -5,7 +5,10 @@ import android.content.ContentValues;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.Bundle;
-import android.util.Log;
+import android.os.Handler;
+import android.text.Editable;
+import android.text.TextWatcher;
+
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -16,6 +19,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ListView;
 import android.widget.ProgressBar;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -34,6 +38,8 @@ import com.example.spacedrepetitionapp.api.FreeDictApi;
 import com.example.spacedrepetitionapp.api.FreeDictResponse;
 import com.example.spacedrepetitionapp.api.MyMemoryApi;
 import com.example.spacedrepetitionapp.api.MyMemoryResponse;
+import com.example.spacedrepetitionapp.api.DatamuseApi;
+import com.example.spacedrepetitionapp.api.DatamuseResponse;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.models.Flashcard;
 import com.google.firebase.auth.FirebaseAuth;
@@ -57,6 +63,13 @@ public class SearchFragment extends Fragment {
     private android.media.MediaPlayer mediaPlayer;
     private Button btnAddToTopic;
     private ProgressBar progressBarSearch;
+
+    private ListView lvSuggestions;
+    private ArrayAdapter<String> suggestionAdapter;
+    private List<String> suggestionList = new ArrayList<>();
+    private Handler debounceHandler = new Handler(android.os.Looper.getMainLooper());
+    private Runnable debounceRunnable;
+    private boolean isSelectingSuggestion = false;
 
     public SearchFragment() {
         // Required empty public constructor
@@ -90,17 +103,22 @@ public class SearchFragment extends Fragment {
         tvResultMeaning = view.findViewById(R.id.tvResultMeaning);
         tvResultExample = view.findViewById(R.id.tvResultExample);
         btnPlayAudio = view.findViewById(R.id.btnPlayAudio);
+
         btnAddToTopic = view.findViewById(R.id.btnAddToTopic);
+
         progressBarSearch = view.findViewById(R.id.progressBarSearch);
+
+        lvSuggestions = view.findViewById(R.id.lvSuggestions);
+        suggestionAdapter = new android.widget.ArrayAdapter<>(requireContext(), android.R.layout.simple_list_item_1, suggestionList);
+        lvSuggestions.setAdapter(suggestionAdapter);
     }
 
     public void addEvents(){
         etSearchWord.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_SEARCH ||
-                    (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
-
+            if (actionId == EditorInfo.IME_ACTION_SEARCH || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
                 String query = etSearchWord.getText().toString().trim().toLowerCase();
                 if (!query.isEmpty()) {
+                    lvSuggestions.setVisibility(View.GONE);
                     performSearch(query);
                     v.setText("");
                 }
@@ -114,6 +132,52 @@ public class SearchFragment extends Fragment {
             if (cvSearchResult.getVisibility() == View.VISIBLE) {
                 showAddToTopicDialog();
             }
+        });
+
+        etSearchWord.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (isSelectingSuggestion) return; // Đang tự động điền thì ko làm gì cả
+
+                String query = s.toString().trim().toLowerCase();
+
+                // 1. Hủy bỏ cái hẹn giờ cũ (nếu người dùng đang gõ liên tục)
+                if (debounceRunnable != null) {
+                    debounceHandler.removeCallbacks(debounceRunnable);
+                }
+
+                if (query.isEmpty()) {
+                    lvSuggestions.setVisibility(View.GONE);
+                    return;
+                }
+
+                // 2. Đặt hẹn giờ mới: 300ms sau khi ngừng gõ mới gọi API
+                debounceRunnable = () -> fetchSuggestions(query);
+                debounceHandler.postDelayed(debounceRunnable, 300);
+            }
+        });
+
+        lvSuggestions.setOnItemClickListener((parent, view, position, id) -> {
+            String selectedWord = suggestionList.get(position);
+
+            isSelectingSuggestion = true;
+            etSearchWord.setText(selectedWord);
+            etSearchWord.setSelection(selectedWord.length()); // Nhảy con trỏ xuống cuối
+            isSelectingSuggestion = false;
+
+            lvSuggestions.setVisibility(View.GONE); // Giấu danh sách
+            performSearch(selectedWord); // Bắt đầu tra từ luôn
+            etSearchWord.setText(""); // Xóa thanh tìm kiếm
         });
     }
 
@@ -262,7 +326,7 @@ public class SearchFragment extends Fragment {
                     }
                 } else {
                     progressBarSearch.setVisibility(View.GONE);
-                    Toast.makeText(getContext(), "Không tìm thấy từ này trong từ điển!", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(getContext(), "Từ vựng này hơi hiếm hoặc chưa có dữ liệu định nghĩa trong hệ thống.", Toast.LENGTH_SHORT).show();
                     llEmptyState.setVisibility(View.VISIBLE);
                     cvSearchResult.setVisibility(View.GONE);
                 }
@@ -433,6 +497,40 @@ public class SearchFragment extends Fragment {
         });
 
         dialog.show();
+    }
+
+    private void fetchSuggestions(String query) {
+        Retrofit retrofit = new Retrofit.Builder()
+                .baseUrl("https://api.datamuse.com/")
+                .addConverterFactory(GsonConverterFactory.create())
+                .build();
+
+        DatamuseApi api = retrofit.create(DatamuseApi.class);
+        api.getSuggestions(query).enqueue(new Callback<List<DatamuseResponse>>() {
+            @Override
+            public void onResponse(Call<List<DatamuseResponse>> call, Response<List<DatamuseResponse>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    suggestionList.clear();
+                    // Lấy tối đa 5 từ gợi ý cho gọn màn hình
+                    int limit = Math.min(response.body().size(), 5);
+                    for (int i = 0; i < limit; i++) {
+                        suggestionList.add(response.body().get(i).word);
+                    }
+
+                    if (!suggestionList.isEmpty()) {
+                        suggestionAdapter.notifyDataSetChanged();
+                        lvSuggestions.setVisibility(View.VISIBLE);
+                    } else {
+                        lvSuggestions.setVisibility(View.GONE);
+                    }
+                }
+            }
+
+            @Override
+            public void onFailure(Call<List<DatamuseResponse>> call, Throwable t) {
+                lvSuggestions.setVisibility(View.GONE); // Lỗi thì im lặng giấu đi
+            }
+        });
     }
 
     @Override

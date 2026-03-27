@@ -15,7 +15,13 @@ import com.example.spacedrepetitionapp.R;
 
 public class TopicAdapter extends RecyclerView.Adapter<TopicAdapter.TopicViewHolder> {
     private Cursor cursor;
-
+    public interface OnTopicLongClickListener {
+        void onTopicLongClick(String topicId, String topicName, boolean isDefault);
+    }
+    private OnTopicLongClickListener longClickListener;
+    public void setOnTopicLongClickListener(OnTopicLongClickListener listener) {
+        this.longClickListener = listener;
+    }
     public TopicAdapter(Cursor cursor){
         this.cursor = cursor;
     }
@@ -68,15 +74,28 @@ public class TopicAdapter extends RecyclerView.Adapter<TopicAdapter.TopicViewHol
                     String topicId = cursor.getString(cursor.getColumnIndexOrThrow("topicId"));
                     String topicName = cursor.getString(cursor.getColumnIndexOrThrow("topicName"));
 
+                    int isDefault = cursor.getInt(cursor.getColumnIndexOrThrow("isDefault"));
+
                     Intent intent = new Intent(v.getContext(), com.example.spacedrepetitionapp.ui.activities.WordList.class);
                     intent.putExtra("topicId", topicId);
                     intent.putExtra("topicName", topicName);
+
+                    intent.putExtra("isDefault", isDefault);
 
                     v.getContext().startActivity(intent);
                 }
             }
         };
         holder.itemView.setOnClickListener(openWordList);
+        holder.itemView.setOnLongClickListener(v -> {
+            if(longClickListener != null && cursor.moveToPosition(holder.getBindingAdapterPosition())){
+                String topicId = cursor.getString(cursor.getColumnIndexOrThrow("topicId"));
+                String topicName = cursor.getString(cursor.getColumnIndexOrThrow("topicName"));
+                int isDefault = cursor.getInt(cursor.getColumnIndexOrThrow("isDefault"));
+                longClickListener.onTopicLongClick(topicId, topicName, isDefault == 1);
+            }
+            return true;
+        });
         holder.btnPlayTopic.setOnClickListener(openWordList);
     }
 }

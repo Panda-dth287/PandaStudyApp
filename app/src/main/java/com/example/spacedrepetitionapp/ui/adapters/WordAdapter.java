@@ -13,6 +13,13 @@ import com.example.spacedrepetitionapp.R;
 
 public class WordAdapter extends RecyclerView.Adapter<WordAdapter.WordViewHolder> {
     private Cursor cursor;
+    public interface OnWordLongClickListener {
+        void onWordLongClick(String cardId, String wordEng);
+    }
+    private OnWordLongClickListener longClickListener;
+    public void setOnWordLongClickListener(OnWordLongClickListener listener) {
+        this.longClickListener = listener;
+    }
     public WordAdapter(Cursor cursor){
         this.cursor = cursor;
     }
@@ -61,6 +68,13 @@ public class WordAdapter extends RecyclerView.Adapter<WordAdapter.WordViewHolder
     }
 
     private void addEvents(WordViewHolder holder){
-
+        holder.itemView.setOnLongClickListener(v -> {
+            if (longClickListener != null && cursor.moveToPosition(holder.getBindingAdapterPosition())) {
+                String cardId = cursor.getString(cursor.getColumnIndexOrThrow("cardId"));
+                String wordEng = cursor.getString(cursor.getColumnIndexOrThrow("frontWord"));
+                longClickListener.onWordLongClick(cardId, wordEng);
+            }
+            return true;
+        });
     }
 }
