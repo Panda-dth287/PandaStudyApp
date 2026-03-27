@@ -36,6 +36,7 @@ import androidx.fragment.app.Fragment;
 import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.api.FreeDictApi;
 import com.example.spacedrepetitionapp.api.FreeDictResponse;
+import com.example.spacedrepetitionapp.api.GoogleTranslateApi;
 import com.example.spacedrepetitionapp.api.MyMemoryApi;
 import com.example.spacedrepetitionapp.api.MyMemoryResponse;
 import com.example.spacedrepetitionapp.api.DatamuseApi;
@@ -48,6 +49,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import okhttp3.ResponseBody;
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
@@ -193,10 +195,10 @@ public class SearchFragment extends Fragment {
         FreeDictApi freeDictApi = retrofitFreeDict.create(FreeDictApi.class);
 
         Retrofit retrofitTranslate = new Retrofit.Builder()
-                .baseUrl("https://api.mymemory.translated.net/")
-                .addConverterFactory(GsonConverterFactory.create())
+                .baseUrl("https://translate.googleapis.com/")
+                .addConverterFactory(retrofit2.converter.gson.GsonConverterFactory.create())
                 .build();
-        MyMemoryApi translateApi = retrofitTranslate.create(MyMemoryApi.class);
+        GoogleTranslateApi translateApi = retrofitTranslate.create(GoogleTranslateApi.class);
 
         // BẮT ĐẦU LUỒNG 1: Lấy thông tin tiếng Anh
         freeDictApi.getWordDetails(word).enqueue(new Callback<List<FreeDictResponse>>() {
@@ -277,45 +279,48 @@ public class SearchFragment extends Fragment {
                         final String finalEngWord = tempEngWord;
 
                         // BẮT ĐẦU LUỒNG 2: Dịch từ đó sang Tiếng Việt
-                        translateApi.translateWord(word, "en|vi").enqueue(new Callback<MyMemoryResponse>() {
+                        translateApi.translateWord(word).enqueue(new Callback<ResponseBody>() {
                             @Override
-                            public void onResponse(Call<MyMemoryResponse> call, Response<MyMemoryResponse> transResponse) {
+                            public void onResponse(Call<ResponseBody> call, retrofit2.Response<ResponseBody> transResponse) {
                                 String vietnameseMeaning = "";
 
-                                if (transResponse.isSuccessful() && transResponse.body() != null) {
-                                    // Lấy nghĩa tiếng Việt thành công!
-                                    String rawText = transResponse.body().responseData.translatedText;
+                                try {
+                                    if (transResponse.isSuccessful() && transResponse.body() != null) {
+                                        // Google trả về một mảng JSON lồng nhau khá dị: [[["trường học","school",null,null,10]],null,"en"...]
+                                        String jsonResponse = transResponse.body().string();
+                                        org.json.JSONArray jsonArray = new org.json.JSONArray(jsonResponse);
 
-                                    if (rawText != null && !rawText.isEmpty()) {
-                                        // Viết hoa chữ cái đầu, các chữ sau chuyển thành viết thường
-                                        vietnameseMeaning = rawText.substring(0, 1).toUpperCase() +
-                                                rawText.substring(1).toLowerCase() + "\n\n";
+                                        // Móc sâu vào bên trong để lấy chữ "trường học"
+                                        String rawText = jsonArray.getJSONArray(0).getJSONArray(0).getString(0);
+
+                                        if (rawText != null && !rawText.isEmpty()) {
+                                            vietnameseMeaning = rawText.substring(0, 1).toUpperCase() +
+                                                    rawText.substring(1).toLowerCase() + "\n\n";
+                                        }
                                     }
+                                } catch (Exception e) {
+                                    e.printStackTrace();
                                 }
 
                                 // GẮN TOÀN BỘ DỮ LIỆU LÊN GIAO DIỆN
-
                                 tvResultWord.setText(finalEngWord);
                                 tvResultIPA.setText(String.format("%s (%s)", finalIpa, finalWordType));
                                 tvResultExample.setText(finalExample);
-
-                                // Nối nghĩa Tiếng Việt in hoa lên trên, Tiếng Anh ở dưới
                                 tvResultMeaning.setText(vietnameseMeaning + finalFallbackDef);
 
-                                progressBarSearch.setVisibility(View.GONE); // << TẮT LOADING Ở ĐÂY
+                                progressBarSearch.setVisibility(View.GONE);
                                 llEmptyState.setVisibility(View.GONE);
                                 cvSearchResult.setVisibility(View.VISIBLE);
                             }
 
                             @Override
-                            public void onFailure(Call<MyMemoryResponse> call, Throwable t) {
-                                // Nếu API dịch mạng lỗi, chỉ hiện nghĩa tiếng Anh
+                            public void onFailure(Call<ResponseBody> call, Throwable t) {
                                 tvResultWord.setText(finalEngWord);
                                 tvResultIPA.setText(String.format("%s (%s)", finalIpa, finalWordType));
                                 tvResultExample.setText(finalExample);
                                 tvResultMeaning.setText(finalFallbackDef);
 
-                                progressBarSearch.setVisibility(View.GONE); // << TẮT LOADING Ở ĐÂY
+                                progressBarSearch.setVisibility(View.GONE);
                                 llEmptyState.setVisibility(View.GONE);
                                 cvSearchResult.setVisibility(View.VISIBLE);
                             }
