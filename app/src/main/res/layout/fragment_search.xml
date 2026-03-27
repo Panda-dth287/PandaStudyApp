@@ -29,6 +29,17 @@
             android:paddingEnd="16dp" />
     </LinearLayout>
 
+    <ListView
+        android:id="@+id/lvSuggestions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:background="@color/surface"
+        android:elevation="6dp"
+        android:divider="@color/grey_200"
+        android:dividerHeight="1dp"
+        android:visibility="gone" />
+
     <ProgressBar
         android:id="@+id/progressBarSearch"
         android:layout_width="wrap_content"

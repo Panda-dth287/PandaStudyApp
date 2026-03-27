@@ -28,6 +28,7 @@ public class WordList extends AppCompatActivity {
     private WordAdapter wordAdapter;
     private Cursor cursor;
     private String topicId, topicName;
+    private int isDefault;
     private void findViews(){
         toolbar = findViewById(R.id.toolbar);
         rvWords = findViewById(R.id.rvWords);
@@ -39,6 +40,8 @@ public class WordList extends AppCompatActivity {
         topicId = getIntent().getStringExtra("topicId");
         topicName = getIntent().getStringExtra("topicName");
 
+        isDefault = getIntent().getIntExtra("isDefault", 0);
+
         if(topicName!=null){
             toolbar.setTitle("Chủ đề: " + topicName);
         }
@@ -48,6 +51,34 @@ public class WordList extends AppCompatActivity {
         cursor = databaseHelper.getCardsByTopic(topicId, currentUserId);
 
         wordAdapter = new WordAdapter(cursor);
+
+        // --- ĐOẠN CODE MỚI THÊM: BẮT SỰ KIỆN XÓA TỪ ---
+        wordAdapter.setOnWordLongClickListener((cardId, wordEng) -> {
+
+            // Nếu là chủ đề hệ thống (isDefault == 1) -> Báo lỗi và chặn ngay!
+            if (isDefault == 1) {
+                android.widget.Toast.makeText(this, "Không thể xóa từ vựng thuộc Chủ đề Hệ thống!", android.widget.Toast.LENGTH_SHORT).show();
+                return; // Lệnh return sẽ đá văng ra ngoài, không cho chạy code hiện Hộp thoại bên dưới
+            }
+
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Xóa từ vựng")
+                    .setMessage("Bạn có chắc chắn muốn xóa từ '" + wordEng + "' khỏi chủ đề này không?")
+                    .setPositiveButton("Xóa", (dialog, which) -> {
+                        boolean isDeleted = databaseHelper.deleteFlashcard(cardId, topicId);
+                        if(isDeleted){
+                            android.widget.Toast.makeText(this, "Đã xóa từ: " + wordEng, android.widget.Toast.LENGTH_SHORT).show();
+                            // Refresh lại danh sách ngay lập tức
+                            initData();
+                        } else {
+                            android.widget.Toast.makeText(this, "Lỗi khi xóa từ", android.widget.Toast.LENGTH_SHORT).show();
+                        }
+                    })
+                    .setNegativeButton("Hủy", null)
+                    .show();
+        });
+        // ----------------------------------------------
+
         rvWords.setAdapter(wordAdapter);
     }
     private void addEvents(){

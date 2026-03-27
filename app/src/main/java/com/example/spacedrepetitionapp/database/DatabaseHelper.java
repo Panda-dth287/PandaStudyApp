@@ -242,4 +242,80 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         cursor.close();
         return count;
     }
+
+    // ==========================================
+    // CÁC HÀM XỬ LÝ XÓA (DELETE)
+    // ==========================================
+
+    // 1. Xóa 1 từ vựng (Xóa tiến độ trước, xóa thẻ sau, giảm số lượng tổng các thẻ trong Topic)
+    public boolean deleteFlashcard(String cardId, String topicId) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            db.delete("UserProgress", "cardId = ?", new String[]{cardId});
+            int rows = db.delete("Flashcard", "cardId = ?", new String[]{cardId});
+            if (rows > 0) {
+                db.execSQL("UPDATE Topic SET totalCards = MAX(0, totalCards - 1) WHERE topicId = ?", new String[]{topicId});
+            }
+            db.setTransactionSuccessful();
+            return rows > 0;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    // 2. Xóa tất cả từ vựng trong 1 Topic
+    public boolean deleteAllFlashcardsInTopic(String topicId) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            // Tìm tất cả cardId thuộc topic này để xóa trong bảng UserProgress
+            Cursor cursor = db.rawQuery("SELECT cardId FROM Flashcard WHERE topicId = ?", new String[]{topicId});
+            while (cursor.moveToNext()) {
+                String cardId = cursor.getString(0);
+                db.delete("UserProgress", "cardId = ?", new String[]{cardId});
+            }
+            cursor.close();
+
+            // Xóa tất cả thẻ trong Flashcard và Reset totalCards
+            db.delete("Flashcard", "topicId = ?", new String[]{topicId});
+            db.execSQL("UPDATE Topic SET totalCards = 0 WHERE topicId = ?", new String[]{topicId});
+
+            db.setTransactionSuccessful();
+            return true;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    // 3. Xóa hoàn toàn 1 Topic
+    public boolean deleteTopic(String topicId, String currentUserId) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            // Xóa toàn bộ từ vựng & tiến độ (tái sử dụng logic trên)
+            Cursor c = db.rawQuery("SELECT cardId FROM Flashcard WHERE topicId = ?", new String[]{topicId});
+            while (c.moveToNext()) {
+                db.delete("UserProgress", "cardId = ?", new String[]{c.getString(0)});
+            }
+            c.close();
+            db.delete("Flashcard", "topicId = ?", new String[]{topicId});
+
+            // Xóa Topic
+            int rows = db.delete("Topic", "topicId = ? AND userId = ?", new String[]{topicId, currentUserId});
+            db.setTransactionSuccessful();
+            return rows > 0;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        } finally {
+            db.endTransaction();
+        }
+    }
 }

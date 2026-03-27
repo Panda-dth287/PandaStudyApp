@@ -145,6 +145,41 @@ public class HomeFragment extends Fragment {
                 new String[]{currentUserId});
 
         topicAdapter = new TopicAdapter(cursor);
+        // --- ĐOẠN CODE MỚI THÊM: BẮT SỰ KIỆN TÙY CHỌN TOPIC ---
+        topicAdapter.setOnTopicLongClickListener((topicId, topicName, isDefault) -> {
+            if (isDefault) {
+                Toast.makeText(getContext(), "Không thể chỉnh sửa hoặc xóa chủ đề Hệ thống!", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            CharSequence[] options = new CharSequence[]{"Xóa toàn bộ từ vựng", "Xóa chủ đề này"};
+            new AlertDialog.Builder(getContext())
+                    .setTitle("Tùy chọn: " + topicName)
+                    .setItems(options, (dialog, which) -> {
+                        if (which == 0) { // Xóa toàn bộ từ
+                            new AlertDialog.Builder(getContext())
+                                    .setTitle("Cảnh báo")
+                                    .setMessage("Xóa toàn bộ từ vựng trong chủ đề này? Hành động không thể hoàn tác.")
+                                    .setPositiveButton("Xóa sạch", (d, w) -> {
+                                        databaseHelper.deleteAllFlashcardsInTopic(topicId);
+                                        Toast.makeText(getContext(), "Đã xóa sạch từ vựng", Toast.LENGTH_SHORT).show();
+                                        initData(); // Refresh màn hình
+                                    })
+                                    .setNegativeButton("Hủy", null).show();
+                        } else if (which == 1) { // Xóa Topic
+                            new AlertDialog.Builder(getContext())
+                                    .setTitle("Cảnh báo")
+                                    .setMessage("Xóa hoàn toàn chủ đề này?")
+                                    .setPositiveButton("Xóa chủ đề", (d, w) -> {
+                                        databaseHelper.deleteTopic(topicId, currentUserId);
+                                        Toast.makeText(getContext(), "Đã xóa chủ đề", Toast.LENGTH_SHORT).show();
+                                        initData(); // Refresh màn hình
+                                    })
+                                    .setNegativeButton("Hủy", null).show();
+                        }
+                    }).show();
+        });
+        // -----------------------------------------------------
         rvTopics.setAdapter(topicAdapter);
     }
 
