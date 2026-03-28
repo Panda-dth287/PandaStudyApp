@@ -139,6 +139,11 @@ public class HomeFragment extends Fragment {
     }
 
     public void initData(){
+        //ĐÓng cursor cũ
+        if (cursor != null && !cursor.isClosed()) {
+            cursor.close();
+        }
+
         databaseHelper = DatabaseHelper.getInstance(requireContext());
         String currentUserId = FirebaseAuth.getInstance().getUid();
         cursor = databaseHelper.getReadableDatabase().rawQuery("SELECT * FROM Topic WHERE isDefault = 1 OR userId = ?",
@@ -202,6 +207,13 @@ public class HomeFragment extends Fragment {
         findViews(view);
         initData();
         addEvents();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        // Mỗi khi màn hình Home hiện lên (VD: bấm Back từ WordList về), tự động tải lại dữ liệu!
+        initData();
     }
     private String capitalizeEachWord(String text) {
         if (text == null || text.isEmpty()) {

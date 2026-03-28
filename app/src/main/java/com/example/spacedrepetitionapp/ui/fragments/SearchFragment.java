@@ -21,7 +21,6 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ProgressBar;
-import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -37,8 +36,6 @@ import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.api.FreeDictApi;
 import com.example.spacedrepetitionapp.api.FreeDictResponse;
 import com.example.spacedrepetitionapp.api.GoogleTranslateApi;
-import com.example.spacedrepetitionapp.api.MyMemoryApi;
-import com.example.spacedrepetitionapp.api.MyMemoryResponse;
 import com.example.spacedrepetitionapp.api.DatamuseApi;
 import com.example.spacedrepetitionapp.api.DatamuseResponse;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
