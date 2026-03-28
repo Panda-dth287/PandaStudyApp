@@ -1,8 +1,12 @@
 package com.example.spacedrepetitionapp.services;
 
+import android.content.Context;
 import android.util.Log;
+import android.widget.Toast;
 
+import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.models.Flashcard;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.SetOptions;
 
@@ -45,10 +49,48 @@ public class SyncService {
             data.put("backMeaning", flashcard.getBackMeaning());
             data.put("ipa", flashcard.getIpa());
             data.put("example", flashcard.getExample());
+            data.put("topicId", flashcard.getTopicId());
         }
 
         dbCloud.collection("Users").document(userId).
                 collection("UserProgress").document(flashcard.getCardId()).
                 set(data);
+    }
+
+    public static void pullAllDataFromCloud(String userId, Context context){
+        DatabaseHelper dbLocal = DatabaseHelper.getInstance(context);
+        dbCloud.collection("Users").document(userId).
+                collection("Topics").get().addOnSuccessListener(queryDocumentSnapshots -> {
+                    for(DocumentSnapshot doc : queryDocumentSnapshots){
+                        dbLocal.inserTopicFromCloud(doc.getId(), doc.getString("topicName"),
+                                doc.getLong("totalCards").intValue(), userId);
+                    }
+
+                    dbCloud.collection("Users").document(userId).
+                            collection("UserProgress").get().addOnSuccessListener(queryDocumentSnapshots1 -> {
+                                for(DocumentSnapshot doc : queryDocumentSnapshots1){
+                                    String cardId = doc.getId();
+                                    Flashcard flashcard = new Flashcard();
+                                    flashcard.setCardId(cardId);
+                                    flashcard.setEaseFactor(doc.getDouble("easeFactor").floatValue());
+                                    flashcard.setInterval(doc.getLong("interval").intValue());
+                                    flashcard.setRepetition(doc.getLong("repetition").intValue());
+                                    flashcard.setNextReviewDate(doc.getLong("nextReviewDate"));
+                                    flashcard.setStatus(doc.getString("status"));
+
+                                    if(!cardId.startsWith("card_")){
+                                        flashcard.setFrontWord(doc.getString("frontWord"));
+                                        flashcard.setBackMeaning(doc.getString("backMeaning"));
+                                        flashcard.setIpa(doc.getString("ipa"));
+                                        flashcard.setExample(doc.getString("example"));
+                                        flashcard.setTopicId(doc.getString("topicId"));
+
+                                        dbLocal.insertFlashcardFromCloud(flashcard);
+                                    }
+                                    dbLocal.saveProgressFromCloud(flashcard, userId);
+                                }
+                                Toast.makeText(context, "Đồng bộ thành công!", Toast.LENGTH_SHORT).show();
+                            });
+                }).addOnFailureListener(e -> Log.e("Sync", "Lỗi Pull: " + e.getMessage()));
     }
 }

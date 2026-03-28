@@ -18,12 +18,13 @@ import androidx.fragment.app.Fragment;
 
 import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
+import com.example.spacedrepetitionapp.services.SyncService;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
 public class ProfileFragment extends Fragment {
     private TextView tvTotalDue, tvUserName, tvUserEmail;
-    private Button btnStudyAll, btnLogout;
+    private Button btnStudyAll, btnLogout, btnSyncNow;
     private View view;
 
     public ProfileFragment() {
@@ -42,6 +43,7 @@ public class ProfileFragment extends Fragment {
         tvUserEmail = view.findViewById(R.id.tvUserEmail);
         btnStudyAll = view.findViewById(R.id.btnStudyAll);
         btnLogout = view.findViewById(R.id.btnLogout);
+        btnSyncNow = view.findViewById(R.id.btnSyncNow);
     }
 
     public void addEvents(){
@@ -60,6 +62,16 @@ public class ProfileFragment extends Fragment {
                 Intent intent = new Intent(getActivity(), com.example.spacedrepetitionapp.ui.activities.DangNhap.class);
                 startActivity(intent);
                 getActivity().finish();
+            }
+        });
+        btnSyncNow.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
+                if(user != null){
+                    SyncService.pullAllDataFromCloud(user.getUid(), getContext());
+                    onResume();
+                }
             }
         });
     }

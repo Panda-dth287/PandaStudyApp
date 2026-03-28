@@ -182,6 +182,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     public void saveOrUpdateProgress(Flashcard card, String userId) {
         SQLiteDatabase db = this.getWritableDatabase();
+        if (card.getTopicId() == null || card.getTopicId().isEmpty()) {
+            Cursor cursor = db.rawQuery("SELECT topicId FROM Flashcard WHERE cardId = ?", new String[]{card.getCardId()});
+            if (cursor.moveToFirst()) {
+                card.setTopicId(cursor.getString(0));
+            }
+            cursor.close();
+        }
         ContentValues v = new ContentValues();
         v.put("userId", userId);
         v.put("cardId", card.getCardId());
@@ -338,5 +345,42 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         } finally {
             db.endTransaction();
         }
+    }
+
+    public void insertFlashcardFromCloud(Flashcard flashcard){
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put("cardId", flashcard.getCardId());
+        values.put("frontWord", flashcard.getFrontWord());
+        values.put("backMeaning", flashcard.getBackMeaning());
+        values.put("ipa", flashcard.getIpa());
+        values.put("example", flashcard.getExample());
+        values.put("topicId", flashcard.getTopicId());
+        db.insertWithOnConflict("Flashcard", null, values, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    public void saveProgressFromCloud(Flashcard flashcard, String userId){
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put("userId", userId);
+        values.put("cardId", flashcard.getCardId());
+        values.put("nextReviewDate", flashcard.getNextReviewDate());
+        values.put("easeFactor", flashcard.getEaseFactor());
+        values.put("interval", flashcard.getInterval());
+        values.put("repetition", flashcard.getRepetition());
+        values.put("status", flashcard.getStatus());
+        values.put("isSynced", 1);
+        db.insertWithOnConflict("UserProgress", null, values, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    public void inserTopicFromCloud(String id, String name, int count, String userId){
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put("topicId", id);
+        values.put("topicName", name);
+        values.put("totalCards", count);
+        values.put("isDefault", 0);
+        values.put("userId", userId);
+        db.insertWithOnConflict("Topic", null, values, SQLiteDatabase.CONFLICT_REPLACE);
     }
 }
