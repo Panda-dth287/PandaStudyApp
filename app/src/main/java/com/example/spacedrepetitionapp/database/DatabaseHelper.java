@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
 import com.example.spacedrepetitionapp.models.Flashcard;
+import com.example.spacedrepetitionapp.services.SyncService;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -193,6 +194,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
         // Sử dụng REPLACE để tự động UPDATE nếu đã có, hoặc INSERT nếu chưa có tiến độ cho User này
         db.insertWithOnConflict("UserProgress", null, v, SQLiteDatabase.CONFLICT_REPLACE);
+        SyncService.pushProgressRemote(userId, card);
     }
 
     public int getDueCardsCount(String currentUserId){
@@ -248,14 +250,22 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     // ==========================================
 
     // 1. Xóa 1 từ vựng (Xóa tiến độ trước, xóa thẻ sau, giảm số lượng tổng các thẻ trong Topic)
-    public boolean deleteFlashcard(String cardId, String topicId) {
+    public boolean deleteFlashcard(String cardId, String topicId, String currentUserId) {
         SQLiteDatabase db = this.getWritableDatabase();
         db.beginTransaction();
         try {
-            db.delete("UserProgress", "cardId = ?", new String[]{cardId});
+            db.delete("UserProgress", "cardId = ? AND userId = ?", new String[]{cardId, currentUserId});
             int rows = db.delete("Flashcard", "cardId = ?", new String[]{cardId});
             if (rows > 0) {
+                SyncService.deleteCardRemote(currentUserId, cardId);
                 db.execSQL("UPDATE Topic SET totalCards = MAX(0, totalCards - 1) WHERE topicId = ?", new String[]{topicId});
+                Cursor c = db.rawQuery("SELECT totalCards, topicName FROM Topic WHERE topicId = ?", new String[]{topicId});
+                if (c.moveToFirst()) {
+                    int newTotal = c.getInt(0);
+                    String tName = c.getString(1);
+                    SyncService.pushTopicRemote(currentUserId, topicId, tName, newTotal);
+                }
+                c.close();
             }
             db.setTransactionSuccessful();
             return rows > 0;
@@ -268,7 +278,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     // 2. Xóa tất cả từ vựng trong 1 Topic
-    public boolean deleteAllFlashcardsInTopic(String topicId) {
+    public boolean deleteAllFlashcardsInTopic(String topicId, String currenUserId) {
         SQLiteDatabase db = this.getWritableDatabase();
         db.beginTransaction();
         try {
@@ -276,13 +286,19 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             Cursor cursor = db.rawQuery("SELECT cardId FROM Flashcard WHERE topicId = ?", new String[]{topicId});
             while (cursor.moveToNext()) {
                 String cardId = cursor.getString(0);
-                db.delete("UserProgress", "cardId = ?", new String[]{cardId});
+                db.delete("UserProgress", "cardId = ? AND userId = ?", new String[]{cardId, currenUserId});
+                SyncService.deleteCardRemote(currenUserId, cardId);
             }
             cursor.close();
 
             // Xóa tất cả thẻ trong Flashcard và Reset totalCards
             db.delete("Flashcard", "topicId = ?", new String[]{topicId});
             db.execSQL("UPDATE Topic SET totalCards = 0 WHERE topicId = ?", new String[]{topicId});
+            Cursor c = db.rawQuery("SELECT topicName FROM Topic WHERE topicId = ?", new String[]{topicId});
+            if(c.moveToFirst()){
+                SyncService.pushTopicRemote(currenUserId, topicId, c.getString(0), 0);
+            }
+            c.close();
 
             db.setTransactionSuccessful();
             return true;
@@ -302,13 +318,18 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             // Xóa toàn bộ từ vựng & tiến độ (tái sử dụng logic trên)
             Cursor c = db.rawQuery("SELECT cardId FROM Flashcard WHERE topicId = ?", new String[]{topicId});
             while (c.moveToNext()) {
-                db.delete("UserProgress", "cardId = ?", new String[]{c.getString(0)});
+                String cardId = c.getString(0);
+                db.delete("UserProgress", "cardId = ? AND userId = ?", new String[]{cardId, currentUserId});
+                SyncService.deleteCardRemote(currentUserId, cardId);
             }
             c.close();
             db.delete("Flashcard", "topicId = ?", new String[]{topicId});
 
             // Xóa Topic
             int rows = db.delete("Topic", "topicId = ? AND userId = ?", new String[]{topicId, currentUserId});
+            if(rows > 0){
+                SyncService.deleteTopicRemote(currentUserId, topicId);
+            }
             db.setTransactionSuccessful();
             return rows > 0;
         } catch (Exception e) {

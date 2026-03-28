@@ -43,6 +43,7 @@ import com.example.spacedrepetitionapp.api.DatamuseApi;
 import com.example.spacedrepetitionapp.api.DatamuseResponse;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.models.Flashcard;
+import com.example.spacedrepetitionapp.services.SyncService;
 import com.google.firebase.auth.FirebaseAuth;
 
 import java.util.ArrayList;
@@ -482,6 +483,13 @@ public class SearchFragment extends Fragment {
                 // 2. KHỞI TẠO TIẾN ĐỘ VÀO BẢNG USERPROGRESS (Bảng chứa thông tin SM2)
                 Flashcard newCardModel = new Flashcard();
                 newCardModel.setCardId(newCardId);
+                // --- BỔ SUNG CÁC DÒNG NÀY ĐỂ TRÁNH BỊ NULL TRÊN CLOUD ---
+                newCardModel.setFrontWord(currentWord);
+                newCardModel.setBackMeaning(finalCurrentMeaning);
+                newCardModel.setIpa(ipa);
+                newCardModel.setExample(currentExample);
+                newCardModel.setTopicId(targetTopicId);
+                // -------------------------------------------------------
                 newCardModel.setNextReviewDate(System.currentTimeMillis());
                 newCardModel.setEaseFactor(2.5f);
                 newCardModel.setInterval(0);
@@ -490,9 +498,17 @@ public class SearchFragment extends Fragment {
 
                 // Gọi hàm Hiếu đã viết trong DatabaseHelper để lưu vào bảng UserProgress
                 dbHelper.saveOrUpdateProgress(newCardModel, currentUserId);
+                SyncService.pushProgressRemote(currentUserId, newCardModel);
 
                 // Cập nhật số lượng thẻ trong Topic
                 writeDb.execSQL("UPDATE Topic SET totalCards = totalCards + 1 WHERE topicId = ?", new String[]{targetTopicId});
+                Cursor c = writeDb.rawQuery("SELECT totalCards, topicName FROM Topic WHERE topicId = ?", new String[]{targetTopicId});
+                if(c.moveToFirst()){
+                    int newCount = c.getInt(0);
+                    String tName = c.getString(1);
+                    SyncService.pushTopicRemote(currentUserId, targetTopicId, tName, newCount);
+                }
+                c.close();
                 Toast.makeText(getContext(), "Đã lưu vào: " + selectedTopic.name, Toast.LENGTH_SHORT).show();
             } else {
                 Toast.makeText(getContext(), "Lỗi khi lưu nội dung từ vựng!", Toast.LENGTH_SHORT).show();

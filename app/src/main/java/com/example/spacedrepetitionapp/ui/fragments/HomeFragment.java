@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
+import com.example.spacedrepetitionapp.services.SyncService;
 import com.example.spacedrepetitionapp.ui.adapters.TopicAdapter;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.textfield.TextInputEditText;
@@ -116,6 +117,7 @@ public class HomeFragment extends Fragment {
             long result = db.insert("Topic", null, values);
 
             if (result != -1) {
+                SyncService.pushTopicRemote(currentUserId, newTopicId, topicName, 0);
                 Toast.makeText(getContext(), "Đã tạo chủ đề: " + topicName, Toast.LENGTH_SHORT).show();
                 dialog.dismiss();
 
@@ -161,7 +163,7 @@ public class HomeFragment extends Fragment {
                                     .setTitle("Cảnh báo")
                                     .setMessage("Xóa toàn bộ từ vựng trong chủ đề này? Hành động không thể hoàn tác.")
                                     .setPositiveButton("Xóa sạch", (d, w) -> {
-                                        databaseHelper.deleteAllFlashcardsInTopic(topicId);
+                                        databaseHelper.deleteAllFlashcardsInTopic(topicId, currentUserId);
                                         Toast.makeText(getContext(), "Đã xóa sạch từ vựng", Toast.LENGTH_SHORT).show();
                                         initData(); // Refresh màn hình
                                     })

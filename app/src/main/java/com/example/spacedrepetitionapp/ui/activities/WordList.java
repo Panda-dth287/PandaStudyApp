@@ -65,7 +65,7 @@ public class WordList extends AppCompatActivity {
                     .setTitle("Xóa từ vựng")
                     .setMessage("Bạn có chắc chắn muốn xóa từ '" + wordEng + "' khỏi chủ đề này không?")
                     .setPositiveButton("Xóa", (dialog, which) -> {
-                        boolean isDeleted = databaseHelper.deleteFlashcard(cardId, topicId);
+                        boolean isDeleted = databaseHelper.deleteFlashcard(cardId, topicId, currentUserId);
                         if(isDeleted){
                             android.widget.Toast.makeText(this, "Đã xóa từ: " + wordEng, android.widget.Toast.LENGTH_SHORT).show();
                             // Refresh lại danh sách ngay lập tức
