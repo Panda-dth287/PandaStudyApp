@@ -20,11 +20,11 @@ import java.nio.charset.StandardCharsets;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String db_name = "SpacedRepetition.db";
-    private static final int db_version = 2;
+    private static final int db_version = 3;
     private Context mContext;
     private static DatabaseHelper instance;
 
-    public static synchronized  DatabaseHelper getInstance(Context context){
+    public static synchronized DatabaseHelper getInstance(Context context){
         if(instance==null){
             instance = new DatabaseHelper(context.getApplicationContext());
         }
@@ -49,8 +49,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "FOREIGN KEY(topicId) REFERENCES Topic(topicId))");
 
         db.execSQL("CREATE TABLE UserProgress (userId TEXT, cardId TEXT, nextReviewDate LONG, " +
-                "easeFactor REAL, interval INTEGER, repetition INTEGER, status TEXT, isSynced INTEGER, " +
-                "PRIMARY KEY(userId, cardId), " + // Một user chỉ có 1 tiến độ cho 1 thẻ
+                "correctCount INTEGER, interval INTEGER, level INTEGER, status TEXT, isSynced INTEGER, " +
+                "PRIMARY KEY(userId, cardId), " +
                 "FOREIGN KEY(userId) REFERENCES User(userId), " +
                 "FOREIGN KEY(cardId) REFERENCES Flashcard(cardId))");
 
@@ -66,51 +66,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         onCreate(db);
     }
 
-    public long addUser(String uid, String username, String email){
-        SQLiteDatabase db = this.getWritableDatabase();
-        ContentValues values = new ContentValues();
-        values.put("userId", uid);
-        values.put("username", username);
-        values.put("email", email);
-        values.put("password", "");
-        values.put("lastSyncTime", 0);
-        values.put("token", "");
-        return db.insert("User", null, values);
-    }
-    public Cursor getUserById(String uid){
-        SQLiteDatabase db = this.getReadableDatabase();
-        return db.rawQuery("SELECT * FROM User WHERE userId = ?", new String[]{uid});
-    }
-    public boolean isUserExists(String uid){
-        SQLiteDatabase db = this.getReadableDatabase();
-        Cursor cursor = db.rawQuery("SELECT 1 FROM User WHERE userId = ?", new String[]{uid});
-        boolean exists = cursor.getCount() > 0;
-        cursor.close();
-        return exists;
-    }
-    private String loadJSONFromAsset(String fileName){
-        StringBuilder content = new StringBuilder();
-        try(InputStream is = mContext.getAssets().open(fileName)){
-            BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
-            String line;
-            while((line = br.readLine()) != null){
-                content.append(line);
-            }
-            return content.toString();
-        }
-        catch (IOException ex){
-            ex.printStackTrace();
-        }
-        return null;
-    }
     private void seedData(SQLiteDatabase db) {
         try {
-
             JSONArray topics = new JSONArray(loadJSONFromAsset("topics.json"));
             for (int i = 0; i < topics.length(); i++) {
                 JSONObject obj = topics.getJSONObject(i);
                 ContentValues v = new ContentValues();
-
                 v.put("topicId", obj.getString("topicId"));
                 v.put("topicName", obj.getString("topicName"));
                 v.put("isDefault", obj.getBoolean("isDefault") ? 1 : 0);
@@ -123,7 +84,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             for (int i = 0; i < cards.length(); i++) {
                 JSONObject obj = cards.getJSONObject(i);
 
-                // 1. Đổ vào bảng Flashcard (Chỉ nội dung)
                 ContentValues cardValues = new ContentValues();
                 cardValues.put("cardId", obj.getString("cardId"));
                 cardValues.put("frontWord", obj.getString("frontWord"));
@@ -134,14 +94,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 cardValues.put("topicId", obj.getString("topicId"));
                 db.insert("Flashcard", null, cardValues);
 
-                // 2. Đổ vào bảng UserProgress (Tiến độ mặc định cho SYSTEM)
                 ContentValues progressValues = new ContentValues();
                 progressValues.put("userId", "SYSTEM");
                 progressValues.put("cardId", obj.getString("cardId"));
                 progressValues.put("nextReviewDate", obj.getLong("nextReviewDate"));
-                progressValues.put("easeFactor", obj.getDouble("easeFactor"));
+                progressValues.put("correctCount", obj.getInt("correctCount"));
+                progressValues.put("level", obj.getInt("level"));
                 progressValues.put("interval", obj.getInt("interval"));
-                progressValues.put("repetition", obj.getInt("repetition"));
                 progressValues.put("status", obj.getString("status"));
                 progressValues.put("isSynced", obj.getInt("isSynced"));
                 db.insert("UserProgress", null, progressValues);
@@ -150,28 +109,69 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             e.printStackTrace();
         }
     }
-    public String getTopicNameIfWordExists(String word, String currentUserId){
+
+    private String loadJSONFromAsset(String fileName){
+        StringBuilder content = new StringBuilder();
+        try(InputStream is = mContext.getAssets().open(fileName)){
+            BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
+            String line;
+            while((line = br.readLine()) != null) content.append(line);
+            return content.toString();
+        } catch (IOException ex) { ex.printStackTrace(); }
+        return null;
+    }
+
+    public int getDueCardsCount(String currentUserId){
         SQLiteDatabase db = this.getReadableDatabase();
-        // Chỉ tìm trong các Topic của chính User này hoặc SYSTEM
-        String query = "SELECT T.topicName FROM Flashcard F JOIN Topic T ON F.topicId = T.topicId " +
-                "WHERE LOWER(F.frontWord) = LOWER(?) AND (T.userId = ? OR T.userId = 'SYSTEM')";
-        Cursor cursor = db.rawQuery(query, new String[]{word.trim(), currentUserId});
-        String topicName = null;
-        if(cursor.moveToFirst()){
-            topicName = cursor.getString(0);
+        long currentTime = System.currentTimeMillis();
+        String query = "SELECT COUNT(*) FROM UserProgress P WHERE P.nextReviewDate <= ? " +
+                "AND P.level < 5 AND P.status != 'New' AND P.userId = ?";
+        Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(currentTime), currentUserId});
+        int count = 0;
+        if(cursor.moveToFirst()) count = cursor.getInt(0);
+        cursor.close();
+        return count;
+    }
+
+    public Cursor getDueCardsCursor(String currentUserId){
+        SQLiteDatabase db = this.getReadableDatabase();
+        long currentTime = System.currentTimeMillis();
+        String query = "SELECT F.*, P.nextReviewDate, P.correctCount, P.interval, P.level, P.status " +
+                "FROM Flashcard F " +
+                "JOIN UserProgress P ON F.cardId = P.cardId " +
+                "WHERE P.userId = ? AND P.nextReviewDate <= ? AND P.level < 5 AND P.status != 'New' " +
+                "ORDER BY P.nextReviewDate ASC";
+        return db.rawQuery(query, new String[]{currentUserId, String.valueOf(currentTime)});
+    }
+
+    public void saveOrUpdateProgress(Flashcard card, String userId) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        if (card.getTopicId() == null || card.getTopicId().isEmpty()) {
+            Cursor cursor = db.rawQuery("SELECT topicId FROM Flashcard WHERE cardId = ?", new String[]{card.getCardId()});
+            if (cursor.moveToFirst()) card.setTopicId(cursor.getString(0));
             cursor.close();
         }
-        return topicName;
+        ContentValues v = new ContentValues();
+        v.put("userId", userId);
+        v.put("cardId", card.getCardId());
+        v.put("nextReviewDate", card.getNextReviewDate());
+        v.put("correctCount", card.getCorrectCount());
+        v.put("level", card.getLevel());
+        v.put("interval", card.getInterval());
+        v.put("status", card.getStatus());
+        v.put("isSynced", 0);
+
+        db.insertWithOnConflict("UserProgress", null, v, SQLiteDatabase.CONFLICT_REPLACE);
+        SyncService.pushProgressRemote(userId, card);
     }
 
     public Cursor getCardsByTopic(String topicId, String currentUserId) {
         SQLiteDatabase db = this.getReadableDatabase();
-        // Lấy nội dung từ Flashcard và tiến độ từ UserProgress (ưu tiên của User hiện tại, nếu ko có thì lấy SYSTEM)
         String query = "SELECT F.*, " +
                 "COALESCE(P.nextReviewDate, S.nextReviewDate) as nextReviewDate, " +
-                "COALESCE(P.easeFactor, S.easeFactor) as easeFactor, " +
+                "COALESCE(P.correctCount, S.correctCount) as correctCount, " +
                 "COALESCE(P.interval, S.interval) as interval, " +
-                "COALESCE(P.repetition, S.repetition) as repetition, " +
+                "COALESCE(P.level, S.level) as level, " +
                 "COALESCE(P.status, S.status) as status " +
                 "FROM Flashcard F " +
                 "LEFT JOIN UserProgress P ON F.cardId = P.cardId AND P.userId = ? " +
@@ -180,83 +180,53 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return db.rawQuery(query, new String[]{currentUserId, topicId});
     }
 
-    public void saveOrUpdateProgress(Flashcard card, String userId) {
-        SQLiteDatabase db = this.getWritableDatabase();
-        if (card.getTopicId() == null || card.getTopicId().isEmpty()) {
-            Cursor cursor = db.rawQuery("SELECT topicId FROM Flashcard WHERE cardId = ?", new String[]{card.getCardId()});
-            if (cursor.moveToFirst()) {
-                card.setTopicId(cursor.getString(0));
-            }
-            cursor.close();
-        }
-        ContentValues v = new ContentValues();
-        v.put("userId", userId);
-        v.put("cardId", card.getCardId());
-        v.put("nextReviewDate", card.getNextReviewDate());
-        v.put("easeFactor", card.getEaseFactor());
-        v.put("interval", card.getInterval());
-        v.put("repetition", card.getRepetition());
-        v.put("status", card.getStatus());
-        v.put("isSynced", 0); // Đánh dấu để sau này đẩy lên Cloud
-
-        // Sử dụng REPLACE để tự động UPDATE nếu đã có, hoặc INSERT nếu chưa có tiến độ cho User này
-        db.insertWithOnConflict("UserProgress", null, v, SQLiteDatabase.CONFLICT_REPLACE);
-        SyncService.pushProgressRemote(userId, card);
-    }
-
-    public int getDueCardsCount(String currentUserId){
-        SQLiteDatabase db = this.getReadableDatabase();
-        long currentTime = System.currentTimeMillis();
-        String query = "SELECT COUNT(*) FROM UserProgress P WHERE P.nextReviewDate <= ? AND P.repetition >= 1 " +
-                "AND P.userId = ?";
-        Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(currentTime), currentUserId});
-        int count = 0;
-        if(cursor.moveToFirst()){
-            count = cursor.getInt(0);
-        }
-        cursor.close();
-        return count;
-    }
-
-    public Cursor getDueCardsCursor(String currentUserId){
-        SQLiteDatabase db = this.getReadableDatabase();
-        long currentTime = System.currentTimeMillis();
-        String query = "SELECT F.*, P.nextReviewDate, P.easeFactor, P.interval, P.repetition, P.status " +
-                "FROM Flashcard F " +
-                "JOIN UserProgress P ON F.cardId = P.cardId " +
-                "WHERE P.userId = ? AND P.nextReviewDate <= ? AND P.repetition >= 1 " +
-                "ORDER BY P.nextReviewDate ASC";
-        return db.rawQuery(query, new String[]{currentUserId, String.valueOf(currentTime)});
-    }
-
     public int countCardsByStatus(String currentUserId, String status) {
         SQLiteDatabase db = this.getReadableDatabase();
-
-        // Nối bảng Flashcard với bảng UserProgress của User VÀ của SYSTEM.
-        //Ưu tiên lấy trạng thái của User, nếu User chưa học (NULL) thì lấy trạng thái của SYSTEM.
         String query = "SELECT COUNT(*) FROM Flashcard F " +
                 "JOIN Topic T ON F.topicId = T.topicId " +
                 "LEFT JOIN UserProgress P ON F.cardId = P.cardId AND P.userId = ? " +
                 "LEFT JOIN UserProgress S ON F.cardId = S.cardId AND S.userId = 'SYSTEM' " +
                 "WHERE (T.userId = 'SYSTEM' OR T.userId = ?) " +
                 "AND COALESCE(P.status, S.status) = ?";
-
-
         Cursor cursor = db.rawQuery(query, new String[]{currentUserId, currentUserId, status});
-
         int count = 0;
-        if (cursor.moveToFirst()) {
-            count = cursor.getInt(0);
-        }
+        if (cursor.moveToFirst()) count = cursor.getInt(0);
         cursor.close();
         return count;
     }
 
-    // ==========================================
-    // CÁC HÀM XỬ LÝ XÓA (DELETE)
-    // ==========================================
+    public String getTopicNameIfWordExists(String word, String currentUserId){
+        SQLiteDatabase db = this.getReadableDatabase();
+        String query = "SELECT T.topicName FROM Flashcard F JOIN Topic T ON F.topicId = T.topicId " +
+                "WHERE LOWER(F.frontWord) = LOWER(?) AND (T.userId = ? OR T.userId = 'SYSTEM')";
+        Cursor cursor = db.rawQuery(query, new String[]{word.trim(), currentUserId});
+        String topicName = null;
+        if(cursor.moveToFirst()) topicName = cursor.getString(0);
+        cursor.close();
+        return topicName;
+    }
 
-    // 1. Xóa 1 từ vựng (Xóa tiến độ trước, xóa thẻ sau, giảm số lượng tổng các thẻ trong Topic)
+    public long addUser(String uid, String username, String email){
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues v = new ContentValues();
+        v.put("userId", uid); v.put("username", username); v.put("email", email);
+        v.put("password", ""); v.put("lastSyncTime", 0); v.put("token", "");
+        return db.insert("User", null, v);
+    }
+
+    public Cursor getUserById(String uid){
+        SQLiteDatabase db = this.getReadableDatabase();
+        return db.rawQuery("SELECT * FROM User WHERE userId = ?", new String[]{uid});
+    }
+
+    public boolean isUserExists(String uid){
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT 1 FROM User WHERE userId = ?", new String[]{uid});
+        boolean exists = cursor.getCount() > 0;
+        cursor.close();
+        return exists;
+    }
+
     public boolean deleteFlashcard(String cardId, String topicId, String currentUserId) {
         SQLiteDatabase db = this.getWritableDatabase();
         db.beginTransaction();
@@ -266,63 +236,16 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             if (rows > 0) {
                 SyncService.deleteCardRemote(currentUserId, cardId);
                 db.execSQL("UPDATE Topic SET totalCards = MAX(0, totalCards - 1) WHERE topicId = ?", new String[]{topicId});
-                Cursor c = db.rawQuery("SELECT totalCards, topicName FROM Topic WHERE topicId = ?", new String[]{topicId});
-                if (c.moveToFirst()) {
-                    int newTotal = c.getInt(0);
-                    String tName = c.getString(1);
-                    SyncService.pushTopicRemote(currentUserId, topicId, tName, newTotal);
-                }
-                c.close();
             }
             db.setTransactionSuccessful();
             return rows > 0;
-        } catch (Exception e) {
-            e.printStackTrace();
-            return false;
-        } finally {
-            db.endTransaction();
-        }
+        } catch (Exception e) { return false; } finally { db.endTransaction(); }
     }
 
-    // 2. Xóa tất cả từ vựng trong 1 Topic
-    public boolean deleteAllFlashcardsInTopic(String topicId, String currenUserId) {
-        SQLiteDatabase db = this.getWritableDatabase();
-        db.beginTransaction();
-        try {
-            // Tìm tất cả cardId thuộc topic này để xóa trong bảng UserProgress
-            Cursor cursor = db.rawQuery("SELECT cardId FROM Flashcard WHERE topicId = ?", new String[]{topicId});
-            while (cursor.moveToNext()) {
-                String cardId = cursor.getString(0);
-                db.delete("UserProgress", "cardId = ? AND userId = ?", new String[]{cardId, currenUserId});
-                SyncService.deleteCardRemote(currenUserId, cardId);
-            }
-            cursor.close();
-
-            // Xóa tất cả thẻ trong Flashcard và Reset totalCards
-            db.delete("Flashcard", "topicId = ?", new String[]{topicId});
-            db.execSQL("UPDATE Topic SET totalCards = 0 WHERE topicId = ?", new String[]{topicId});
-            Cursor c = db.rawQuery("SELECT topicName FROM Topic WHERE topicId = ?", new String[]{topicId});
-            if(c.moveToFirst()){
-                SyncService.pushTopicRemote(currenUserId, topicId, c.getString(0), 0);
-            }
-            c.close();
-
-            db.setTransactionSuccessful();
-            return true;
-        } catch (Exception e) {
-            e.printStackTrace();
-            return false;
-        } finally {
-            db.endTransaction();
-        }
-    }
-
-    // 3. Xóa hoàn toàn 1 Topic
     public boolean deleteTopic(String topicId, String currentUserId) {
         SQLiteDatabase db = this.getWritableDatabase();
         db.beginTransaction();
         try {
-            // Xóa toàn bộ từ vựng & tiến độ (tái sử dụng logic trên)
             Cursor c = db.rawQuery("SELECT cardId FROM Flashcard WHERE topicId = ?", new String[]{topicId});
             while (c.moveToNext()) {
                 String cardId = c.getString(0);
@@ -331,20 +254,42 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             }
             c.close();
             db.delete("Flashcard", "topicId = ?", new String[]{topicId});
-
-            // Xóa Topic
             int rows = db.delete("Topic", "topicId = ? AND userId = ?", new String[]{topicId, currentUserId});
-            if(rows > 0){
-                SyncService.deleteTopicRemote(currentUserId, topicId);
-            }
+            if(rows > 0) SyncService.deleteTopicRemote(currentUserId, topicId);
             db.setTransactionSuccessful();
             return rows > 0;
-        } catch (Exception e) {
-            e.printStackTrace();
-            return false;
-        } finally {
-            db.endTransaction();
-        }
+        } catch (Exception e) { return false; } finally { db.endTransaction(); }
+    }
+
+    public boolean deleteAllFlashcardsInTopic(String topicId, String currenUserId) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            Cursor cursor = db.rawQuery("SELECT cardId FROM Flashcard WHERE topicId = ?", new String[]{topicId});
+            while (cursor.moveToNext()) {
+                String cardId = cursor.getString(0);
+                db.delete("UserProgress", "cardId = ? AND userId = ?", new String[]{cardId, currenUserId});
+                SyncService.deleteCardRemote(currenUserId, cardId);
+            }
+            cursor.close();
+            db.delete("Flashcard", "topicId = ?", new String[]{topicId});
+            db.execSQL("UPDATE Topic SET totalCards = 0 WHERE topicId = ?", new String[]{topicId});
+            db.setTransactionSuccessful();
+            return true;
+        } catch (Exception e) { return false; } finally { db.endTransaction(); }
+    }
+
+    public void saveProgressFromCloud(Flashcard flashcard, String userId){
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues v = new ContentValues();
+        v.put("userId", userId); v.put("cardId", flashcard.getCardId());
+        v.put("nextReviewDate", flashcard.getNextReviewDate());
+        v.put("correctCount", flashcard.getCorrectCount());
+        v.put("level", flashcard.getLevel());
+        v.put("interval", flashcard.getInterval());
+        v.put("status", flashcard.getStatus());
+        v.put("isSynced", 1);
+        db.insertWithOnConflict("UserProgress", null, v, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
     public void insertFlashcardFromCloud(Flashcard flashcard){
@@ -359,28 +304,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.insertWithOnConflict("Flashcard", null, values, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
-    public void saveProgressFromCloud(Flashcard flashcard, String userId){
-        SQLiteDatabase db = this.getWritableDatabase();
-        ContentValues values = new ContentValues();
-        values.put("userId", userId);
-        values.put("cardId", flashcard.getCardId());
-        values.put("nextReviewDate", flashcard.getNextReviewDate());
-        values.put("easeFactor", flashcard.getEaseFactor());
-        values.put("interval", flashcard.getInterval());
-        values.put("repetition", flashcard.getRepetition());
-        values.put("status", flashcard.getStatus());
-        values.put("isSynced", 1);
-        db.insertWithOnConflict("UserProgress", null, values, SQLiteDatabase.CONFLICT_REPLACE);
-    }
-
     public void inserTopicFromCloud(String id, String name, int count, String userId){
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
-        values.put("topicId", id);
-        values.put("topicName", name);
-        values.put("totalCards", count);
-        values.put("isDefault", 0);
-        values.put("userId", userId);
+        values.put("topicId", id); values.put("topicName", name);
+        values.put("totalCards", count); values.put("isDefault", 0); values.put("userId", userId);
         db.insertWithOnConflict("Topic", null, values, SQLiteDatabase.CONFLICT_REPLACE);
     }
 }
