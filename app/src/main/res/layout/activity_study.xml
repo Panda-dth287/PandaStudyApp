@@ -128,51 +128,33 @@
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:padding="16dp"
-        android:weightSum="4"
+        android:weightSum="2"
         app:layout_constraintBottom_toBottomOf="parent">
 
         <Button
-            android:id="@+id/btnAgain"
+            android:id="@+id/btnUnknown"
             android:layout_width="0dp"
             android:layout_height="70dp"
-            android:layout_margin="4dp"
+            android:layout_margin="8dp"
             android:layout_weight="1"
             android:backgroundTint="@color/color_again"
-            android:text="Quên"
+            android:text="Chưa biết"
             android:textColor="@color/on_primary"
+            android:textSize="18sp"
+            android:textStyle="bold"
             app:cornerRadius="12dp" />
 
         <Button
-            android:id="@+id/btnHard"
+            android:id="@+id/btnKnown"
             android:layout_width="0dp"
             android:layout_height="70dp"
-            android:layout_margin="4dp"
-            android:layout_weight="1"
-            android:backgroundTint="@color/color_hard"
-            android:text="Khó"
-            android:textColor="@color/on_primary"
-            app:cornerRadius="12dp" />
-
-        <Button
-            android:id="@+id/btnGood"
-            android:layout_width="0dp"
-            android:layout_height="70dp"
-            android:layout_margin="4dp"
-            android:layout_weight="1"
-            android:backgroundTint="@color/color_good"
-            android:text="Tốt"
-            android:textColor="@color/on_primary"
-            app:cornerRadius="12dp" />
-
-        <Button
-            android:id="@+id/btnEasy"
-            android:layout_width="0dp"
-            android:layout_height="70dp"
-            android:layout_margin="4dp"
+            android:layout_margin="8dp"
             android:layout_weight="1"
             android:backgroundTint="@color/color_easy"
-            android:text="Dễ"
+            android:text="Đã biết"
             android:textColor="@color/on_primary"
+            android:textSize="18sp"
+            android:textStyle="bold"
             app:cornerRadius="12dp" />
     </LinearLayout>
 
