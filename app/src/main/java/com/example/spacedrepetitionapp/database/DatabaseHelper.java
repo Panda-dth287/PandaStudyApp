@@ -162,7 +162,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         v.put("isSynced", 0);
 
         db.insertWithOnConflict("UserProgress", null, v, SQLiteDatabase.CONFLICT_REPLACE);
-        SyncService.pushProgressRemote(userId, card);
+        //SyncService.pushProgressRemote(userId, card);
     }
 
     public Cursor getCardsByTopic(String topicId, String currentUserId) {

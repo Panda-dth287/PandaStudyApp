@@ -34,7 +34,7 @@ public class Study extends AppCompatActivity {
     private TextView tvProgressText, tvStudyWord, tvStudyExample, tvStudyIPA, tvStudyMeaning;
     private CardView cvFlashcard;
     private LinearLayout layoutFront, layoutBack, llActionButtons;
-    private Button btnFlipCard, btnAgain, btnHard, btnGood, btnEasy;
+    private Button btnFlipCard, btnKnown, btnUnknown;
 
     private List<Flashcard> flashcardList = new ArrayList<>();
     private int currentIndex = 0;
@@ -72,23 +72,19 @@ public class Study extends AppCompatActivity {
         tvStudyMeaning = findViewById(R.id.tvStudyMeaning);
 
         btnFlipCard = findViewById(R.id.btnFlipCard);
-        btnAgain = findViewById(R.id.btnAgain);
-        btnHard = findViewById(R.id.btnHard);
-        btnGood = findViewById(R.id.btnGood);
-        btnEasy = findViewById(R.id.btnEasy);
+        btnKnown = findViewById(R.id.btnKnown);
+        btnUnknown = findViewById(R.id.btnUnknown);
     }
 
     private void loadFlashcards() {
-        String mode = getIntent().getStringExtra("MODE");
+        // CHỈ LẤY topicId, KHÔNG CẦN mode NỮA
         String topicId = getIntent().getStringExtra("topicId");
         String currentUserId = FirebaseAuth.getInstance().getUid();
-        Cursor cursor;
-        if("REVIEW_ALL".equals(mode)){
-            cursor = DatabaseHelper.getInstance(this).getDueCardsCursor(currentUserId);
-        }
-        else{
-            cursor = DatabaseHelper.getInstance(this).getCardsByTopic(topicId, currentUserId);
-        }
+
+        DatabaseHelper db = DatabaseHelper.getInstance(this);
+        // LUÔN LUÔN LẤY THEO TOPIC
+        Cursor cursor = db.getCardsByTopic(topicId, currentUserId);
+
         if (cursor != null) {
             if (cursor.moveToFirst()) {
                 do {
@@ -98,11 +94,12 @@ public class Study extends AppCompatActivity {
                     card.setBackMeaning(cursor.getString(cursor.getColumnIndexOrThrow("backMeaning")));
                     card.setIpa(cursor.getString(cursor.getColumnIndexOrThrow("ipa")));
                     card.setExample(cursor.getString(cursor.getColumnIndexOrThrow("example")));
-                    // Các trường khác phục vụ thuật toán SM2 có thể get thêm ở đây
+                    card.setTopicId(cursor.getString(cursor.getColumnIndexOrThrow("topicId")));
+
                     card.setNextReviewDate(cursor.getLong(cursor.getColumnIndexOrThrow("nextReviewDate")));
-                    card.setEaseFactor(cursor.getFloat(cursor.getColumnIndexOrThrow("easeFactor")));
+                    card.setCorrectCount(cursor.getInt(cursor.getColumnIndexOrThrow("correctCount")));
                     card.setInterval(cursor.getInt(cursor.getColumnIndexOrThrow("interval")));
-                    card.setRepetition(cursor.getInt(cursor.getColumnIndexOrThrow("repetition")));
+                    card.setLevel(cursor.getInt(cursor.getColumnIndexOrThrow("level")));
                     card.setStatus(cursor.getString(cursor.getColumnIndexOrThrow("status")));
 
                     flashcardList.add(card);
@@ -114,49 +111,48 @@ public class Study extends AppCompatActivity {
         if (!flashcardList.isEmpty()) {
             showCard(0);
         } else {
-            String msg = "REVIEW_ALL".equals(mode) ? "Hôm nay bạn không có từ nào cần ôn tập!" : "Chủ đề này chưa có từ vựng!";
-            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+            // THÔNG BÁO TẬP TRUNG VÀO CHỦ ĐỀ
+            Toast.makeText(this, "Chủ đề này chưa có từ vựng hoặc đã học xong!", Toast.LENGTH_SHORT).show();
             finish();
         }
     }
 
     private void showCard(int index) {
-        String mode = getIntent().getStringExtra("MODE");
-        String msg = "REVIEW_ALL".equals(mode) ? "Bạn đã hoàn thành các từ cần ôn tập hôm nay!" : "Bạn đã hoàn thành phiên học!";
         if (index >= flashcardList.size()) {
-            Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+            // THÔNG BÁO KẾT THÚC PHIÊN HỌC CHỦ ĐỀ
+            Toast.makeText(this, "Bạn đã hoàn thành phiên học chủ đề này!", Toast.LENGTH_LONG).show();
             finish();
             return;
         }
 
         Flashcard card = flashcardList.get(index);
 
-        // Đổ dữ liệu lên giao diện
         tvStudyWord.setText(card.getFrontWord());
         tvStudyExample.setText("\"" + card.getExample() + "\"");
         tvStudyIPA.setText(card.getIpa());
         tvStudyMeaning.setText(card.getBackMeaning());
 
-        // Reset trạng thái thẻ về mặt trước
         isFront = true;
-        cvFlashcard.setScaleX(1f); // Trả thẻ về kích thước chiều ngang mặc định (100%)
+        cvFlashcard.setScaleX(1f);
         layoutFront.setVisibility(View.VISIBLE);
         layoutBack.setVisibility(View.INVISIBLE);
 
-        // Ẩn 4 nút chọn độ khó, hiện nút Lật thẻ
         llActionButtons.setVisibility(View.GONE);
         btnFlipCard.setVisibility(View.VISIBLE);
 
-        // Cập nhật thanh tiến trình (ProgressBar)
         int progress = (int) (((index + 1) / (float) flashcardList.size()) * 100);
         pbStudyProgress.setProgress(progress);
         tvProgressText.setText((index + 1) + " / " + flashcardList.size() + " từ");
     }
 
     private void handleUserAssessment(int quality){
+        if(currentIndex >= flashcardList.size()) return;
+
         Flashcard currentCard = flashcardList.get(currentIndex);
         String currentUserId = FirebaseAuth.getInstance().getUid();
-        SM2Engine.calculateNextReview(currentCard, quality);
+
+        // GỌI THUẬT TOÁN LEVEL 1-5
+        SM2Engine.calculateNextLevel(currentCard, quality);
         DatabaseHelper.getInstance(this).saveOrUpdateProgress(currentCard, currentUserId);
 
         currentIndex++;
@@ -164,25 +160,18 @@ public class Study extends AppCompatActivity {
     }
 
     private void addEvents() {
-        // Nút lật thẻ
         btnFlipCard.setOnClickListener(v -> flipCardAnimation());
-
-        btnAgain.setOnClickListener(v->handleUserAssessment(0));
-        btnHard.setOnClickListener(v->handleUserAssessment(1));
-        btnGood.setOnClickListener(v->handleUserAssessment(2));
-        btnEasy.setOnClickListener(v->handleUserAssessment(3));
+        btnUnknown.setOnClickListener(v -> handleUserAssessment(0));
+        btnKnown.setOnClickListener(v -> handleUserAssessment(1));
     }
 
     private void flipCardAnimation() {
-        // Bước 1: Bóp dẹp chiều ngang thẻ từ 1 (100%) về 0 (Tàng hình)
         ObjectAnimator flipOut = ObjectAnimator.ofFloat(cvFlashcard, "scaleX", 1f, 0f);
         flipOut.setDuration(150);
 
-        // Bước 2: Kéo giãn chiều ngang thẻ từ 0 về lại 1
         ObjectAnimator flipIn = ObjectAnimator.ofFloat(cvFlashcard, "scaleX", 0f, 1f);
         flipIn.setDuration(150);
 
-        // Lắng nghe khoảnh khắc thẻ bị bóp dẹp về 0 -> Đổi nội dung
         flipOut.addListener(new AnimatorListenerAdapter() {
             @Override
             public void onAnimationEnd(Animator animation) {
@@ -196,7 +185,7 @@ public class Study extends AppCompatActivity {
                     layoutBack.setVisibility(View.INVISIBLE);
                 }
                 isFront = !isFront;
-                flipIn.start(); // Bắt đầu kéo giãn thẻ ra lại
+                flipIn.start();
             }
         });
 

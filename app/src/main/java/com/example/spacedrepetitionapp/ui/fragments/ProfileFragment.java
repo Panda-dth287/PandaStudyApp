@@ -24,7 +24,7 @@ import com.google.firebase.auth.FirebaseUser;
 
 public class ProfileFragment extends Fragment {
     private TextView tvTotalDue, tvUserName, tvUserEmail;
-    private Button btnStudyAll, btnLogout, btnSyncNow;
+    private Button btnReviewAll, btnLogout, btnSyncNow;
     private View view;
 
     public ProfileFragment() {
@@ -41,17 +41,16 @@ public class ProfileFragment extends Fragment {
         tvTotalDue = view.findViewById(R.id.tvTotalDue);
         tvUserName = view.findViewById(R.id.tvUserName);
         tvUserEmail = view.findViewById(R.id.tvUserEmail);
-        btnStudyAll = view.findViewById(R.id.btnStudyAll);
+        btnReviewAll = view.findViewById(R.id.btnReviewAll);
         btnLogout = view.findViewById(R.id.btnLogout);
         btnSyncNow = view.findViewById(R.id.btnSyncNow);
     }
 
     public void addEvents(){
-        btnStudyAll.setOnClickListener(new View.OnClickListener() {
+        btnReviewAll.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent intent = new Intent(getActivity(), com.example.spacedrepetitionapp.ui.activities.Study.class);
-                intent.putExtra("MODE", "REVIEW_ALL");
+                Intent intent = new Intent(getActivity(), com.example.spacedrepetitionapp.ui.activities.QuizReview.class);
                 startActivity(intent);
             }
         });
