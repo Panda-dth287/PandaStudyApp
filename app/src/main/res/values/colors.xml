@@ -13,7 +13,7 @@
 
     <color name="on_surface">#1E293B</color>
 
-    <color name="color_again">#EF4444</color> <color name="color_hard">#F97316</color>  <color name="color_good">#3B82F6</color>  <color name="color_easy">#10B981</color>  <color name="grey_200">#E2E8F0</color>
+    <color name="color_again">#EF4444</color> <color name="color_hard">#F97316</color>  <color name="color_good">#3B82F6</color>  <color name="color_easy">#24bf55</color>  <color name="grey_200">#E2E8F0</color>
     <color name="grey_500">#94A3B8</color>
     <color name="grey_700">#475569</color>
     <color name="white">#FFFFFF</color>
