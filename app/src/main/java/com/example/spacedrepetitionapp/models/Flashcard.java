@@ -11,29 +11,27 @@ public class Flashcard {
     private String topicId;
 
     private long nextReviewDate;
-    private float easeFactor;
+    private int correctCount;
     private int interval;
-    private int repetition;
+    private int level;
     private String status;
     private int isSynced;
-
     public Flashcard() {
 
     }
 
-    public Flashcard(String cardId, String frontWord, String backMeaning, String ipa, String example,
-                     String topicId, long nextReviewDate, float easeFactor, int interval, int repetition,
-                     String status, int isSynced) {
+    public Flashcard(String cardId, String frontWord, String backMeaning, String ipa, String example, String topicId,
+                     int correctCount, long nextReviewDate, int interval, int level, String status, int isSynced) {
         this.cardId = cardId;
         this.frontWord = frontWord;
         this.backMeaning = backMeaning;
         this.ipa = ipa;
         this.example = example;
         this.topicId = topicId;
+        this.correctCount = correctCount;
         this.nextReviewDate = nextReviewDate;
-        this.easeFactor = easeFactor;
         this.interval = interval;
-        this.repetition = repetition;
+        this.level = level;
         this.status = status;
         this.isSynced = isSynced;
     }
@@ -94,12 +92,12 @@ public class Flashcard {
         this.nextReviewDate = nextReviewDate;
     }
 
-    public float getEaseFactor() {
-        return easeFactor;
+    public int getCorrectCount() {
+        return correctCount;
     }
 
-    public void setEaseFactor(float easeFactor) {
-        this.easeFactor = easeFactor;
+    public void setCorrectCount(int correctCount) {
+        this.correctCount = correctCount;
     }
 
     public int getInterval() {
@@ -110,12 +108,12 @@ public class Flashcard {
         this.interval = interval;
     }
 
-    public int getRepetition() {
-        return repetition;
+    public int getLevel() {
+        return level;
     }
 
-    public void setRepetition(int repetition) {
-        this.repetition = repetition;
+    public void setLevel(int level) {
+        this.level = level;
     }
 
     public String getStatus() {
@@ -133,7 +131,7 @@ public class Flashcard {
     public void setIsSynced(int isSynced) {
         this.isSynced = isSynced;
     }
-    @NonNull
+
     @Override
     public String toString() {
         return "Flashcard{" +
@@ -144,9 +142,9 @@ public class Flashcard {
                 ", example='" + example + '\'' +
                 ", topicId='" + topicId + '\'' +
                 ", nextReviewDate=" + nextReviewDate +
-                ", easeFactor=" + easeFactor +
+                ", correctCount=" + correctCount +
                 ", interval=" + interval +
-                ", repetition=" + repetition +
+                ", level=" + level +
                 ", status='" + status + '\'' +
                 ", isSynced=" + isSynced +
                 '}';

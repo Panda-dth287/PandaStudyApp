@@ -20,7 +20,7 @@ import java.nio.charset.StandardCharsets;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String db_name = "SpacedRepetition.db";
-    private static final int db_version = 2;
+    private static final int db_version = 3;
     private Context mContext;
     private static DatabaseHelper instance;
 
@@ -49,8 +49,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "FOREIGN KEY(topicId) REFERENCES Topic(topicId))");
 
         db.execSQL("CREATE TABLE UserProgress (userId TEXT, cardId TEXT, nextReviewDate LONG, " +
-                "easeFactor REAL, interval INTEGER, repetition INTEGER, status TEXT, isSynced INTEGER, " +
-                "PRIMARY KEY(userId, cardId), " + // Một user chỉ có 1 tiến độ cho 1 thẻ
+                "correctCount INTEGER, interval INTEGER, level INTEGER, status TEXT, isSynced INTEGER, " +
+                "PRIMARY KEY(userId, cardId), " +
                 "FOREIGN KEY(userId) REFERENCES User(userId), " +
                 "FOREIGN KEY(cardId) REFERENCES Flashcard(cardId))");
 
@@ -135,13 +135,14 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 db.insert("Flashcard", null, cardValues);
 
                 // 2. Đổ vào bảng UserProgress (Tiến độ mặc định cho SYSTEM)
+                // Tìm đoạn nạp bảng UserProgress trong seedData
                 ContentValues progressValues = new ContentValues();
                 progressValues.put("userId", "SYSTEM");
                 progressValues.put("cardId", obj.getString("cardId"));
                 progressValues.put("nextReviewDate", obj.getLong("nextReviewDate"));
-                progressValues.put("easeFactor", obj.getDouble("easeFactor"));
+                progressValues.put("correctCount", obj.getInt("correctCount")); // Key mới từ JSON
+                progressValues.put("level", obj.getInt("level"));               // Key mới từ JSON
                 progressValues.put("interval", obj.getInt("interval"));
-                progressValues.put("repetition", obj.getInt("repetition"));
                 progressValues.put("status", obj.getString("status"));
                 progressValues.put("isSynced", obj.getInt("isSynced"));
                 db.insert("UserProgress", null, progressValues);
@@ -167,11 +168,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public Cursor getCardsByTopic(String topicId, String currentUserId) {
         SQLiteDatabase db = this.getReadableDatabase();
         // Lấy nội dung từ Flashcard và tiến độ từ UserProgress (ưu tiên của User hiện tại, nếu ko có thì lấy SYSTEM)
+        // Cập nhật Query trong getCardsByTopic
         String query = "SELECT F.*, " +
                 "COALESCE(P.nextReviewDate, S.nextReviewDate) as nextReviewDate, " +
-                "COALESCE(P.easeFactor, S.easeFactor) as easeFactor, " +
+                "COALESCE(P.correctCount, S.correctCount) as correctCount, " + // Đổi tại đây
                 "COALESCE(P.interval, S.interval) as interval, " +
-                "COALESCE(P.repetition, S.repetition) as repetition, " +
+                "COALESCE(P.level, S.level) as level, " +                     // Đổi tại đây
                 "COALESCE(P.status, S.status) as status " +
                 "FROM Flashcard F " +
                 "LEFT JOIN UserProgress P ON F.cardId = P.cardId AND P.userId = ? " +
@@ -193,9 +195,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         v.put("userId", userId);
         v.put("cardId", card.getCardId());
         v.put("nextReviewDate", card.getNextReviewDate());
-        v.put("easeFactor", card.getEaseFactor());
+        v.put("correctCount", card.getCorrectCount()); // Thay cho easeFactor
+        v.put("level", card.getLevel());               // Thay cho repetition
         v.put("interval", card.getInterval());
-        v.put("repetition", card.getRepetition());
         v.put("status", card.getStatus());
         v.put("isSynced", 0); // Đánh dấu để sau này đẩy lên Cloud
 
@@ -207,8 +209,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public int getDueCardsCount(String currentUserId){
         SQLiteDatabase db = this.getReadableDatabase();
         long currentTime = System.currentTimeMillis();
-        String query = "SELECT COUNT(*) FROM UserProgress P WHERE P.nextReviewDate <= ? AND P.repetition >= 1 " +
-                "AND P.userId = ?";
+        String query = "SELECT COUNT(*) FROM UserProgress P WHERE P.nextReviewDate <= ? " +
+                "AND P.level < 5 AND P.userId = ?"; // Lọc Master
         Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(currentTime), currentUserId});
         int count = 0;
         if(cursor.moveToFirst()){
@@ -221,10 +223,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public Cursor getDueCardsCursor(String currentUserId){
         SQLiteDatabase db = this.getReadableDatabase();
         long currentTime = System.currentTimeMillis();
-        String query = "SELECT F.*, P.nextReviewDate, P.easeFactor, P.interval, P.repetition, P.status " +
+        String query = "SELECT F.*, P.nextReviewDate, P.correctCount, P.interval, P.level, P.status " +
                 "FROM Flashcard F " +
                 "JOIN UserProgress P ON F.cardId = P.cardId " +
-                "WHERE P.userId = ? AND P.nextReviewDate <= ? AND P.repetition >= 1 " +
+                "WHERE P.userId = ? AND P.nextReviewDate <= ? AND P.level < 5 " + // Lọc Master
                 "ORDER BY P.nextReviewDate ASC";
         return db.rawQuery(query, new String[]{currentUserId, String.valueOf(currentTime)});
     }
@@ -365,9 +367,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put("userId", userId);
         values.put("cardId", flashcard.getCardId());
         values.put("nextReviewDate", flashcard.getNextReviewDate());
-        values.put("easeFactor", flashcard.getEaseFactor());
+        values.put("correctCount", flashcard.getCorrectCount()); // Thay cho easeFactor
+        values.put("level", flashcard.getLevel());               // Thay cho repetition
         values.put("interval", flashcard.getInterval());
-        values.put("repetition", flashcard.getRepetition());
         values.put("status", flashcard.getStatus());
         values.put("isSynced", 1);
         db.insertWithOnConflict("UserProgress", null, values, SQLiteDatabase.CONFLICT_REPLACE);
