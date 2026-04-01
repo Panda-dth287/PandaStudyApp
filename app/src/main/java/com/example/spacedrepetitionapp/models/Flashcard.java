@@ -17,6 +17,7 @@ public class Flashcard {
     private int level;
     private String status;
     private int isSynced;
+    private String audioUrl;
 
     public Flashcard() {}
 
@@ -140,6 +141,10 @@ public class Flashcard {
     public void setIsSynced(int isSynced) {
         this.isSynced = isSynced;
     }
+
+    public String getAudioUrl() { return audioUrl; }
+
+    public void setAudioUrl(String audioUrl) { this.audioUrl = audioUrl; }
 
     @Override
     public String toString() {

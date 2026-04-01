@@ -54,6 +54,7 @@ public class SyncService {
             data.put("ipa", flashcard.getIpa());
             data.put("example", flashcard.getExample());
             data.put("topicId", flashcard.getTopicId());
+            data.put("audioUrl", flashcard.getAudioUrl() != null ? flashcard.getAudioUrl() : "");
         }
 
         dbCloud.collection("Users").document(userId).
@@ -93,6 +94,7 @@ public class SyncService {
                                         flashcard.setIpa(doc.getString("ipa"));
                                         flashcard.setExample(doc.getString("example"));
                                         flashcard.setTopicId(doc.getString("topicId"));
+                                        flashcard.setAudioUrl(doc.contains("audioUrl") ? doc.getString("audioUrl") : "");
 
                                         dbLocal.insertFlashcardFromCloud(flashcard);
                                     }
