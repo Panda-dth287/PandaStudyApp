@@ -37,9 +37,6 @@
             android:name=".ui.activities.Study"
             android:exported="false" />
         <activity
-            android:name=".ui.activities.TuHoc"
-            android:exported="false" />
-        <activity
             android:name=".ui.activities.WordList"
             android:exported="false" />
     </application>

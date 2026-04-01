@@ -2,6 +2,7 @@ package com.example.spacedrepetitionapp.ui.fragments;
 
 import android.content.Intent;
 import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -55,6 +56,15 @@ public class ProfileFragment extends Fragment {
         btnLogout.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+                if(currentUser != null){
+                    String userId = currentUser.getUid();
+                    SQLiteDatabase db = DatabaseHelper.getInstance(getContext()).getWritableDatabase();
+                    db.delete("Flashcard", "cardId IN (SELECT cardId FROM UserProgress WHERE userId = ?)", new String[]{userId});
+                    db.delete("UserProgress", "userId = ?", new String[]{userId});
+                    db.delete("Topic", "userId = ?", new String[]{userId});
+                }
+
                 FirebaseAuth.getInstance().signOut();
                 Intent intent = new Intent(getActivity(), com.example.spacedrepetitionapp.ui.activities.DangNhap.class);
                 startActivity(intent);
