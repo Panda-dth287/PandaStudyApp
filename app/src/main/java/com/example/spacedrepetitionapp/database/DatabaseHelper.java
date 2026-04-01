@@ -162,7 +162,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         v.put("isSynced", 0);
 
         db.insertWithOnConflict("UserProgress", null, v, SQLiteDatabase.CONFLICT_REPLACE);
-        //SyncService.pushProgressRemote(userId, card);
+        SyncService.pushProgressRemote(userId, card);
     }
 
     public Cursor getCardsByTopic(String topicId, String currentUserId) {
@@ -299,8 +299,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put("frontWord", flashcard.getFrontWord());
         values.put("backMeaning", flashcard.getBackMeaning());
         values.put("ipa", flashcard.getIpa());
+        values.put("wordType", flashcard.getWordType());
         values.put("example", flashcard.getExample());
         values.put("topicId", flashcard.getTopicId());
+
         db.insertWithOnConflict("Flashcard", null, values, SQLiteDatabase.CONFLICT_REPLACE);
     }
 

@@ -145,40 +145,7 @@
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            app:cardCornerRadius="12dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="16dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Đồng bộ dữ liệu (Cloud Firestore)"
-                    android:textColor="@color/on_surface"
-                    android:textSize="16sp" />
-
-                <TextView
-                    android:id="@+id/tvLastSync"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginBottom="12dp"
-                    android:text="Lần cuối: Hôm nay, 08:30"
-                    android:textColor="@color/grey_700"
-                    android:textSize="12sp" />
-
-                <Button
-                    android:id="@+id/btnSyncNow"
-                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:text="Đồng bộ ngay"
-                    app:icon="@android:drawable/ic_popup_sync" />
-            </LinearLayout>
-        </androidx.cardview.widget.CardView>
+            app:cardCornerRadius="12dp"/>
 
         <Button
             android:id="@+id/btnLogout"
