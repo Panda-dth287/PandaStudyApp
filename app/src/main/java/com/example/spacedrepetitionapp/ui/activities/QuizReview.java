@@ -89,7 +89,7 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         currentUserId = FirebaseAuth.getInstance().getUid();
 
         findViews();
-
+        loadAndShuffleQuestions();
     }
 
     private void findViews() {
@@ -288,7 +288,7 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
             // Lưu xuống Local SQLite
             databaseHelper.saveOrUpdateProgress(card, currentUserId);
             // Đẩy lên Firebase Cloud
-            SyncService.pushProgressRemote(currentUserId, card);
+            //SyncService.pushProgressRemote(currentUserId, card);
         }
 
         Toast.makeText(this, "Tuyệt vời! Bạn đã hoàn thành phiên ôn tập.", Toast.LENGTH_LONG).show();

@@ -26,6 +26,7 @@ public class SyncService {
         dbCloud.collection("Users").document(userId).
                 collection("Topics").document(topicId).delete();
     }
+
     public static void pushTopicRemote(String userId, String topicId, String topicName, int totalCards){
         Map<String, Object> data = new HashMap<>();
         data.put("topicName", topicName);
@@ -36,15 +37,17 @@ public class SyncService {
                 .collection("Topics").document(topicId)
                 .set(data, SetOptions.merge());
     }
+
     public static void pushProgressRemote(String userId, Flashcard flashcard){
+        // CHỈ SỬA TÊN BIẾN ĐỂ HẾT BÁO ĐỎ
         Map<String, Object> data = new HashMap<>();
-        data.put("easeFactor", flashcard.getEaseFactor());
+        data.put("correctCount", flashcard.getCorrectCount()); // Đã đổi từ easeFactor
         data.put("interval", flashcard.getInterval());
-        data.put("repetition", flashcard.getRepetition());
+        data.put("level", flashcard.getLevel());               // Đã đổi từ repetition
         data.put("nextReviewDate", flashcard.getNextReviewDate());
         data.put("status", flashcard.getStatus());
 
-        if(!flashcard.getCardId().startsWith("card_")){
+        if(flashcard.getCardId() != null && !flashcard.getCardId().startsWith("card_")){
             data.put("frontWord", flashcard.getFrontWord());
             data.put("backMeaning", flashcard.getBackMeaning());
             data.put("ipa", flashcard.getIpa());
@@ -62,8 +65,10 @@ public class SyncService {
         dbCloud.collection("Users").document(userId).
                 collection("Topics").get().addOnSuccessListener(queryDocumentSnapshots -> {
                     for(DocumentSnapshot doc : queryDocumentSnapshots){
-                        dbLocal.inserTopicFromCloud(doc.getId(), doc.getString("topicName"),
-                                doc.getLong("totalCards").intValue(), userId);
+                        if(doc.contains("totalCards")){
+                            dbLocal.inserTopicFromCloud(doc.getId(), doc.getString("topicName"),
+                                    doc.getLong("totalCards").intValue(), userId);
+                        }
                     }
 
                     dbCloud.collection("Users").document(userId).
@@ -72,10 +77,12 @@ public class SyncService {
                                     String cardId = doc.getId();
                                     Flashcard flashcard = new Flashcard();
                                     flashcard.setCardId(cardId);
-                                    flashcard.setEaseFactor(doc.getDouble("easeFactor").floatValue());
-                                    flashcard.setInterval(doc.getLong("interval").intValue());
-                                    flashcard.setRepetition(doc.getLong("repetition").intValue());
-                                    flashcard.setNextReviewDate(doc.getLong("nextReviewDate"));
+
+                                    // ĐỌC ĐÚNG TÊN CỘT MỚI TỪ CLOUD
+                                    flashcard.setCorrectCount(doc.contains("correctCount") ? doc.getLong("correctCount").intValue() : 0);
+                                    flashcard.setInterval(doc.contains("interval") ? doc.getLong("interval").intValue() : 0);
+                                    flashcard.setLevel(doc.contains("level") ? doc.getLong("level").intValue() : 1);
+                                    flashcard.setNextReviewDate(doc.contains("nextReviewDate") ? doc.getLong("nextReviewDate") : 0);
                                     flashcard.setStatus(doc.getString("status"));
 
                                     if(!cardId.startsWith("card_")){
