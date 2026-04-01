@@ -43,6 +43,12 @@ import com.example.spacedrepetitionapp.models.Flashcard;
 import com.example.spacedrepetitionapp.services.SyncService;
 import com.google.firebase.auth.FirebaseAuth;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -63,6 +69,7 @@ public class SearchFragment extends Fragment {
     private android.media.MediaPlayer mediaPlayer;
     private Button btnAddToTopic;
     private ProgressBar progressBarSearch;
+    private String currentAudioUrl = "";
 
     private ListView lvSuggestions;
     private ArrayAdapter<String> suggestionAdapter;
@@ -256,6 +263,7 @@ public class SearchFragment extends Fragment {
                             }
                         }
 
+                        currentAudioUrl = audioUrl;
                         final String finalAudioUrl = audioUrl;
                         if (!finalAudioUrl.isEmpty()) {
                             btnPlayAudio.setVisibility(View.VISIBLE);
@@ -473,10 +481,14 @@ public class SearchFragment extends Fragment {
             cardValues.put("wordType", wordType);
             cardValues.put("example", currentExample);
             cardValues.put("topicId", targetTopicId);
+            cardValues.put("audioUrl", currentAudioUrl);
 
             long cardResult = writeDb.insert("Flashcard", null, cardValues);
 
             if (cardResult != -1) {
+                //Tải audio và lưu vào bộ nhớ của ứng dụng
+                downloadAudioAndSave(currentAudioUrl, newCardId);
+
                 // 2. KHỞI TẠO TIẾN ĐỘ VÀO BẢNG USERPROGRESS (Bảng chứa thông tin SM2)
                 Flashcard newCardModel = new Flashcard();
                 newCardModel.setCardId(newCardId);
@@ -550,6 +562,27 @@ public class SearchFragment extends Fragment {
                 lvSuggestions.setVisibility(View.GONE); // Lỗi thì im lặng giấu đi
             }
         });
+    }
+
+    private void downloadAudioAndSave(String audioUrl, String cardId) {
+        if (audioUrl == null || audioUrl.isEmpty()) return;
+        String secureUrl = audioUrl.replace("http://", "https://");
+        new Thread(() -> {
+            try {
+                URL url = new URL(secureUrl);
+                HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+                connection.connect();
+                if (connection.getResponseCode() == HttpURLConnection.HTTP_OK) {
+                    InputStream input = connection.getInputStream();
+                    File audioFile = new File(requireContext().getFilesDir(), cardId + ".mp3");
+                    FileOutputStream output = new FileOutputStream(audioFile);
+                    byte[] data = new byte[1024];
+                    int count;
+                    while ((count = input.read(data)) != -1) { output.write(data, 0, count); }
+                    output.flush(); output.close(); input.close();
+                }
+            } catch (Exception e) { e.printStackTrace(); }
+        }).start();
     }
 
     @Override

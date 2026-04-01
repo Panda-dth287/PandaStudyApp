@@ -2,6 +2,7 @@ package com.example.spacedrepetitionapp.ui.activities;
 
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -47,6 +48,7 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
     private boolean isTtsReady = false;
     private DatabaseHelper databaseHelper;
     private String currentUserId;
+    private MediaPlayer mediaPlayer;
 
     // Danh sách lưu từ vựng gốc (để cuối giờ chấm điểm)
     private List<Flashcard> originalDueCards = new ArrayList<>();
@@ -128,6 +130,8 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
                 card.setIpa(cursor.getString(cursor.getColumnIndexOrThrow("ipa")));
                 card.setExample(cursor.getString(cursor.getColumnIndexOrThrow("example")));
                 card.setTopicId(cursor.getString(cursor.getColumnIndexOrThrow("topicId")));
+                int audioIdx = cursor.getColumnIndex("audioUrl");
+                card.setAudioUrl(audioIdx != -1 ? cursor.getString(audioIdx) : "");
 
                 card.setLevel(cursor.getInt(cursor.getColumnIndexOrThrow("level")));
                 card.setCorrectCount(cursor.getInt(cursor.getColumnIndexOrThrow("correctCount")));
@@ -180,10 +184,10 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         Flashcard currentCard = currentQ.card;
 
         // Cài đặt nút bấm Audio
-        btnPlayQuizAudio.setOnClickListener(v -> speakWord(currentCard.getFrontWord()));
+        btnPlayQuizAudio.setOnClickListener(v -> speakWord(currentCard));
 
         // Tự động phát âm thanh khi câu hỏi mới hiện lên
-        speakWord(currentCard.getFrontWord());
+        speakWord(currentCard);
 
         // Reset màu nút (Phòng trường hợp câu trước bị đổi màu)
         resetButtonColors();
@@ -300,10 +304,75 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         finish();
     }
 
-    private void speakWord(String word) {
+    private void speakWord(Flashcard card) {
+        if (card == null) return;
+        if (mediaPlayer != null) {
+            mediaPlayer.release();
+            mediaPlayer = null;
+        }
+
+        java.io.File audioFile = new java.io.File(getFilesDir(), card.getCardId() + ".mp3");
+
+        // LỚP 1: Dùng file mp3 đã lưu sẵn
+        if (audioFile.exists()) {
+            try {
+                mediaPlayer = new android.media.MediaPlayer();
+                mediaPlayer.setDataSource(audioFile.getAbsolutePath());
+                mediaPlayer.prepare();
+                mediaPlayer.start();
+                return;
+            } catch (Exception e) { e.printStackTrace(); }
+        }
+
+        // LỚP 2: dùng thông qua url của api (nma cần mạng)
+        String audioUrl = card.getAudioUrl();
+        if (audioUrl != null && !audioUrl.isEmpty()) {
+            String secureUrl = audioUrl.replace("http://", "https://");
+            try {
+                mediaPlayer = new android.media.MediaPlayer();
+                mediaPlayer.setDataSource(secureUrl);
+                mediaPlayer.prepareAsync();
+                mediaPlayer.setOnPreparedListener(mp -> mediaPlayer.start());
+                mediaPlayer.setOnErrorListener((mp, what, extra) -> {
+                    fallbackToTTS(card.getFrontWord());
+                    return true;
+                });
+
+                // Tự động tải file về cho lần sau
+                downloadAudioAndSave(secureUrl, card.getCardId());
+                return;
+            } catch (Exception e) { e.printStackTrace(); }
+        }
+
+        // LỚP 3: dùng tts của máy
+        fallbackToTTS(card.getFrontWord());
+    }
+
+    private void fallbackToTTS(String word) {
         if (isTtsReady && word != null) {
             tts.speak(word, TextToSpeech.QUEUE_FLUSH, null, null);
         }
+    }
+
+    private void downloadAudioAndSave(String audioUrl, String cardId) {
+        if (audioUrl == null || audioUrl.isEmpty()) return;
+        String secureUrl = audioUrl.replace("http://", "https://");
+        new Thread(() -> {
+            try {
+                java.net.URL url = new java.net.URL(secureUrl);
+                java.net.HttpURLConnection connection = (java.net.HttpURLConnection) url.openConnection();
+                connection.connect();
+                if (connection.getResponseCode() == java.net.HttpURLConnection.HTTP_OK) {
+                    java.io.InputStream input = connection.getInputStream();
+                    java.io.File audioFile = new java.io.File(getFilesDir(), cardId + ".mp3");
+                    java.io.FileOutputStream output = new java.io.FileOutputStream(audioFile);
+                    byte[] data = new byte[1024];
+                    int count;
+                    while ((count = input.read(data)) != -1) { output.write(data, 0, count); }
+                    output.flush(); output.close(); input.close();
+                }
+            } catch (Exception e) { e.printStackTrace(); }
+        }).start();
     }
 
     private void resetButtonColors() {
@@ -349,6 +418,10 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         if (tts != null) {
             tts.stop();
             tts.shutdown();
+        }
+        if (mediaPlayer != null) {
+            mediaPlayer.release();
+            mediaPlayer = null;
         }
         super.onDestroy();
     }

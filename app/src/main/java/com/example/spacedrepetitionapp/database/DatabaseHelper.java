@@ -20,7 +20,7 @@ import java.nio.charset.StandardCharsets;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String db_name = "SpacedRepetition.db";
-    private static final int db_version = 3;
+    private static final int db_version = 4;
     private Context mContext;
     private static DatabaseHelper instance;
 
@@ -45,7 +45,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "totalCards INTEGER, userId TEXT, FOREIGN KEY(userId) REFERENCES User(userId))");
 
         db.execSQL("CREATE TABLE Flashcard (cardId TEXT PRIMARY KEY, frontWord TEXT, backMeaning TEXT, " +
-                "ipa TEXT, wordType TEXT, example TEXT, topicId TEXT, " +
+                "ipa TEXT, wordType TEXT, example TEXT, topicId TEXT, audioUrl TEXT," +
                 "FOREIGN KEY(topicId) REFERENCES Topic(topicId))");
 
         db.execSQL("CREATE TABLE UserProgress (userId TEXT, cardId TEXT, nextReviewDate LONG, " +
@@ -92,6 +92,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 cardValues.put("wordType", obj.getString("wordType"));
                 cardValues.put("example", obj.getString("example"));
                 cardValues.put("topicId", obj.getString("topicId"));
+                cardValues.put("audioUrl", obj.has("audioUrl") ? obj.getString("audioUrl") : "");
                 db.insert("Flashcard", null, cardValues);
 
                 ContentValues progressValues = new ContentValues();
@@ -302,6 +303,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put("wordType", flashcard.getWordType());
         values.put("example", flashcard.getExample());
         values.put("topicId", flashcard.getTopicId());
+        values.put("audioUrl", flashcard.getAudioUrl() != null ? flashcard.getAudioUrl() : "");
 
         db.insertWithOnConflict("Flashcard", null, values, SQLiteDatabase.CONFLICT_REPLACE);
     }
