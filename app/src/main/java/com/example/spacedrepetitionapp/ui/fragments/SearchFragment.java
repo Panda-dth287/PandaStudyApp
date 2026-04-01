@@ -486,11 +486,12 @@ public class SearchFragment extends Fragment {
                 newCardModel.setIpa(ipa);
                 newCardModel.setExample(currentExample);
                 newCardModel.setTopicId(targetTopicId);
+                newCardModel.setWordType(wordType);
                 // -------------------------------------------------------
                 newCardModel.setNextReviewDate(0);
-                newCardModel.setCorrectCount(0); // Thay cho setEaseFactor
+                newCardModel.setCorrectCount(0);
                 newCardModel.setInterval(0);
-                newCardModel.setLevel(1);        // Mặc định bắt đầu từ Level 1
+                newCardModel.setLevel(1);
                 newCardModel.setStatus("New");
 
                 // Gọi hàm Hiếu đã viết trong DatabaseHelper để lưu vào bảng UserProgress

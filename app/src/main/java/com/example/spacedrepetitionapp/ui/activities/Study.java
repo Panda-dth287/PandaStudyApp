@@ -94,6 +94,7 @@ public class Study extends AppCompatActivity {
                     card.setBackMeaning(cursor.getString(cursor.getColumnIndexOrThrow("backMeaning")));
                     card.setIpa(cursor.getString(cursor.getColumnIndexOrThrow("ipa")));
                     card.setExample(cursor.getString(cursor.getColumnIndexOrThrow("example")));
+                    card.setWordType(cursor.getString(cursor.getColumnIndexOrThrow("wordType")));
                     card.setTopicId(cursor.getString(cursor.getColumnIndexOrThrow("topicId")));
 
                     card.setNextReviewDate(cursor.getLong(cursor.getColumnIndexOrThrow("nextReviewDate")));

@@ -121,10 +121,17 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
                 card.setCardId(cursor.getString(cursor.getColumnIndexOrThrow("cardId")));
                 card.setFrontWord(cursor.getString(cursor.getColumnIndexOrThrow("frontWord")));
                 card.setBackMeaning(cursor.getString(cursor.getColumnIndexOrThrow("backMeaning")));
+
+                // THÊM DÒNG NÀY: Load wordType từ máy lên Object trước khi ôn
+                card.setWordType(cursor.getString(cursor.getColumnIndexOrThrow("wordType")));
+                // Load thêm mấy cái này cho chắc chắn đồng bộ
+                card.setIpa(cursor.getString(cursor.getColumnIndexOrThrow("ipa")));
+                card.setExample(cursor.getString(cursor.getColumnIndexOrThrow("example")));
+                card.setTopicId(cursor.getString(cursor.getColumnIndexOrThrow("topicId")));
+
                 card.setLevel(cursor.getInt(cursor.getColumnIndexOrThrow("level")));
                 card.setCorrectCount(cursor.getInt(cursor.getColumnIndexOrThrow("correctCount")));
                 card.setInterval(cursor.getInt(cursor.getColumnIndexOrThrow("interval")));
-                // ... (Load các trường cần thiết khác)
 
                 originalDueCards.add(card);
 
@@ -285,10 +292,8 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
             int quality = isPassed ? 1 : 0;
             SM2Engine.calculateNextLevel(card, quality);
 
-            // Lưu xuống Local SQLite
+            // Lưu xuống Local SQLite & Cloud
             databaseHelper.saveOrUpdateProgress(card, currentUserId);
-            // Đẩy lên Firebase Cloud
-            //SyncService.pushProgressRemote(currentUserId, card);
         }
 
         Toast.makeText(this, "Tuyệt vời! Bạn đã hoàn thành phiên ôn tập.", Toast.LENGTH_LONG).show();

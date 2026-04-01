@@ -39,16 +39,17 @@ public class SyncService {
     }
 
     public static void pushProgressRemote(String userId, Flashcard flashcard){
-        // CHỈ SỬA TÊN BIẾN ĐỂ HẾT BÁO ĐỎ
         Map<String, Object> data = new HashMap<>();
-        data.put("correctCount", flashcard.getCorrectCount()); // Đã đổi từ easeFactor
+        data.put("correctCount", flashcard.getCorrectCount());
         data.put("interval", flashcard.getInterval());
-        data.put("level", flashcard.getLevel());               // Đã đổi từ repetition
+        data.put("level", flashcard.getLevel());
         data.put("nextReviewDate", flashcard.getNextReviewDate());
         data.put("status", flashcard.getStatus());
 
         if(flashcard.getCardId() != null && !flashcard.getCardId().startsWith("card_")){
             data.put("frontWord", flashcard.getFrontWord());
+            // ĐÃ THÊM: Đẩy wordType lên Cloud
+            data.put("wordType", flashcard.getWordType());
             data.put("backMeaning", flashcard.getBackMeaning());
             data.put("ipa", flashcard.getIpa());
             data.put("example", flashcard.getExample());
@@ -57,10 +58,10 @@ public class SyncService {
 
         dbCloud.collection("Users").document(userId).
                 collection("UserProgress").document(flashcard.getCardId()).
-                set(data);
+                set(data, SetOptions.merge());
     }
 
-    public static void pullAllDataFromCloud(String userId, Context context){
+    public static void pullAllDataFromCloud(String userId, Context context, Runnable onFinished){
         DatabaseHelper dbLocal = DatabaseHelper.getInstance(context);
         dbCloud.collection("Users").document(userId).
                 collection("Topics").get().addOnSuccessListener(queryDocumentSnapshots -> {
@@ -78,7 +79,6 @@ public class SyncService {
                                     Flashcard flashcard = new Flashcard();
                                     flashcard.setCardId(cardId);
 
-                                    // ĐỌC ĐÚNG TÊN CỘT MỚI TỪ CLOUD
                                     flashcard.setCorrectCount(doc.contains("correctCount") ? doc.getLong("correctCount").intValue() : 0);
                                     flashcard.setInterval(doc.contains("interval") ? doc.getLong("interval").intValue() : 0);
                                     flashcard.setLevel(doc.contains("level") ? doc.getLong("level").intValue() : 1);
@@ -87,6 +87,8 @@ public class SyncService {
 
                                     if(!cardId.startsWith("card_")){
                                         flashcard.setFrontWord(doc.getString("frontWord"));
+                                        // ĐÃ THÊM: Kéo wordType từ Cloud về
+                                        flashcard.setWordType(doc.getString("wordType"));
                                         flashcard.setBackMeaning(doc.getString("backMeaning"));
                                         flashcard.setIpa(doc.getString("ipa"));
                                         flashcard.setExample(doc.getString("example"));
@@ -96,8 +98,17 @@ public class SyncService {
                                     }
                                     dbLocal.saveProgressFromCloud(flashcard, userId);
                                 }
+                                if(onFinished != null){
+                                    onFinished.run();
+                                }
                                 Toast.makeText(context, "Đồng bộ thành công!", Toast.LENGTH_SHORT).show();
+                            }).addOnFailureListener(e -> {
+                                Log.e("Sync", "Lỗi Pull: " + e.getMessage());
+                                if(onFinished != null) onFinished.run();
                             });
-                }).addOnFailureListener(e -> Log.e("Sync", "Lỗi Pull: " + e.getMessage()));
+                }).addOnFailureListener(e -> {
+                    Log.e("Sync", "Lỗi Pull: " + e.getMessage());
+                    if(onFinished != null) onFinished.run();
+                });
     }
 }

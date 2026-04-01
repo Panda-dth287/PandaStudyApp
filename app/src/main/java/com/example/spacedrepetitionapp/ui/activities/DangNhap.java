@@ -15,6 +15,7 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
+import com.example.spacedrepetitionapp.services.SyncService;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -48,11 +49,11 @@ public class DangNhap extends AppCompatActivity {
                             String userEmail = documentSnapshot.getString("email");
                             db.addUser(uid, userName, userEmail);
                         }
-                        finishLogin();
-                    }).addOnFailureListener(e -> finishLogin());
+                        finishLogin(uid);
+                    }).addOnFailureListener(e -> finishLogin(uid));
                 }
                 else{
-                    finishLogin();
+                    finishLogin(uid);
                 }
             }
             else{
@@ -61,11 +62,14 @@ public class DangNhap extends AppCompatActivity {
             }
         });
     }
-    public void finishLogin(){
-        Toast.makeText(DangNhap.this, "Chào mừng bạn trở lại!", Toast.LENGTH_SHORT).show();
-        Intent intent = new Intent(DangNhap.this, MainActivity.class);
-        startActivity(intent);
-        finish();
+    public void finishLogin(String userId){
+        Toast.makeText(DangNhap.this, "Đang đồng bộ dữ liệu học tập...", Toast.LENGTH_SHORT).show();
+        SyncService.pullAllDataFromCloud(userId, DangNhap.this, () -> {
+            Toast.makeText(DangNhap.this, "Chào mừng bạn trở lại!", Toast.LENGTH_SHORT).show();
+            Intent intent = new Intent(DangNhap.this, MainActivity.class);
+            startActivity(intent);
+            finish();
+        });
     }
     public void addEvents(){
         btnLoginSubmit.setOnClickListener(v->performLogin());
@@ -84,9 +88,8 @@ public class DangNhap extends AppCompatActivity {
         setContentView(R.layout.activity_dang_nhap);
         mAuth = FirebaseAuth.getInstance();
         if(mAuth.getCurrentUser() != null){
-            Intent intent = new Intent(DangNhap.this, MainActivity.class);
-            startActivity(intent);
-            finish();
+            finishLogin(mAuth.getCurrentUser().getUid());
+            return;
         }
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.dangnhap_activity), (v, insets) -> {

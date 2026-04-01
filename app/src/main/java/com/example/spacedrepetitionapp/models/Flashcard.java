@@ -7,6 +7,7 @@ public class Flashcard {
     private String frontWord;
     private String backMeaning;
     private String ipa;
+    private String wordType;
     private String example;
     private String topicId;
 
@@ -16,16 +17,16 @@ public class Flashcard {
     private int level;
     private String status;
     private int isSynced;
-    public Flashcard() {
 
-    }
+    public Flashcard() {}
 
-    public Flashcard(String cardId, String frontWord, String backMeaning, String ipa, String example, String topicId,
+    public Flashcard(String cardId, String frontWord, String backMeaning, String ipa, String wordType, String example, String topicId,
                      int correctCount, long nextReviewDate, int interval, int level, String status, int isSynced) {
         this.cardId = cardId;
         this.frontWord = frontWord;
         this.backMeaning = backMeaning;
         this.ipa = ipa;
+        this.wordType = wordType;
         this.example = example;
         this.topicId = topicId;
         this.correctCount = correctCount;
@@ -52,20 +53,28 @@ public class Flashcard {
         this.frontWord = frontWord;
     }
 
-    public String getBackMeaning() {
-        return backMeaning;
-    }
-
-    public void setBackMeaning(String backMeaning) {
-        this.backMeaning = backMeaning;
-    }
-
     public String getIpa() {
         return ipa;
     }
 
     public void setIpa(String ipa) {
         this.ipa = ipa;
+    }
+
+    public String getWordType() {
+        return wordType;
+    }
+
+    public void setWordType(String wordType) {
+        this.wordType = wordType;
+    }
+
+    public String getBackMeaning() {
+        return backMeaning;
+    }
+
+    public void setBackMeaning(String backMeaning) {
+        this.backMeaning = backMeaning;
     }
 
     public String getExample() {
@@ -100,14 +109,6 @@ public class Flashcard {
         this.correctCount = correctCount;
     }
 
-    public int getInterval() {
-        return interval;
-    }
-
-    public void setInterval(int interval) {
-        this.interval = interval;
-    }
-
     public int getLevel() {
         return level;
     }
@@ -124,6 +125,14 @@ public class Flashcard {
         this.status = status;
     }
 
+    public int getInterval() {
+        return interval;
+    }
+
+    public void setInterval(int interval) {
+        this.interval = interval;
+    }
+
     public int getIsSynced() {
         return isSynced;
     }
@@ -137,6 +146,7 @@ public class Flashcard {
         return "Flashcard{" +
                 "cardId='" + cardId + '\'' +
                 ", frontWord='" + frontWord + '\'' +
+                ", wordType='" + wordType + '\'' +
                 ", backMeaning='" + backMeaning + '\'' +
                 ", ipa='" + ipa + '\'' +
                 ", example='" + example + '\'' +
