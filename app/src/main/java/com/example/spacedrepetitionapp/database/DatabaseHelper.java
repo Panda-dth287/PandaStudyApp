@@ -187,20 +187,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return db.rawQuery(query, new String[]{currentUserId, topicId});
     }
 
-    public int countCardsByStatus(String currentUserId, String status) {
-        SQLiteDatabase db = this.getReadableDatabase();
-        String query = "SELECT COUNT(*) FROM Flashcard F " +
-                "JOIN Topic T ON F.topicId = T.topicId " +
-                "LEFT JOIN UserProgress P ON F.cardId = P.cardId AND P.userId = ? " +
-                "LEFT JOIN UserProgress S ON F.cardId = S.cardId AND S.userId = 'SYSTEM' " +
-                "WHERE (T.userId = 'SYSTEM' OR T.userId = ?) " +
-                "AND COALESCE(P.status, S.status) = ?";
-        Cursor cursor = db.rawQuery(query, new String[]{currentUserId, currentUserId, status});
-        int count = 0;
-        if (cursor.moveToFirst()) count = cursor.getInt(0);
-        cursor.close();
-        return count;
-    }
+
 
     public String getTopicNameIfWordExists(String word, String currentUserId){
         SQLiteDatabase db = this.getReadableDatabase();
@@ -330,5 +317,31 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         calendar.set(Calendar.SECOND, 59);
         calendar.set(Calendar.MILLISECOND, 999);
         return calendar.getTimeInMillis();
+    }
+    public int countCardsByLevel(String currentUserId, int levelValue) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        String query;
+
+        if (levelValue == 0) {
+            // Đếm thẻ MỚI (Chưa có trong bảng tiến độ hoặc level = 0)
+            query = "SELECT COUNT(*) FROM Flashcard F " +
+                    "JOIN Topic T ON F.topicId = T.topicId " +
+                    "LEFT JOIN UserProgress P ON F.cardId = P.cardId AND P.userId = ? " +
+                    "WHERE (T.userId = ? OR T.userId = 'SYSTEM') " +
+                    "AND (P.cardId IS NULL OR P.level = 0)";
+            Cursor cursor = db.rawQuery(query, new String[]{currentUserId, currentUserId});
+            int count = 0;
+            if (cursor.moveToFirst()) count = cursor.getInt(0);
+            cursor.close();
+            return count;
+        } else {
+            // Đếm các thẻ từ Level 1 đến 5 (Master)
+            query = "SELECT COUNT(*) FROM UserProgress WHERE userId = ? AND level = ?";
+            Cursor cursor = db.rawQuery(query, new String[]{currentUserId, String.valueOf(levelValue)});
+            int count = 0;
+            if (cursor.moveToFirst()) count = cursor.getInt(0);
+            cursor.close();
+            return count;
+        }
     }
 }
