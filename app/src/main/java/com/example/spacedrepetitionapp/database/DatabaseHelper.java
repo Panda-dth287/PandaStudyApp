@@ -187,41 +187,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return db.rawQuery(query, new String[]{currentUserId, topicId});
     }
 
-    public int countCardsByStatus(String currentUserId, String status) {
-        SQLiteDatabase db = this.getReadableDatabase();
 
-        // xly dlieu cho learning
-        if (status.equals("Learning")) {
-            String query = "SELECT COUNT(*) FROM Flashcard F " +
-                    "JOIN Topic T ON F.topicId = T.topicId " +
-                    "LEFT JOIN UserProgress P ON F.cardId = P.cardId AND P.userId = ? " +
-                    "LEFT JOIN UserProgress S ON F.cardId = S.cardId AND S.userId = 'SYSTEM' " +
-                    "WHERE (T.userId = 'SYSTEM' OR T.userId = ?) " +
-                    "AND COALESCE(P.status, S.status) LIKE 'Level %'";
-            //  like Level % để gom tất cả các từ có Level 1, 2, 3, 4
-
-            Cursor cursor = db.rawQuery(query, new String[]{currentUserId, currentUserId});
-            int count = 0;
-            if (cursor.moveToFirst()) count = cursor.getInt(0);
-            cursor.close();
-            return count;
-        }
-        // ---------------------------------------------------------
-
-        // truy vấn gốc cho các trạng thái cụ thể
-        String query = "SELECT COUNT(*) FROM Flashcard F " +
-                "JOIN Topic T ON F.topicId = T.topicId " +
-                "LEFT JOIN UserProgress P ON F.cardId = P.cardId AND P.userId = ? " +
-                "LEFT JOIN UserProgress S ON F.cardId = S.cardId AND S.userId = 'SYSTEM' " +
-                "WHERE (T.userId = 'SYSTEM' OR T.userId = ?) " +
-                "AND COALESCE(P.status, S.status) = ?";
-
-        Cursor cursor = db.rawQuery(query, new String[]{currentUserId, currentUserId, status});
-        int count = 0;
-        if (cursor.moveToFirst()) count = cursor.getInt(0);
-        cursor.close();
-        return count;
-    }
 
     public String getTopicNameIfWordExists(String word, String currentUserId){
         SQLiteDatabase db = this.getReadableDatabase();
