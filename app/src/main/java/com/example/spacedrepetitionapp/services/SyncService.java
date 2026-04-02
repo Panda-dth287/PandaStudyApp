@@ -113,4 +113,52 @@ public class SyncService {
                     if(onFinished != null) onFinished.run();
                 });
     }
+    public static void pullDataSilent(String userId, Context context, Runnable onFinished){
+        DatabaseHelper dbLocal = DatabaseHelper.getInstance(context);
+        dbCloud.collection("Users").document(userId).
+                collection("Topics").get().addOnSuccessListener(queryDocumentSnapshots -> {
+                    for(DocumentSnapshot doc : queryDocumentSnapshots){
+                        if(doc.contains("totalCards")){
+                            dbLocal.inserTopicFromCloud(doc.getId(), doc.getString("topicName"),
+                                    doc.getLong("totalCards").intValue(), userId);
+                        }
+                    }
+
+                    dbCloud.collection("Users").document(userId).
+                            collection("UserProgress").get().addOnSuccessListener(queryDocumentSnapshots1 -> {
+                                for(DocumentSnapshot doc : queryDocumentSnapshots1){
+                                    String cardId = doc.getId();
+                                    Flashcard flashcard = new Flashcard();
+                                    flashcard.setCardId(cardId);
+
+                                    flashcard.setCorrectCount(doc.contains("correctCount") ? doc.getLong("correctCount").intValue() : 0);
+                                    flashcard.setInterval(doc.contains("interval") ? doc.getLong("interval").intValue() : 0);
+                                    flashcard.setLevel(doc.contains("level") ? doc.getLong("level").intValue() : 1);
+                                    flashcard.setNextReviewDate(doc.contains("nextReviewDate") ? doc.getLong("nextReviewDate") : 0);
+                                    flashcard.setStatus(doc.getString("status"));
+
+                                    if(!cardId.startsWith("card_")){
+                                        flashcard.setFrontWord(doc.getString("frontWord"));
+                                        // ĐÃ THÊM: Kéo wordType từ Cloud về
+                                        flashcard.setWordType(doc.getString("wordType"));
+                                        flashcard.setBackMeaning(doc.getString("backMeaning"));
+                                        flashcard.setIpa(doc.getString("ipa"));
+                                        flashcard.setExample(doc.getString("example"));
+                                        flashcard.setTopicId(doc.getString("topicId"));
+                                        flashcard.setAudioUrl(doc.contains("audioUrl") ? doc.getString("audioUrl") : "");
+
+                                        dbLocal.insertFlashcardFromCloud(flashcard);
+                                    }
+                                    dbLocal.saveProgressFromCloud(flashcard, userId);
+                                }
+                                if(onFinished != null){
+                                    onFinished.run();
+                                }
+                            }).addOnFailureListener(e -> {
+                                if(onFinished != null) onFinished.run();
+                            });
+                }).addOnFailureListener(e -> {
+                    if(onFinished != null) onFinished.run();
+                });
+    }
 }

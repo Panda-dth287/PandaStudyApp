@@ -17,7 +17,10 @@ import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.services.SyncService;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.firebase.FirebaseNetworkException;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
+import com.google.firebase.auth.FirebaseAuthInvalidUserException;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 public class DangNhap extends AppCompatActivity {
@@ -57,8 +60,7 @@ public class DangNhap extends AppCompatActivity {
                 }
             }
             else{
-                String error = task.getException() != null ? task.getException().getMessage() : "Sai tài khoản hoặc mật khẩu!";
-                Toast.makeText(DangNhap.this, "Lỗi: " + error, Toast.LENGTH_SHORT).show();
+                Toast.makeText(DangNhap.this, "Tài khoản hoặc mật khẩu không chính xác!", Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -88,7 +90,9 @@ public class DangNhap extends AppCompatActivity {
         setContentView(R.layout.activity_dang_nhap);
         mAuth = FirebaseAuth.getInstance();
         if(mAuth.getCurrentUser() != null){
-            finishLogin(mAuth.getCurrentUser().getUid());
+            Intent intent = new Intent(DangNhap.this, MainActivity.class);
+            startActivity(intent);
+            finish();
             return;
         }
 
