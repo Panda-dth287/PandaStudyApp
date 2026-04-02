@@ -187,7 +187,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return db.rawQuery(query, new String[]{currentUserId, topicId});
     }
 
-
+    //
 
     public String getTopicNameIfWordExists(String word, String currentUserId){
         SQLiteDatabase db = this.getReadableDatabase();
