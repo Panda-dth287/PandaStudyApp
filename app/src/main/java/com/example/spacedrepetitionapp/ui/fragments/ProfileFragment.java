@@ -1,5 +1,8 @@
 package com.example.spacedrepetitionapp.ui.fragments;
 
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.app.TimePickerDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -10,6 +13,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
@@ -26,11 +30,16 @@ import androidx.fragment.app.Fragment;
 
 import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
+import com.example.spacedrepetitionapp.services.NotificationReceiver;
+import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
+import java.util.Calendar;
+
 public class ProfileFragment extends Fragment {
-    private TextView tvTotalDue, tvUserName, tvUserEmail;
+    private TextView tvTotalDue, tvUserName, tvUserEmail, tvReminderTime;
+    private SwitchMaterial switchReminder;
     private Button btnReviewAll, btnLogout;
     private View view;
     private RadioGroup rgDailyLimit;
@@ -39,9 +48,12 @@ public class ProfileFragment extends Fragment {
     private EditText etCustomLimit;
     private Button btnSaveCustomLimit;
 
-    // Tên file lưu trữ cài đặt
+    //z` Tên file lưu trữ cài đặt
     private static final String PREF_NAME = "AppSettings";
     private static final String KEY_DAILY_LIMIT = "daily_limit";
+    private static final String KEY_REMINDER_ENABLED = "reminder_enabled";
+    private static final String KEY_REMINDER_HOUR = "reminder_hour";
+    private static final String KEY_REMINDER_MINUTE = "reminder_minute";
 
     public ProfileFragment() {}
 
@@ -55,6 +67,8 @@ public class ProfileFragment extends Fragment {
         tvTotalDue = view.findViewById(R.id.tvTotalDue);
         tvUserName = view.findViewById(R.id.tvUserName);
         tvUserEmail = view.findViewById(R.id.tvUserEmail);
+        tvReminderTime = view.findViewById(R.id.tvReminderTime);
+        switchReminder = view.findViewById(R.id.switchReminder);
         btnReviewAll = view.findViewById(R.id.btnReviewAll);
         btnLogout = view.findViewById(R.id.btnLogout);
 
@@ -120,6 +134,43 @@ public class ProfileFragment extends Fragment {
                 }
             }
         });
+
+        tvReminderTime.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                SharedPreferences pref = getContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+                int h = pref.getInt(KEY_REMINDER_HOUR, 20);
+                int m = pref.getInt(KEY_REMINDER_MINUTE, 0);
+
+                new TimePickerDialog(getContext(), (picker, hourSelected, minuteSelected) -> {
+                    pref.edit().putInt(KEY_REMINDER_HOUR, hourSelected).putInt(KEY_REMINDER_MINUTE, minuteSelected).apply();
+                    tvReminderTime.setText(String.format("%02d:%02d hàng ngày", hourSelected, minuteSelected));
+
+                    if(switchReminder.isChecked()){
+                        scheduleNotification(hourSelected, minuteSelected);
+                    }
+                }, h, m, true). show();
+            }
+        });
+
+        switchReminder.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
+                SharedPreferences pref = getContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+                pref.edit().putBoolean(KEY_REMINDER_ENABLED, isChecked).apply();
+
+                if(isChecked){
+                    int h = pref.getInt(KEY_REMINDER_HOUR, 20);
+                    int m = pref.getInt(KEY_REMINDER_MINUTE, 0);
+                    scheduleNotification(h, m);
+                    Toast.makeText(getContext(), "Đã bật nhắc nhở học tập", Toast.LENGTH_SHORT).show();
+                }
+                else{
+                    cancelNotification();
+                    Toast.makeText(getContext(), "Đã tắt nhắc nhở", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
     }
 
     private void saveDailyLimit(int limit) {
@@ -144,6 +195,13 @@ public class ProfileFragment extends Fragment {
             etCustomLimit.setText(String.valueOf(currentLimit));
             llCustomLimitInput.setVisibility(View.VISIBLE);
         }
+
+        boolean isEnabled = prefs.getBoolean(KEY_REMINDER_ENABLED, true);
+        int hour = prefs.getInt(KEY_REMINDER_HOUR, 20);
+        int minute = prefs.getInt(KEY_REMINDER_MINUTE, 0);
+
+        switchReminder.setChecked(isEnabled);
+        tvReminderTime.setText(String.format("%02d:%02d hàng ngày", hour, minute));
     }
 
     private void refreshDueCount() {
@@ -155,6 +213,32 @@ public class ProfileFragment extends Fragment {
             // Lấy số lượng đã áp dụng LIMIT
             int count = DatabaseHelper.getInstance(getContext()).getDueCardsCount(fbu.getUid(), dailyLimit);
             tvTotalDue.setText(count + " từ");
+        }
+    }
+
+    private void scheduleNotification(int hour, int minute){
+        AlarmManager alarmManager = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
+        Intent intent = new Intent(getContext(), NotificationReceiver.class);
+        PendingIntent pIntent = PendingIntent.getBroadcast(getContext(), 100, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        Calendar calendar = Calendar.getInstance();
+        calendar.set(Calendar.HOUR_OF_DAY, hour);
+        calendar.set(Calendar.MINUTE, minute);
+        calendar.set(Calendar.SECOND, 0);
+
+        if(calendar.getTimeInMillis() <= System.currentTimeMillis()){
+            calendar.add(Calendar.DAY_OF_YEAR, 1);
+        }
+
+        alarmManager.setRepeating(AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), AlarmManager.INTERVAL_DAY, pIntent);
+    }
+
+    private void cancelNotification(){
+        AlarmManager alarmManager = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
+        Intent intent = new Intent(getContext(), NotificationReceiver.class);
+        PendingIntent pIntent = PendingIntent.getBroadcast(getContext(), 100, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        if(alarmManager != null){
+            alarmManager.cancel(pIntent);
         }
     }
 
