@@ -123,27 +123,32 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return null;
     }
 
-    public int getDueCardsCount(String currentUserId){
+    public int getDueCardsCount(String currentUserId, int dailyLimit){
         SQLiteDatabase db = this.getReadableDatabase();
         long endOfDay = getEndOfDayTimestamp();
         String query = "SELECT COUNT(*) FROM UserProgress P WHERE P.nextReviewDate <= ? " +
                 "AND P.level < 5 AND P.status != 'New' AND P.userId = ?";
         Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(endOfDay), currentUserId});
-        int count = 0;
-        if(cursor.moveToFirst()) count = cursor.getInt(0);
+        int actualCount = 0;
+        if(cursor.moveToFirst()) actualCount = cursor.getInt(0);
         cursor.close();
-        return count;
+
+        // Trả về số lượng nhỏ hơn giữa "Số từ thực tế cần học" và "Giới hạn cài đặt"
+        return Math.min(actualCount, dailyLimit);
     }
 
-    public Cursor getDueCardsCursor(String currentUserId){
+    public Cursor getDueCardsCursor(String currentUserId, int dailyLimit){
         SQLiteDatabase db = this.getReadableDatabase();
         long endOfDay = getEndOfDayTimestamp();
+
+        // Đã bổ sung LIMIT ? vào cuối câu truy vấn để giới hạn theo số lượng từ
         String query = "SELECT F.*, P.nextReviewDate, P.correctCount, P.interval, P.level, P.status " +
                 "FROM Flashcard F " +
                 "JOIN UserProgress P ON F.cardId = P.cardId " +
                 "WHERE P.userId = ? AND P.nextReviewDate <= ? AND P.level < 5 AND P.status != 'New' " +
-                "ORDER BY P.nextReviewDate ASC";
-        return db.rawQuery(query, new String[]{currentUserId, String.valueOf(endOfDay)});
+                "ORDER BY P.nextReviewDate ASC LIMIT ?";
+
+        return db.rawQuery(query, new String[]{currentUserId, String.valueOf(endOfDay), String.valueOf(dailyLimit)});
     }
 
     public void saveOrUpdateProgress(Flashcard card, String userId) {

@@ -115,7 +115,11 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
     // ========================================================
     private void loadAndShuffleQuestions() {
         // Lấy danh sách cần ôn tập hôm nay
-        Cursor cursor = databaseHelper.getDueCardsCursor(currentUserId);
+        // Đọc giới hạn từ SharedPreferences (Mặc định là 50)
+        int dailyLimit = getSharedPreferences("AppSettings", MODE_PRIVATE).getInt("daily_limit", 50);
+
+        // Truyền dailyLimit vào hàm để chặn đúng số lượng
+        Cursor cursor = databaseHelper.getDueCardsCursor(currentUserId, dailyLimit);
 
         if (cursor != null && cursor.moveToFirst()) {
             do {
