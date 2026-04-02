@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -14,140 +15,112 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.fragment.app.Fragment;
 
 import com.example.spacedrepetitionapp.R;
-import com.github.mikephil.charting.charts.PieChart;
-import com.github.mikephil.charting.data.PieData;
-import com.github.mikephil.charting.data.PieDataSet;
-import com.github.mikephil.charting.data.PieEntry;
+import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
-import java.util.ArrayList;
 
 public class ThongKeFragment extends Fragment {
-    private TextView tvTheMoi, tvQuen, tvOnTap, tvun;
-    private PieChart pieChartStatus;
+    // Đã thêm tvTotalAll
+    private TextView tvUsername, tvTotalAll, tvTotalWords, tvTotalMaster;
+    private TextView tvLv1Count, tvLv2Count, tvLv3Count, tvLv4Count;
+    private ProgressBar pbLv1, pbLv2, pbLv3, pbLv4;
     private View view;
-    public ThongKeFragment() {
-    }
+
+    public ThongKeFragment() {}
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        // Bơm giao diện
         view = inflater.inflate(R.layout.fragment_thongke, container, false);
         return view;
     }
+
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
-        // Bo viền màn hình
-        ViewCompat.setOnApplyWindowInsetsListener(view.findViewById(R.id.fragment_thongke), (v, insets) -> {
+        ViewCompat.setOnApplyWindowInsetsListener(view, (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+
         findViews();
-        addEvents();
         loadUserName();
     }
+
     public void findViews() {
-        tvTheMoi = view.findViewById(R.id.tvTheMoi);
-        tvQuen = view.findViewById(R.id.tvQuen);
-        tvOnTap = view.findViewById(R.id.tvOnTap);
-        pieChartStatus = view.findViewById(R.id.pieChartStatus);
-        tvun = view.findViewById(R.id.tvUsername);
+        tvUsername = view.findViewById(R.id.tvUsername);
+        tvTotalAll = view.findViewById(R.id.tvTotalAll); // Ánh xạ ô mới
+        tvTotalWords = view.findViewById(R.id.tvTotalWords);
+        tvTotalMaster = view.findViewById(R.id.tvTotalMaster);
+
+        tvLv1Count = view.findViewById(R.id.tvLv1Count);
+        tvLv2Count = view.findViewById(R.id.tvLv2Count);
+        tvLv3Count = view.findViewById(R.id.tvLv3Count);
+        tvLv4Count = view.findViewById(R.id.tvLv4Count);
+
+        pbLv1 = view.findViewById(R.id.pbLv1);
+        pbLv2 = view.findViewById(R.id.pbLv2);
+        pbLv3 = view.findViewById(R.id.pbLv3);
+        pbLv4 = view.findViewById(R.id.pbLv4);
     }
-    public void addEvents() {
-       // chỉ xem nen kh can tuong tac
-    }
+
     @Override
     public void onResume() {
         super.onResume();
-        // vẽ lại moi
-        setupPieChart();
+        loadStatistics();
     }
-    private void setupPieChart() {
+
+    private void loadStatistics() {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         String uid = (user != null) ? user.getUid() : "";
-        com.example.spacedrepetitionapp.database.DatabaseHelper dbHelper =
-                com.example.spacedrepetitionapp.database.DatabaseHelper.getInstance(getContext());
-        // Lấy từ Database
-        int theMoi = dbHelper.countCardsByStatus(uid, "New");
-        int dangHoc = dbHelper.countCardsByStatus(uid, "Learning");
-        int quen = dbHelper.countCardsByStatus(uid, "Lapsed");
-        int onTap = dbHelper.countCardsByStatus(uid, "Review");
-        // Bơm dữ liệu và màu chữ cho 3 ô bên trên
-        if (tvTheMoi != null) {
-            tvTheMoi.setText(String.valueOf(theMoi));
-            tvTheMoi.setTextColor(android.graphics.Color.parseColor("#3182CE"));
+        DatabaseHelper dbHelper = DatabaseHelper.getInstance(getContext());
+
+        // Gọi hàm đếm theo cột LEVEL (số nguyên)
+        int theMoi = dbHelper.countCardsByLevel(uid, 0); // Thẻ mới
+        int lv1 = dbHelper.countCardsByLevel(uid, 1);
+        int lv2 = dbHelper.countCardsByLevel(uid, 2);
+        int lv3 = dbHelper.countCardsByLevel(uid, 3);
+        int lv4 = dbHelper.countCardsByLevel(uid, 4);
+        int master = dbHelper.countCardsByLevel(uid, 5); // Level 5 là Master
+
+        // Tính toán tổng số
+        int totalLearned = lv1 + lv2 + lv3 + lv4 + master;
+        int totalAllCards = totalLearned + theMoi;
+
+        // Cập nhật TextView
+        tvTotalAll.setText(String.valueOf(totalAllCards));
+        tvTotalWords.setText(String.valueOf(totalLearned));
+        tvTotalMaster.setText(String.valueOf(master));
+
+        tvLv1Count.setText(lv1 + " từ");
+        tvLv2Count.setText(lv2 + " từ");
+        tvLv3Count.setText(lv3 + " từ");
+        tvLv4Count.setText(lv4 + " từ");
+
+        // Cập nhật ProgressBar (Tính % dựa trên tổng số từ đã học)
+        if (totalLearned > 0) {
+            pbLv1.setProgress((lv1 * 100) / totalLearned);
+            pbLv2.setProgress((lv2 * 100) / totalLearned);
+            pbLv3.setProgress((lv3 * 100) / totalLearned);
+            pbLv4.setProgress((lv4 * 100) / totalLearned);
+        } else {
+            pbLv1.setProgress(0); pbLv2.setProgress(0); pbLv3.setProgress(0); pbLv4.setProgress(0);
         }
-        if (tvQuen != null) {
-            tvQuen.setText(String.valueOf(quen));
-            tvQuen.setTextColor(android.graphics.Color.parseColor("#E53E3E"));
-        }
-        if (tvOnTap != null) {
-            tvOnTap.setText(String.valueOf(onTap));
-            tvOnTap.setTextColor(android.graphics.Color.parseColor("#38A169"));
-        }
-        // Do du lieu va ep mau
-        ArrayList<PieEntry> entries = new ArrayList<>();
-        ArrayList<Integer> pieColors = new ArrayList<>();
-        if (dangHoc > 0) {
-            entries.add(new PieEntry(dangHoc, "Đang học"));
-            pieColors.add(android.graphics.Color.parseColor("#D69E2E"));
-        }
-        if (quen > 0) {
-            entries.add(new PieEntry(quen, "Quên"));
-            pieColors.add(android.graphics.Color.parseColor("#E53E3E"));
-        }
-        if (onTap > 0) {
-            entries.add(new PieEntry(onTap, "Ôn tập"));
-            pieColors.add(android.graphics.Color.parseColor("#38A169"));
-        }
-        if (theMoi > 0) {
-            entries.add(new PieEntry(theMoi, "Thẻ mới"));
-            pieColors.add(android.graphics.Color.parseColor("#3182CE"));
-        }
-        if (entries.isEmpty()) {
-            entries.add(new PieEntry(1f, "Chưa có thẻ nào"));
-            pieColors.add(android.graphics.Color.parseColor("#E2E8F0"));
-        }
-        PieDataSet dataSet = new PieDataSet(entries, "");
-        dataSet.setColors(pieColors); // day danh sach vao
-        //dataSet.setValueTextColor(android.graphics.Color.WHITE);
-        //dataSet.setValueTextSize(12f);
-        dataSet.setSliceSpace(3f);
-        PieData pieData = new PieData(dataSet);
-        pieChartStatus.setData(pieData);
-        pieChartStatus.setHoleRadius(60f);
-        pieChartStatus.setTransparentCircleRadius(65f);
-        pieChartStatus.setCenterText("Tiến độ");
-        pieChartStatus.setNoDataText("Chưa có dữ liệu học tập!");
-        pieChartStatus.setNoDataTextColor(android.graphics.Color.parseColor("#A0AEC0")); //
-        pieChartStatus.getDescription().setEnabled(false);
-        pieChartStatus.setDrawEntryLabels(false);
-        dataSet.setDrawValues(false);
-        pieChartStatus.animateY(1000);
-        pieChartStatus.invalidate();
     }
+
     private void loadUserName() {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
         if (user != null) {
             String uid = user.getUid();
             FirebaseFirestore db = FirebaseFirestore.getInstance();
             db.collection("Users").document(uid).addSnapshotListener((documentSnapshot, e) -> {
-                if (e != null) {
-                    tvun.setText("Lỗi: Không kết nối được Firebase");
-                    return;
+                if (e != null) return;
+                if (documentSnapshot != null && documentSnapshot.exists()) {
+                    tvUsername.setText(documentSnapshot.getString("username"));
                 }
-                if (documentSnapshot == null || !documentSnapshot.exists()) {
-                    tvun.setText("Tên: (Không có trên Firebase)");
-                    return;
-                }
-                String name = documentSnapshot.getString("username");
-                tvun.setText(name);
             });
-        } else {
-            if (tvun != null) tvun.setText("Chưa đăng nhập Firebase");
         }
     }
 }
