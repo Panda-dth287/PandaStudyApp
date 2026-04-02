@@ -17,6 +17,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.Calendar;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String db_name = "SpacedRepetition.db";
@@ -124,10 +125,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     public int getDueCardsCount(String currentUserId){
         SQLiteDatabase db = this.getReadableDatabase();
-        long currentTime = System.currentTimeMillis();
+        long endOfDay = getEndOfDayTimestamp();
         String query = "SELECT COUNT(*) FROM UserProgress P WHERE P.nextReviewDate <= ? " +
                 "AND P.level < 5 AND P.status != 'New' AND P.userId = ?";
-        Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(currentTime), currentUserId});
+        Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(endOfDay), currentUserId});
         int count = 0;
         if(cursor.moveToFirst()) count = cursor.getInt(0);
         cursor.close();
@@ -136,13 +137,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     public Cursor getDueCardsCursor(String currentUserId){
         SQLiteDatabase db = this.getReadableDatabase();
-        long currentTime = System.currentTimeMillis();
+        long endOfDay = getEndOfDayTimestamp();
         String query = "SELECT F.*, P.nextReviewDate, P.correctCount, P.interval, P.level, P.status " +
                 "FROM Flashcard F " +
                 "JOIN UserProgress P ON F.cardId = P.cardId " +
                 "WHERE P.userId = ? AND P.nextReviewDate <= ? AND P.level < 5 AND P.status != 'New' " +
                 "ORDER BY P.nextReviewDate ASC";
-        return db.rawQuery(query, new String[]{currentUserId, String.valueOf(currentTime)});
+        return db.rawQuery(query, new String[]{currentUserId, String.valueOf(endOfDay)});
     }
 
     public void saveOrUpdateProgress(Flashcard card, String userId) {
@@ -314,5 +315,15 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put("topicId", id); values.put("topicName", name);
         values.put("totalCards", count); values.put("isDefault", 0); values.put("userId", userId);
         db.insertWithOnConflict("Topic", null, values, SQLiteDatabase.CONFLICT_REPLACE);
+    }
+
+    // Hàm lấy mốc thời gian cuối ngày hôm nay (23:59:59)
+    private long getEndOfDayTimestamp() {
+        Calendar calendar = Calendar.getInstance();
+        calendar.set(Calendar.HOUR_OF_DAY, 23);
+        calendar.set(Calendar.MINUTE, 59);
+        calendar.set(Calendar.SECOND, 59);
+        calendar.set(Calendar.MILLISECOND, 999);
+        return calendar.getTimeInMillis();
     }
 }
