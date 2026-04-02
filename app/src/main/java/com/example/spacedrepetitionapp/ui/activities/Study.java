@@ -5,6 +5,7 @@ import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
 import android.database.Cursor;
 import android.os.Bundle;
+import android.os.Handler;
 import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -113,14 +114,13 @@ public class Study extends AppCompatActivity {
             showCard(0);
         } else {
             // THÔNG BÁO TẬP TRUNG VÀO CHỦ ĐỀ
-            Toast.makeText(this, "Chủ đề này chưa có từ vựng hoặc đã học xong!", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Chủ đề này chưa có từ vựng!", Toast.LENGTH_SHORT).show();
             finish();
         }
     }
 
     private void showCard(int index) {
         if (index >= flashcardList.size()) {
-            // THÔNG BÁO KẾT THÚC PHIÊN HỌC CHỦ ĐỀ
             Toast.makeText(this, "Bạn đã hoàn thành phiên học chủ đề này!", Toast.LENGTH_LONG).show();
             finish();
             return;
@@ -151,6 +151,20 @@ public class Study extends AppCompatActivity {
 
         Flashcard currentCard = flashcardList.get(currentIndex);
         String currentUserId = FirebaseAuth.getInstance().getUid();
+        long currentTime = System.currentTimeMillis();
+        if(quality == 1 && currentTime < currentCard.getNextReviewDate()){
+            Toast.makeText(this, "Từ này bạn đã học hôm nay rồi! Hãy chuyển sang từ tiếp theo nhé.",
+                    Toast.LENGTH_SHORT).show();
+            new Handler().postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    currentIndex++;
+                    showCard(currentIndex);
+                }
+            }, 1500);
+
+            return;
+        }
 
         // GỌI THUẬT TOÁN LEVEL 1-5
         SM2Engine.calculateNextLevel(currentCard, quality);
