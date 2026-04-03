@@ -85,13 +85,13 @@
             android:layout_width="match_parent"
             android:layout_height="65dp"
             android:layout_marginBottom="12dp"
-            android:backgroundTint="#F8FAFC"
+            android:backgroundTint="@color/surface"
             android:text="Đáp án A"
-            android:textColor="#1E293B"
+            android:textColor="@color/on_surface"
             android:textSize="18sp"
             android:textStyle="bold"
             app:cornerRadius="16dp"
-            app:strokeColor="#CBD5E1"
+            app:strokeColor="@color/grey_200"
             app:strokeWidth="2dp" />
 
         <Button
@@ -99,13 +99,13 @@
             android:layout_width="match_parent"
             android:layout_height="65dp"
             android:layout_marginBottom="12dp"
-            android:backgroundTint="#F8FAFC"
+            android:backgroundTint="@color/surface"
             android:text="Đáp án B"
-            android:textColor="#1E293B"
+            android:textColor="@color/on_surface"
             android:textSize="18sp"
             android:textStyle="bold"
             app:cornerRadius="16dp"
-            app:strokeColor="#CBD5E1"
+            app:strokeColor="@color/grey_200"
             app:strokeWidth="2dp" />
 
         <Button
@@ -113,26 +113,26 @@
             android:layout_width="match_parent"
             android:layout_height="65dp"
             android:layout_marginBottom="12dp"
-            android:backgroundTint="#F8FAFC"
+            android:backgroundTint="@color/surface"
             android:text="Đáp án C"
-            android:textColor="#1E293B"
+            android:textColor="@color/on_surface"
             android:textSize="18sp"
             android:textStyle="bold"
             app:cornerRadius="16dp"
-            app:strokeColor="#CBD5E1"
+            app:strokeColor="@color/grey_200"
             app:strokeWidth="2dp" />
 
         <Button
             android:id="@+id/btnOptionD"
             android:layout_width="match_parent"
             android:layout_height="65dp"
-            android:backgroundTint="#F8FAFC"
+            android:backgroundTint="@color/surface"
             android:text="Đáp án D"
-            android:textColor="#1E293B"
+            android:textColor="@color/on_surface"
             android:textSize="18sp"
             android:textStyle="bold"
             app:cornerRadius="16dp"
-            app:strokeColor="#CBD5E1"
+            app:strokeColor="@color/grey_200"
             app:strokeWidth="2dp" />
     </LinearLayout>
 
