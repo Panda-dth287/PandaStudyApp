@@ -380,9 +380,9 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
     }
 
     private void resetButtonColors() {
-        // Trả lại màu nền xám nhạt và chữ xanh đen đậm cho 4 nút đáp án
-        int defaultBgColor = android.graphics.Color.parseColor("#F8FAFC");
-        int defaultTextColor = android.graphics.Color.parseColor("#1E293B");
+        // Đổi thành lấy màu hệ thống thay vì gõ mã Hex
+        int defaultBgColor = getResources().getColor(R.color.surface); // Màu trắng
+        int defaultTextColor = getResources().getColor(R.color.on_surface); // Màu đen tuyền
 
         Button[] btnArray = {btnOptionA, btnOptionB, btnOptionC, btnOptionD};
         for (Button btn : btnArray) {
