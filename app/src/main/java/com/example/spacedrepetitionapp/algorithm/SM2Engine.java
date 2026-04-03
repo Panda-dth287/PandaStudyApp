@@ -1,7 +1,6 @@
 package com.example.spacedrepetitionapp.algorithm;
 
 import com.example.spacedrepetitionapp.models.Flashcard;
-
 import java.util.Calendar;
 
 public class SM2Engine {
@@ -9,7 +8,7 @@ public class SM2Engine {
     private static final int INTERVAL_LV2 = 3;
     private static final int INTERVAL_LV3 = 7;
     private static final int INTERVAL_LV4 = 14;
-    private static final int INTERVAL_MASTER = 36500; // 100 năm
+    private static final int INTERVAL_MASTER = 36500;
 
     public static void calculateNextLevel(Flashcard card, int quality) {
         if (quality == 0) {
@@ -31,15 +30,14 @@ public class SM2Engine {
             card.setStatus(card.getLevel() >= 5 ? "Master" : "Learning");
         }
 
-        //Đặt nextRiewDate vào 00h00'00s của ngày đó
         card.setNextReviewDate(getStartOfDay(card.getInterval()));
     }
 
     private static boolean shouldUpgrade(int level, int count) {
-        if (level == 1) return count >= 1; // 1 -> 2: 1 lần đúng
-        if (level == 2) return count >= 2; // 2 -> 3: 2 lần đúng
-        if (level == 3) return count >= 3; // 3 -> 4: 3 lần đúng
-        if (level == 4) return count >= 5; // 4 -> 5: 5 lần đúng
+        if (level == 1) return count >= 1;
+        if (level == 2) return count >= 2;
+        if (level == 3) return count >= 3;
+        if (level == 4) return count >= 5;
         return false;
     }
 
@@ -55,16 +53,11 @@ public class SM2Engine {
 
     private static long getStartOfDay(int intervalInDays) {
         Calendar calendar = Calendar.getInstance();
-
-        // Cộng thêm số ngày Interval (Ví dụ: 1 ngày, 3 ngày, 7 ngày...)
         calendar.add(Calendar.DAY_OF_YEAR, intervalInDays);
-
-        // "Bóp" thời gian về đúng 00 giờ 00 phút 00 giây
         calendar.set(Calendar.HOUR_OF_DAY, 0);
         calendar.set(Calendar.MINUTE, 0);
         calendar.set(Calendar.SECOND, 0);
         calendar.set(Calendar.MILLISECOND, 0);
-
         return calendar.getTimeInMillis();
     }
 }

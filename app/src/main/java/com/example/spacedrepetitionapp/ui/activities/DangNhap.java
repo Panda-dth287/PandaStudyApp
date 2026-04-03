@@ -17,10 +17,7 @@ import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.services.SyncService;
 import com.google.android.material.textfield.TextInputEditText;
-import com.google.firebase.FirebaseNetworkException;
 import com.google.firebase.auth.FirebaseAuth;
-import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException;
-import com.google.firebase.auth.FirebaseAuthInvalidUserException;
 import com.google.firebase.firestore.FirebaseFirestore;
 
 public class DangNhap extends AppCompatActivity {
@@ -28,68 +25,15 @@ public class DangNhap extends AppCompatActivity {
     private Button btnLoginSubmit;
     private TextView tvGoToRegister;
     private FirebaseAuth mAuth;
-    public void findViews(){
-        etLoginEmail = findViewById(R.id.etLoginEmail);
-        etLoginPassword = findViewById(R.id.etLoginPassword);
-        btnLoginSubmit = findViewById(R.id.btnLoginSubmit);
-        tvGoToRegister = findViewById(R.id.tvGoToRegister);
-    }
-    public void performLogin(){
-        String email = etLoginEmail.getText().toString().trim();
-        String pass = etLoginPassword.getText().toString().trim();
-        if(email.isEmpty() || pass.isEmpty()){
-            Toast.makeText(this, "Vui lòng nhập đủ Email và Mật khẩu!", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        mAuth.signInWithEmailAndPassword(email, pass).addOnCompleteListener(this, task -> {
-            if(task.isSuccessful()){
-                String uid = mAuth.getCurrentUser().getUid();
-                DatabaseHelper db = DatabaseHelper.getInstance(this);
-                if(!db.isUserExists(uid)){
-                    FirebaseFirestore.getInstance().collection("Users").document(uid).get().addOnSuccessListener(documentSnapshot -> {
-                        if(documentSnapshot.exists()){
-                            String userName = documentSnapshot.getString("username");
-                            String userEmail = documentSnapshot.getString("email");
-                            db.addUser(uid, userName, userEmail);
-                        }
-                        finishLogin(uid);
-                    }).addOnFailureListener(e -> finishLogin(uid));
-                }
-                else{
-                    finishLogin(uid);
-                }
-            }
-            else{
-                Toast.makeText(DangNhap.this, "Tài khoản hoặc mật khẩu không chính xác!", Toast.LENGTH_SHORT).show();
-            }
-        });
-    }
-    public void finishLogin(String userId){
-        Toast.makeText(DangNhap.this, "Đang đồng bộ dữ liệu học tập...", Toast.LENGTH_SHORT).show();
-        SyncService.pullAllDataFromCloud(userId, DangNhap.this, () -> {
-            Toast.makeText(DangNhap.this, "Chào mừng bạn trở lại!", Toast.LENGTH_SHORT).show();
-            Intent intent = new Intent(DangNhap.this, MainActivity.class);
-            startActivity(intent);
-            finish();
-        });
-    }
-    public void addEvents(){
-        btnLoginSubmit.setOnClickListener(v->performLogin());
-        tvGoToRegister.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                Intent intent = new Intent(DangNhap.this, DangKy.class);
-                startActivity(intent);
-            }
-        });
-    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_dang_nhap);
+
         mAuth = FirebaseAuth.getInstance();
-        if(mAuth.getCurrentUser() != null){
+        if (mAuth.getCurrentUser() != null) {
             Intent intent = new Intent(DangNhap.this, MainActivity.class);
             startActivity(intent);
             finish();
@@ -101,7 +45,74 @@ public class DangNhap extends AppCompatActivity {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+
         findViews();
         addEvents();
+    }
+
+    private void findViews() {
+        etLoginEmail = findViewById(R.id.etLoginEmail);
+        etLoginPassword = findViewById(R.id.etLoginPassword);
+        btnLoginSubmit = findViewById(R.id.btnLoginSubmit);
+        tvGoToRegister = findViewById(R.id.tvGoToRegister);
+    }
+
+    private void addEvents() {
+        btnLoginSubmit.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                performLogin();
+            }
+        });
+
+        tvGoToRegister.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent intent = new Intent(DangNhap.this, DangKy.class);
+                startActivity(intent);
+            }
+        });
+    }
+
+    private void performLogin() {
+        String email = etLoginEmail.getText().toString().trim();
+        String pass = etLoginPassword.getText().toString().trim();
+
+        if (email.isEmpty() || pass.isEmpty()) {
+            Toast.makeText(this, "Vui lòng nhập đủ Email và Mật khẩu!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        mAuth.signInWithEmailAndPassword(email, pass).addOnCompleteListener(this, task -> {
+            if (task.isSuccessful()) {
+                String uid = mAuth.getCurrentUser().getUid();
+                DatabaseHelper db = DatabaseHelper.getInstance(this);
+
+                if (!db.isUserExists(uid)) {
+                    FirebaseFirestore.getInstance().collection("Users").document(uid).get().addOnSuccessListener(documentSnapshot -> {
+                        if (documentSnapshot.exists()) {
+                            String userName = documentSnapshot.getString("username");
+                            String userEmail = documentSnapshot.getString("email");
+                            db.addUser(uid, userName, userEmail);
+                        }
+                        finishLogin(uid);
+                    }).addOnFailureListener(e -> finishLogin(uid));
+                } else {
+                    finishLogin(uid);
+                }
+            } else {
+                Toast.makeText(DangNhap.this, "Tài khoản hoặc mật khẩu không chính xác!", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void finishLogin(String userId) {
+        Toast.makeText(DangNhap.this, "Đang đồng bộ dữ liệu học tập...", Toast.LENGTH_SHORT).show();
+        SyncService.pullAllDataFromCloud(userId, DangNhap.this, () -> {
+            Toast.makeText(DangNhap.this, "Chào mừng bạn trở lại!", Toast.LENGTH_SHORT).show();
+            Intent intent = new Intent(DangNhap.this, MainActivity.class);
+            startActivity(intent);
+            finish();
+        });
     }
 }

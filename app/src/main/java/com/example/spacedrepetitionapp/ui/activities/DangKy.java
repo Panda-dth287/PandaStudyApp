@@ -15,7 +15,10 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
+import com.google.android.gms.tasks.OnCompleteListener;
+import com.google.android.gms.tasks.Task;
 import com.google.android.material.textfield.TextInputEditText;
+import com.google.firebase.auth.AuthResult;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.firestore.FirebaseFirestore;
 
@@ -24,59 +27,47 @@ import java.util.Map;
 
 public class DangKy extends AppCompatActivity {
     private TextInputEditText etRegUsername, etRegEmail, etRegPassword, etRegConfirm;
-    private Button  btnDoRegister;
+    private Button btnDoRegister;
     private FirebaseAuth mAuth;
     private TextView tvBackToLogin;
     private DatabaseHelper databaseHelper;
-    public void findView(){
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        EdgeToEdge.enable(this);
+        setContentView(R.layout.activity_dang_ky);
+
+        mAuth = FirebaseAuth.getInstance();
+        databaseHelper = DatabaseHelper.getInstance(this);
+
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.dangky_activity), (v, insets) -> {
+            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            return insets;
+        });
+
+        findViews();
+        addEvents();
+    }
+
+    private void findViews() {
         etRegUsername = findViewById(R.id.etRegUsername);
         etRegEmail = findViewById(R.id.etRegEmail);
         etRegPassword = findViewById(R.id.etRegPassword);
         etRegConfirm = findViewById(R.id.etRegConfirm);
-
         btnDoRegister = findViewById(R.id.btnDoRegister);
         tvBackToLogin = findViewById(R.id.tvBackToLogin);
     }
-    public void performRegister(){
-        String username = etRegUsername.getText().toString().trim();
-        String email = etRegEmail.getText().toString().trim();
-        String password = etRegPassword.getText().toString().trim();
-        String confirm = etRegConfirm.getText().toString().trim();
 
-        if(username.isEmpty() || email.isEmpty() || password.isEmpty()){
-            Toast.makeText(this, "Vui lòng nhập đầy đủ thông tin!", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        if(!password.equals(confirm)){
-            Toast.makeText(this, "Mật khẩu không khớp!", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        mAuth.createUserWithEmailAndPassword(email, password).addOnCompleteListener(this, task -> {
-            if(task.isSuccessful()){
-                String uid = mAuth.getCurrentUser().getUid();
-                long check = databaseHelper.addUser(uid, username, email);
-                if(check != -1){
-                    Map<String, Object> userMap = new HashMap<>();
-                    userMap.put("username", username);
-                    userMap.put("email", email);
-                    FirebaseFirestore.getInstance().collection("Users").document(uid).set(userMap);
-
-                    Toast.makeText(DangKy.this, "Đăng ký thành công! Mời bạn đăng nhập lại.", Toast.LENGTH_SHORT).show();
-                    startActivity(new Intent(DangKy.this, DangNhap.class));
-                    finish();
-                }
-                else{
-                    Toast.makeText(this, "Lỗi khi lưu dữ liệu vào máy!", Toast.LENGTH_SHORT).show();
-                }
-            }
-            else{
-                String error = task.getException() != null ? task.getException().getMessage() : "Lỗi không xác định!";
-                Toast.makeText(DangKy.this, "Lỗi: " + error, Toast.LENGTH_LONG).show();
+    private void addEvents() {
+        btnDoRegister.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                performRegister();
             }
         });
-    }
-    public void addEvents(){
-        btnDoRegister.setOnClickListener(v->performRegister());
+
         tvBackToLogin.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -86,19 +77,47 @@ public class DangKy extends AppCompatActivity {
             }
         });
     }
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
-        setContentView(R.layout.activity_dang_ky);
-        mAuth = FirebaseAuth.getInstance();
-        databaseHelper = DatabaseHelper.getInstance(this);
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.dangky_activity), (v, insets) -> {
-            Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
-            return insets;
+
+    private void performRegister() {
+        String username = etRegUsername.getText().toString().trim();
+        String email = etRegEmail.getText().toString().trim();
+        String password = etRegPassword.getText().toString().trim();
+        String confirm = etRegConfirm.getText().toString().trim();
+
+        if (username.isEmpty() || email.isEmpty() || password.isEmpty()) {
+            Toast.makeText(DangKy.this, "Vui lòng nhập đầy đủ thông tin!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        if (!password.equals(confirm)) {
+            Toast.makeText(DangKy.this, "Mật khẩu không khớp!", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        mAuth.createUserWithEmailAndPassword(email, password).addOnCompleteListener(DangKy.this, new OnCompleteListener<AuthResult>() {
+            @Override
+            public void onComplete(Task<AuthResult> task) {
+                if (task.isSuccessful()) {
+                    String uid = mAuth.getCurrentUser().getUid();
+                    long check = databaseHelper.addUser(uid, username, email);
+
+                    if (check != -1) {
+                        Map<String, Object> userMap = new HashMap<>();
+                        userMap.put("username", username);
+                        userMap.put("email", email);
+                        FirebaseFirestore.getInstance().collection("Users").document(uid).set(userMap);
+
+                        Toast.makeText(DangKy.this, "Đăng ký thành công! Mời bạn đăng nhập lại.", Toast.LENGTH_SHORT).show();
+                        startActivity(new Intent(DangKy.this, DangNhap.class));
+                        finish();
+                    } else {
+                        Toast.makeText(DangKy.this, "Lỗi khi lưu dữ liệu vào máy!", Toast.LENGTH_SHORT).show();
+                    }
+                } else {
+                    String error = task.getException() != null ? task.getException().getMessage() : "Lỗi không xác định!";
+                    Toast.makeText(DangKy.this, "Lỗi: " + error, Toast.LENGTH_LONG).show();
+                }
+            }
         });
-        findView();
-        addEvents();
     }
 }

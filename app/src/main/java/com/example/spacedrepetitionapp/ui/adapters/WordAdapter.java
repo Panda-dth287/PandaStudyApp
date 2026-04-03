@@ -13,19 +13,24 @@ import com.example.spacedrepetitionapp.R;
 
 public class WordAdapter extends RecyclerView.Adapter<WordAdapter.WordViewHolder> {
     private Cursor cursor;
+
     public interface OnWordLongClickListener {
         void onWordLongClick(String cardId, String wordEng);
     }
+
     private OnWordLongClickListener longClickListener;
+
     public void setOnWordLongClickListener(OnWordLongClickListener listener) {
         this.longClickListener = listener;
     }
+
     public WordAdapter(Cursor cursor){
         this.cursor = cursor;
     }
 
     public static class WordViewHolder extends RecyclerView.ViewHolder{
         TextView tvWordEng, tvWordType, tvWordIPA, tvWordViet;
+
         public WordViewHolder(@NonNull View itemView){
             super(itemView);
             tvWordEng = itemView.findViewById(R.id.tvWordEng);
@@ -44,7 +49,7 @@ public class WordAdapter extends RecyclerView.Adapter<WordAdapter.WordViewHolder
 
     @Override
     public void onBindViewHolder(@NonNull WordAdapter.WordViewHolder holder, int position) {
-        if(cursor !=null && cursor.moveToPosition(position)){
+        if(cursor != null && cursor.moveToPosition(position)){
             bindData(holder);
             addEvents(holder);
         }
@@ -68,13 +73,16 @@ public class WordAdapter extends RecyclerView.Adapter<WordAdapter.WordViewHolder
     }
 
     private void addEvents(WordViewHolder holder){
-        holder.itemView.setOnLongClickListener(v -> {
-            if (longClickListener != null && cursor.moveToPosition(holder.getBindingAdapterPosition())) {
-                String cardId = cursor.getString(cursor.getColumnIndexOrThrow("cardId"));
-                String wordEng = cursor.getString(cursor.getColumnIndexOrThrow("frontWord"));
-                longClickListener.onWordLongClick(cardId, wordEng);
+        holder.itemView.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) {
+                if (longClickListener != null && cursor.moveToPosition(holder.getBindingAdapterPosition())) {
+                    String cardId = cursor.getString(cursor.getColumnIndexOrThrow("cardId"));
+                    String wordEng = cursor.getString(cursor.getColumnIndexOrThrow("frontWord"));
+                    longClickListener.onWordLongClick(cardId, wordEng);
+                }
+                return true;
             }
-            return true;
         });
     }
 }

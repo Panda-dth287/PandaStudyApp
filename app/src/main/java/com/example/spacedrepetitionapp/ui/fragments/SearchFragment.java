@@ -2,18 +2,21 @@ package com.example.spacedrepetitionapp.ui.fragments;
 
 import android.app.AlertDialog;
 import android.content.ContentValues;
+import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
-
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
@@ -21,6 +24,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ProgressBar;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -43,12 +47,13 @@ import com.example.spacedrepetitionapp.models.Flashcard;
 import com.example.spacedrepetitionapp.services.SyncService;
 import com.google.firebase.auth.FirebaseAuth;
 
+import org.json.JSONArray;
+
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -66,7 +71,7 @@ public class SearchFragment extends Fragment {
     private CardView cvSearchResult;
     private TextView tvResultWord, tvResultIPA, tvResultMeaning, tvResultExample;
     private ImageView btnPlayAudio;
-    private android.media.MediaPlayer mediaPlayer;
+    private MediaPlayer mediaPlayer;
     private Button btnAddToTopic;
     private ProgressBar progressBarSearch;
     private String currentAudioUrl = "";
@@ -74,17 +79,15 @@ public class SearchFragment extends Fragment {
     private ListView lvSuggestions;
     private ArrayAdapter<String> suggestionAdapter;
     private List<String> suggestionList = new ArrayList<>();
-    private Handler debounceHandler = new Handler(android.os.Looper.getMainLooper());
+    private Handler debounceHandler = new Handler(Looper.getMainLooper());
     private Runnable debounceRunnable;
     private boolean isSelectingSuggestion = false;
 
     public SearchFragment() {
-        // Required empty public constructor
     }
 
     @Override
-    public View onCreateView(LayoutInflater inflater, ViewGroup container,
-                             Bundle savedInstanceState) {
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         return inflater.inflate(R.layout.fragment_search, container, false);
     }
 
@@ -97,11 +100,12 @@ public class SearchFragment extends Fragment {
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
         });
+
         findViews(view);
         addEvents();
     }
 
-    public void findViews(View view){
+    public void findViews(View view) {
         etSearchWord = view.findViewById(R.id.etSearchWord);
         llEmptyState = view.findViewById(R.id.llEmptyState);
         cvSearchResult = view.findViewById(R.id.cvSearchResult);
@@ -110,55 +114,55 @@ public class SearchFragment extends Fragment {
         tvResultMeaning = view.findViewById(R.id.tvResultMeaning);
         tvResultExample = view.findViewById(R.id.tvResultExample);
         btnPlayAudio = view.findViewById(R.id.btnPlayAudio);
-
         btnAddToTopic = view.findViewById(R.id.btnAddToTopic);
-
         progressBarSearch = view.findViewById(R.id.progressBarSearch);
-
         lvSuggestions = view.findViewById(R.id.lvSuggestions);
-        suggestionAdapter = new android.widget.ArrayAdapter<>(requireContext(), android.R.layout.simple_list_item_1, suggestionList);
+
+        suggestionAdapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_list_item_1, suggestionList);
         lvSuggestions.setAdapter(suggestionAdapter);
     }
 
-    public void addEvents(){
-        etSearchWord.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_SEARCH || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
-                String query = etSearchWord.getText().toString().trim().toLowerCase();
-                if (!query.isEmpty()) {
-                    lvSuggestions.setVisibility(View.GONE);
-                    performSearch(query);
-                    v.setText("");
+    public void addEvents() {
+        etSearchWord.setOnEditorActionListener(new TextView.OnEditorActionListener() {
+            @Override
+            public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
+                if (actionId == EditorInfo.IME_ACTION_SEARCH || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
+                    String query = etSearchWord.getText().toString().trim().toLowerCase();
+                    if (!query.isEmpty()) {
+                        lvSuggestions.setVisibility(View.GONE);
+                        performSearch(query);
+                        v.setText("");
+                    }
+                    return true;
                 }
-                return true;
+                return false;
             }
-            return false;
         });
 
-        btnAddToTopic.setOnClickListener(v -> {
-            // Chỉ hiện Dialog khi thẻ kết quả đang hiển thị (cvSearchResult.getVisibility() == View.VISIBLE)
-            if (cvSearchResult.getVisibility() == View.VISIBLE) {
-                showAddToTopicDialog();
+        btnAddToTopic.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (cvSearchResult.getVisibility() == View.VISIBLE) {
+                    showAddToTopicDialog();
+                }
             }
         });
 
         etSearchWord.addTextChangedListener(new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-
             }
 
             @Override
             public void onTextChanged(CharSequence s, int start, int before, int count) {
-
             }
 
             @Override
             public void afterTextChanged(Editable s) {
-                if (isSelectingSuggestion) return; // Đang tự động điền thì ko làm gì cả
+                if (isSelectingSuggestion) return;
 
                 String query = s.toString().trim().toLowerCase();
 
-                // 1. Hủy bỏ cái hẹn giờ cũ (nếu người dùng đang gõ liên tục)
                 if (debounceRunnable != null) {
                     debounceHandler.removeCallbacks(debounceRunnable);
                 }
@@ -168,23 +172,25 @@ public class SearchFragment extends Fragment {
                     return;
                 }
 
-                // 2. Đặt hẹn giờ mới: 300ms sau khi ngừng gõ mới gọi API
                 debounceRunnable = () -> fetchSuggestions(query);
                 debounceHandler.postDelayed(debounceRunnable, 300);
             }
         });
 
-        lvSuggestions.setOnItemClickListener((parent, view, position, id) -> {
-            String selectedWord = suggestionList.get(position);
+        lvSuggestions.setOnItemClickListener(new AdapterView.OnItemClickListener() {
+            @Override
+            public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
+                String selectedWord = suggestionList.get(position);
 
-            isSelectingSuggestion = true;
-            etSearchWord.setText(selectedWord);
-            etSearchWord.setSelection(selectedWord.length()); // Nhảy con trỏ xuống cuối
-            isSelectingSuggestion = false;
+                isSelectingSuggestion = true;
+                etSearchWord.setText(selectedWord);
+                etSearchWord.setSelection(selectedWord.length());
+                isSelectingSuggestion = false;
 
-            lvSuggestions.setVisibility(View.GONE); // Giấu danh sách
-            performSearch(selectedWord); // Bắt đầu tra từ luôn
-            etSearchWord.setText(""); // Xóa thanh tìm kiếm
+                lvSuggestions.setVisibility(View.GONE);
+                performSearch(selectedWord);
+                etSearchWord.setText("");
+            }
         });
     }
 
@@ -201,19 +207,16 @@ public class SearchFragment extends Fragment {
 
         Retrofit retrofitTranslate = new Retrofit.Builder()
                 .baseUrl("https://translate.googleapis.com/")
-                .addConverterFactory(retrofit2.converter.gson.GsonConverterFactory.create())
+                .addConverterFactory(GsonConverterFactory.create())
                 .build();
         GoogleTranslateApi translateApi = retrofitTranslate.create(GoogleTranslateApi.class);
 
-        // BẮT ĐẦU LUỒNG 1: Lấy thông tin tiếng Anh
         freeDictApi.getWordDetails(word).enqueue(new Callback<List<FreeDictResponse>>() {
             @Override
             public void onResponse(Call<List<FreeDictResponse>> call, Response<List<FreeDictResponse>> response) {
                 if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
                     try {
                         FreeDictResponse data = response.body().get(0);
-
-                        // --- CODE MỚI: Quét tất cả loại từ (Danh từ, Động từ, Tính từ...) ---
                         StringBuilder engDefinitions = new StringBuilder();
                         StringBuilder engExamples = new StringBuilder();
                         StringBuilder wordTypes = new StringBuilder();
@@ -233,13 +236,10 @@ public class SearchFragment extends Fragment {
                             }
                         }
 
-                        // Cắt dấu phẩy thừa ở cuối chuỗi wordTypes
                         String wordType = wordTypes.length() > 0 ? wordTypes.substring(0, wordTypes.length() - 2) : "";
                         String fallbackDefinition = engDefinitions.length() > 0 ? engDefinitions.toString().trim() : "Không tìm thấy định nghĩa.";
                         String example = engExamples.length() > 0 ? engExamples.toString().trim() : "Không có ví dụ minh họa.";
-                        // -------------------------------------------------------------------
 
-                        // Lọc lấy IPA
                         String ipa = "/.../";
                         if (data.phonetic != null && !data.phonetic.isEmpty()) {
                             ipa = data.phonetic;
@@ -252,7 +252,6 @@ public class SearchFragment extends Fragment {
                             }
                         }
 
-                        // Lọc lấy Audio Link
                         String audioUrl = "";
                         if (data.phonetics != null) {
                             for (FreeDictResponse.Phonetic p : data.phonetics) {
@@ -267,12 +266,16 @@ public class SearchFragment extends Fragment {
                         final String finalAudioUrl = audioUrl;
                         if (!finalAudioUrl.isEmpty()) {
                             btnPlayAudio.setVisibility(View.VISIBLE);
-                            btnPlayAudio.setOnClickListener(v -> playAudio(finalAudioUrl));
+                            btnPlayAudio.setOnClickListener(new View.OnClickListener() {
+                                @Override
+                                public void onClick(View v) {
+                                    playAudio(finalAudioUrl);
+                                }
+                            });
                         } else {
                             btnPlayAudio.setVisibility(View.GONE);
                         }
 
-                        // CÁC BIẾN CHUẨN BỊ CHO UI
                         final String finalWordType = wordType;
                         final String finalExample = example;
                         final String finalFallbackDef = fallbackDefinition;
@@ -284,19 +287,15 @@ public class SearchFragment extends Fragment {
                         }
                         final String finalEngWord = tempEngWord;
 
-                        // BẮT ĐẦU LUỒNG 2: Dịch từ đó sang Tiếng Việt
                         translateApi.translateWord(word).enqueue(new Callback<ResponseBody>() {
                             @Override
-                            public void onResponse(Call<ResponseBody> call, retrofit2.Response<ResponseBody> transResponse) {
+                            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> transResponse) {
                                 String vietnameseMeaning = "";
 
                                 try {
                                     if (transResponse.isSuccessful() && transResponse.body() != null) {
-                                        // Google trả về một mảng JSON lồng nhau khá dị: [[["trường học","school",null,null,10]],null,"en"...]
                                         String jsonResponse = transResponse.body().string();
-                                        org.json.JSONArray jsonArray = new org.json.JSONArray(jsonResponse);
-
-                                        // Móc sâu vào bên trong để lấy chữ "trường học"
+                                        JSONArray jsonArray = new JSONArray(jsonResponse);
                                         String rawText = jsonArray.getJSONArray(0).getJSONArray(0).getString(0);
 
                                         if (rawText != null && !rawText.isEmpty()) {
@@ -308,7 +307,6 @@ public class SearchFragment extends Fragment {
                                     e.printStackTrace();
                                 }
 
-                                // GẮN TOÀN BỘ DỮ LIỆU LÊN GIAO DIỆN
                                 tvResultWord.setText(finalEngWord);
                                 tvResultIPA.setText(String.format("%s (%s)", finalIpa, finalWordType));
                                 tvResultExample.setText(finalExample);
@@ -345,7 +343,7 @@ public class SearchFragment extends Fragment {
 
             @Override
             public void onFailure(Call<List<FreeDictResponse>> call, Throwable t) {
-                progressBarSearch.setVisibility(View.GONE); // << TẮT LOADING
+                progressBarSearch.setVisibility(View.GONE);
                 Toast.makeText(getContext(), "Lỗi mạng: Không thể kết nối", Toast.LENGTH_SHORT).show();
                 llEmptyState.setVisibility(View.VISIBLE);
             }
@@ -357,12 +355,10 @@ public class SearchFragment extends Fragment {
             if (mediaPlayer != null) {
                 mediaPlayer.release();
             }
-            mediaPlayer = new android.media.MediaPlayer();
+            mediaPlayer = new MediaPlayer();
             mediaPlayer.setDataSource(audioUrl);
             mediaPlayer.prepareAsync();
-
             mediaPlayer.setOnPreparedListener(mp -> mp.start());
-
         } catch (Exception e) {
             Toast.makeText(getContext(), "Không thể phát âm thanh lúc này", Toast.LENGTH_SHORT).show();
         }
@@ -374,7 +370,7 @@ public class SearchFragment extends Fragment {
         String currentUserId = FirebaseAuth.getInstance().getUid();
         String existingTopicName = dbHelper.getTopicNameIfWordExists(currentWord, currentUserId);
 
-        if(existingTopicName != null){
+        if (existingTopicName != null) {
             new AlertDialog.Builder(getContext()).setTitle("Từ đã tồn tại").
                     setMessage("Từ '" + currentWord + "' đã có trong chủ đề: " + existingTopicName +
                             ". Vui lòng không thêm trùng lặp để đảm bảo hiệu quả học tập.").
@@ -382,22 +378,16 @@ public class SearchFragment extends Fragment {
             return;
         }
 
-        // Lấy toàn bộ dữ liệu hiện tại trên màn hình
         String currentIpaText = tvResultIPA.getText().toString();
         String currentExample = tvResultExample.getText().toString();
-
-        // --- ĐOẠN CODE MỚI ĐỂ LỌC LẤY NGHĨA TIẾNG VIỆT ---
         String currentMeaning = tvResultMeaning.getText().toString();
 
-        // Cắt bỏ phần tiếng Anh bắt đầu bằng dấu chấm tròn "•"
         if (currentMeaning.contains("•")) {
             currentMeaning = currentMeaning.substring(0, currentMeaning.indexOf("•")).trim();
         }
-        // Đề phòng trường hợp API không có dấu "•" mà chỉ có dấu xuống dòng
         if (currentMeaning.contains("\n")) {
             currentMeaning = currentMeaning.substring(0, currentMeaning.indexOf("\n")).trim();
         }
-        // --------------------------------------------------
 
         LayoutInflater inflater = requireActivity().getLayoutInflater();
         View dialogView = inflater.inflate(R.layout.dialog_add_to_topic, null);
@@ -412,16 +402,13 @@ public class SearchFragment extends Fragment {
         TextView tvDialogWordPreview = dialogView.findViewById(R.id.tvDialogWordPreview);
         LinearLayout llHasTopics = dialogView.findViewById(R.id.llHasTopics);
         TextView tvNoTopicsWarning = dialogView.findViewById(R.id.tvNoTopicsWarning);
-        android.widget.Spinner spinnerTopics = dialogView.findViewById(R.id.spinnerTopics);
+        Spinner spinnerTopics = dialogView.findViewById(R.id.spinnerTopics);
         Button btnCancelAdd = dialogView.findViewById(R.id.btnCancelAdd);
         Button btnSaveWord = dialogView.findViewById(R.id.btnSaveWord);
 
         tvDialogWordPreview.setText("Lưu từ: " + currentWord);
 
-        // --- TRUY VẤN SQLITE LẤY CHỦ ĐỀ CÁ NHÂN ---
         SQLiteDatabase db = dbHelper.getReadableDatabase();
-
-        // Lấy topicId và topicName chuẩn xác từ bảng Topic
         Cursor cursor = db.rawQuery("SELECT topicId, topicName FROM Topic WHERE userId = ?", new String[]{currentUserId});
 
         ArrayList<TopicItem> topicList = new ArrayList<>();
@@ -434,97 +421,91 @@ public class SearchFragment extends Fragment {
             cursor.close();
         }
 
-        // --- XỬ LÝ GIAO DIỆN HỘP THOẠI ---
         if (topicList.isEmpty()) {
             llHasTopics.setVisibility(View.GONE);
             tvNoTopicsWarning.setVisibility(View.VISIBLE);
             btnSaveWord.setEnabled(false);
-            btnSaveWord.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                    getResources().getColor(R.color.grey_200)));
+            btnSaveWord.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getResources().getColor(R.color.grey_200)));
         } else {
             llHasTopics.setVisibility(View.VISIBLE);
             tvNoTopicsWarning.setVisibility(View.GONE);
-
-            ArrayAdapter<TopicItem> adapter = new ArrayAdapter<>(requireContext(),
-                    android.R.layout.simple_spinner_item, topicList);
+            ArrayAdapter<TopicItem> adapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, topicList);
             adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
             spinnerTopics.setAdapter(adapter);
         }
 
-        btnCancelAdd.setOnClickListener(v -> dialog.dismiss());
+        btnCancelAdd.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+            }
+        });
 
         String finalCurrentMeaning = currentMeaning;
-        btnSaveWord.setOnClickListener(v -> {
-            TopicItem selectedTopic = (TopicItem) spinnerTopics.getSelectedItem();
-            String targetTopicId = selectedTopic.id;
+        btnSaveWord.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                TopicItem selectedTopic = (TopicItem) spinnerTopics.getSelectedItem();
+                String targetTopicId = selectedTopic.id;
 
-            // Bóc tách phiên âm và loại từ từ chuỗi UI
-            String ipa = currentIpaText;
-            String wordType = "";
-            if(currentIpaText.contains("(") && currentIpaText.contains(")")) {
-                int start = currentIpaText.lastIndexOf("(");
-                int end = currentIpaText.lastIndexOf(")");
-                wordType = currentIpaText.substring(start + 1, end);
-                ipa = currentIpaText.substring(0, start).trim();
-            }
-
-            // --- LƯU VÀO BẢNG FLASHCARD ---
-            SQLiteDatabase writeDb = dbHelper.getWritableDatabase();
-            String newCardId = UUID.randomUUID().toString();
-
-            // 1. LƯU NỘI DUNG VÀO BẢNG FLASHCARD (Bảng này giờ chỉ chứa thông tin chữ nghĩa)
-            ContentValues cardValues = new ContentValues();
-            cardValues.put("cardId", newCardId);
-            cardValues.put("frontWord", currentWord);
-            cardValues.put("backMeaning", finalCurrentMeaning);
-            cardValues.put("ipa", ipa);
-            cardValues.put("wordType", wordType);
-            cardValues.put("example", currentExample);
-            cardValues.put("topicId", targetTopicId);
-            cardValues.put("audioUrl", currentAudioUrl);
-
-            long cardResult = writeDb.insert("Flashcard", null, cardValues);
-
-            if (cardResult != -1) {
-                //Tải audio và lưu vào bộ nhớ của ứng dụng
-                downloadAudioAndSave(currentAudioUrl, newCardId);
-
-                // 2. KHỞI TẠO TIẾN ĐỘ VÀO BẢNG USERPROGRESS (Bảng chứa thông tin SM2)
-                Flashcard newCardModel = new Flashcard();
-                newCardModel.setCardId(newCardId);
-                // --- BỔ SUNG CÁC DÒNG NÀY ĐỂ TRÁNH BỊ NULL TRÊN CLOUD ---
-                newCardModel.setFrontWord(currentWord);
-                newCardModel.setBackMeaning(finalCurrentMeaning);
-                newCardModel.setIpa(ipa);
-                newCardModel.setExample(currentExample);
-                newCardModel.setTopicId(targetTopicId);
-                newCardModel.setWordType(wordType);
-                // -------------------------------------------------------
-                newCardModel.setNextReviewDate(0);
-                newCardModel.setCorrectCount(0);
-                newCardModel.setInterval(0);
-                newCardModel.setLevel(1);
-                newCardModel.setStatus("New");
-
-                // Gọi hàm Hiếu đã viết trong DatabaseHelper để lưu vào bảng UserProgress
-                dbHelper.saveOrUpdateProgress(newCardModel, currentUserId);
-                SyncService.pushProgressRemote(currentUserId, newCardModel);
-
-                // Cập nhật số lượng thẻ trong Topic
-                writeDb.execSQL("UPDATE Topic SET totalCards = totalCards + 1 WHERE topicId = ?", new String[]{targetTopicId});
-                Cursor c = writeDb.rawQuery("SELECT totalCards, topicName FROM Topic WHERE topicId = ?", new String[]{targetTopicId});
-                if(c.moveToFirst()){
-                    int newCount = c.getInt(0);
-                    String tName = c.getString(1);
-                    SyncService.pushTopicRemote(currentUserId, targetTopicId, tName, newCount);
+                String ipa = currentIpaText;
+                String wordType = "";
+                if (currentIpaText.contains("(") && currentIpaText.contains(")")) {
+                    int start = currentIpaText.lastIndexOf("(");
+                    int end = currentIpaText.lastIndexOf(")");
+                    wordType = currentIpaText.substring(start + 1, end);
+                    ipa = currentIpaText.substring(0, start).trim();
                 }
-                c.close();
-                Toast.makeText(getContext(), "Đã lưu vào: " + selectedTopic.name, Toast.LENGTH_SHORT).show();
-            } else {
-                Toast.makeText(getContext(), "Lỗi khi lưu nội dung từ vựng!", Toast.LENGTH_SHORT).show();
-            }
 
-            dialog.dismiss();
+                SQLiteDatabase writeDb = dbHelper.getWritableDatabase();
+                String newCardId = UUID.randomUUID().toString();
+
+                ContentValues cardValues = new ContentValues();
+                cardValues.put("cardId", newCardId);
+                cardValues.put("frontWord", currentWord);
+                cardValues.put("backMeaning", finalCurrentMeaning);
+                cardValues.put("ipa", ipa);
+                cardValues.put("wordType", wordType);
+                cardValues.put("example", currentExample);
+                cardValues.put("topicId", targetTopicId);
+                cardValues.put("audioUrl", currentAudioUrl);
+
+                long cardResult = writeDb.insert("Flashcard", null, cardValues);
+
+                if (cardResult != -1) {
+                    downloadAudioAndSave(currentAudioUrl, newCardId);
+
+                    Flashcard newCardModel = new Flashcard();
+                    newCardModel.setCardId(newCardId);
+                    newCardModel.setFrontWord(currentWord);
+                    newCardModel.setBackMeaning(finalCurrentMeaning);
+                    newCardModel.setIpa(ipa);
+                    newCardModel.setExample(currentExample);
+                    newCardModel.setTopicId(targetTopicId);
+                    newCardModel.setWordType(wordType);
+                    newCardModel.setNextReviewDate(0);
+                    newCardModel.setCorrectCount(0);
+                    newCardModel.setInterval(0);
+                    newCardModel.setLevel(1);
+                    newCardModel.setStatus("New");
+
+                    dbHelper.saveOrUpdateProgress(newCardModel, currentUserId);
+                    SyncService.pushProgressRemote(currentUserId, newCardModel);
+
+                    writeDb.execSQL("UPDATE Topic SET totalCards = totalCards + 1 WHERE topicId = ?", new String[]{targetTopicId});
+                    Cursor c = writeDb.rawQuery("SELECT totalCards, topicName FROM Topic WHERE topicId = ?", new String[]{targetTopicId});
+                    if (c.moveToFirst()) {
+                        int newCount = c.getInt(0);
+                        String tName = c.getString(1);
+                        SyncService.pushTopicRemote(currentUserId, targetTopicId, tName, newCount);
+                    }
+                    c.close();
+                    Toast.makeText(getContext(), "Đã lưu vào: " + selectedTopic.name, Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(getContext(), "Lỗi khi lưu nội dung từ vựng!", Toast.LENGTH_SHORT).show();
+                }
+                dialog.dismiss();
+            }
         });
 
         dialog.show();
@@ -542,7 +523,6 @@ public class SearchFragment extends Fragment {
             public void onResponse(Call<List<DatamuseResponse>> call, Response<List<DatamuseResponse>> response) {
                 if (response.isSuccessful() && response.body() != null) {
                     suggestionList.clear();
-                    // Lấy tối đa 5 từ gợi ý cho gọn màn hình
                     int limit = Math.min(response.body().size(), 5);
                     for (int i = 0; i < limit; i++) {
                         suggestionList.add(response.body().get(i).word);
@@ -559,7 +539,7 @@ public class SearchFragment extends Fragment {
 
             @Override
             public void onFailure(Call<List<DatamuseResponse>> call, Throwable t) {
-                lvSuggestions.setVisibility(View.GONE); // Lỗi thì im lặng giấu đi
+                lvSuggestions.setVisibility(View.GONE);
             }
         });
     }
@@ -578,10 +558,16 @@ public class SearchFragment extends Fragment {
                     FileOutputStream output = new FileOutputStream(audioFile);
                     byte[] data = new byte[1024];
                     int count;
-                    while ((count = input.read(data)) != -1) { output.write(data, 0, count); }
-                    output.flush(); output.close(); input.close();
+                    while ((count = input.read(data)) != -1) {
+                        output.write(data, 0, count);
+                    }
+                    output.flush();
+                    output.close();
+                    input.close();
                 }
-            } catch (Exception e) { e.printStackTrace(); }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
         }).start();
     }
 
@@ -594,7 +580,6 @@ public class SearchFragment extends Fragment {
         }
     }
 
-    // Class hỗ trợ lưu trữ ID và Tên của Topic dùng cho Spinner
     public static class TopicItem {
         public String id;
         public String name;
@@ -604,7 +589,6 @@ public class SearchFragment extends Fragment {
             this.name = name;
         }
 
-        // Spinner sẽ tự động gọi hàm toString() này để hiển thị text lên màn hình
         @NonNull
         @Override
         public String toString() {

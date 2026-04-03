@@ -78,12 +78,10 @@ public class Study extends AppCompatActivity {
     }
 
     private void loadFlashcards() {
-        // CHỈ LẤY topicId, KHÔNG CẦN mode NỮA
         String topicId = getIntent().getStringExtra("topicId");
         String currentUserId = FirebaseAuth.getInstance().getUid();
 
         DatabaseHelper db = DatabaseHelper.getInstance(this);
-        // LUÔN LUÔN LẤY THEO TOPIC
         Cursor cursor = db.getCardsByTopic(topicId, currentUserId);
 
         if (cursor != null) {
@@ -113,7 +111,6 @@ public class Study extends AppCompatActivity {
         if (!flashcardList.isEmpty()) {
             showCard(0);
         } else {
-            // THÔNG BÁO TẬP TRUNG VÀO CHỦ ĐỀ
             Toast.makeText(this, "Chủ đề này chưa có từ vựng!", Toast.LENGTH_SHORT).show();
             finish();
         }
@@ -146,27 +143,24 @@ public class Study extends AppCompatActivity {
         tvProgressText.setText((index + 1) + " / " + flashcardList.size() + " từ");
     }
 
-    private void handleUserAssessment(int quality){
-        if(currentIndex >= flashcardList.size()) return;
+    private void handleUserAssessment(int quality) {
+        if (currentIndex >= flashcardList.size()) return;
 
         Flashcard currentCard = flashcardList.get(currentIndex);
         String currentUserId = FirebaseAuth.getInstance().getUid();
         long currentTime = System.currentTimeMillis();
-        if(quality == 1 && currentTime < currentCard.getNextReviewDate()){
+
+        if (quality == 1 && currentTime < currentCard.getNextReviewDate()) {
             Toast.makeText(this, "Từ này bạn đã học hôm nay rồi! Hãy chuyển sang từ tiếp theo nhé.",
                     Toast.LENGTH_SHORT).show();
-            new Handler().postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    currentIndex++;
-                    showCard(currentIndex);
-                }
+            new Handler().postDelayed(() -> {
+                currentIndex++;
+                showCard(currentIndex);
             }, 1500);
 
             return;
         }
 
-        // GỌI THUẬT TOÁN LEVEL 1-5
         SM2Engine.calculateNextLevel(currentCard, quality);
         DatabaseHelper.getInstance(this).saveOrUpdateProgress(currentCard, currentUserId);
 
@@ -175,9 +169,26 @@ public class Study extends AppCompatActivity {
     }
 
     private void addEvents() {
-        btnFlipCard.setOnClickListener(v -> flipCardAnimation());
-        btnUnknown.setOnClickListener(v -> handleUserAssessment(0));
-        btnKnown.setOnClickListener(v -> handleUserAssessment(1));
+        btnFlipCard.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                flipCardAnimation();
+            }
+        });
+
+        btnUnknown.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                handleUserAssessment(0);
+            }
+        });
+
+        btnKnown.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                handleUserAssessment(1);
+            }
+        });
     }
 
     private void flipCardAnimation() {

@@ -132,22 +132,17 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         int actualCount = 0;
         if(cursor.moveToFirst()) actualCount = cursor.getInt(0);
         cursor.close();
-
-        // Trả về số lượng nhỏ hơn giữa "Số từ thực tế cần học" và "Giới hạn cài đặt"
         return Math.min(actualCount, dailyLimit);
     }
 
     public Cursor getDueCardsCursor(String currentUserId, int dailyLimit){
         SQLiteDatabase db = this.getReadableDatabase();
         long endOfDay = getEndOfDayTimestamp();
-
-        // Đã bổ sung LIMIT ? vào cuối câu truy vấn để giới hạn theo số lượng từ
         String query = "SELECT F.*, P.nextReviewDate, P.correctCount, P.interval, P.level, P.status " +
                 "FROM Flashcard F " +
                 "JOIN UserProgress P ON F.cardId = P.cardId " +
                 "WHERE P.userId = ? AND P.nextReviewDate <= ? AND P.level < 5 AND P.status != 'New' " +
                 "ORDER BY P.nextReviewDate ASC LIMIT ?";
-
         return db.rawQuery(query, new String[]{currentUserId, String.valueOf(endOfDay), String.valueOf(dailyLimit)});
     }
 
@@ -186,8 +181,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "WHERE F.topicId = ?";
         return db.rawQuery(query, new String[]{currentUserId, topicId});
     }
-
-    //
 
     public String getTopicNameIfWordExists(String word, String currentUserId){
         SQLiteDatabase db = this.getReadableDatabase();
@@ -309,7 +302,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.insertWithOnConflict("Topic", null, values, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
-    // Hàm lấy mốc thời gian cuối ngày hôm nay (23:59:59)
     private long getEndOfDayTimestamp() {
         Calendar calendar = Calendar.getInstance();
         calendar.set(Calendar.HOUR_OF_DAY, 23);
@@ -318,12 +310,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         calendar.set(Calendar.MILLISECOND, 999);
         return calendar.getTimeInMillis();
     }
+
     public int countCardsByLevel(String currentUserId, int levelValue) {
         SQLiteDatabase db = this.getReadableDatabase();
         String query;
 
         if (levelValue == 0) {
-            // Đếm thẻ MỚI (Chưa có trong bảng tiến độ hoặc level = 0)
             query = "SELECT COUNT(*) FROM Flashcard F " +
                     "JOIN Topic T ON F.topicId = T.topicId " +
                     "LEFT JOIN UserProgress P ON F.cardId = P.cardId AND P.userId = ? " +
@@ -335,7 +327,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             cursor.close();
             return count;
         } else {
-            // Đếm các thẻ từ Level 1 đến 5 (Master)
             query = "SELECT COUNT(*) FROM UserProgress WHERE userId = ? AND level = ?";
             Cursor cursor = db.rawQuery(query, new String[]{currentUserId, String.valueOf(levelValue)});
             int count = 0;

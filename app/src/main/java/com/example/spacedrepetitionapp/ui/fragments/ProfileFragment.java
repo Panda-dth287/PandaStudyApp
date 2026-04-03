@@ -31,6 +31,8 @@ import androidx.fragment.app.Fragment;
 import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.services.NotificationReceiver;
+import com.example.spacedrepetitionapp.ui.activities.DangNhap;
+import com.example.spacedrepetitionapp.ui.activities.QuizReview;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -48,7 +50,6 @@ public class ProfileFragment extends Fragment {
     private EditText etCustomLimit;
     private Button btnSaveCustomLimit;
 
-    //z` Tên file lưu trữ cài đặt
     private static final String PREF_NAME = "AppSettings";
     private static final String KEY_DAILY_LIMIT = "daily_limit";
     private static final String KEY_REMINDER_ENABLED = "reminder_enabled";
@@ -59,11 +60,11 @@ public class ProfileFragment extends Fragment {
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        view =  inflater.inflate(R.layout.fragment_profile, container, false);
+        view = inflater.inflate(R.layout.fragment_profile, container, false);
         return view;
     }
 
-    public void findViews(){
+    public void findViews() {
         tvTotalDue = view.findViewById(R.id.tvTotalDue);
         tvUserName = view.findViewById(R.id.tvUserName);
         tvUserEmail = view.findViewById(R.id.tvUserEmail);
@@ -82,55 +83,64 @@ public class ProfileFragment extends Fragment {
         btnSaveCustomLimit = view.findViewById(R.id.btnSaveCustomLimit);
     }
 
-    public void addEvents(){
-        btnReviewAll.setOnClickListener(v -> {
-            Intent intent = new Intent(getActivity(), com.example.spacedrepetitionapp.ui.activities.QuizReview.class);
-            startActivity(intent);
-        });
-
-        btnLogout.setOnClickListener(v -> {
-            FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
-            if(currentUser != null){
-                String userId = currentUser.getUid();
-                SQLiteDatabase db = DatabaseHelper.getInstance(getContext()).getWritableDatabase();
-                db.delete("Flashcard", "cardId IN (SELECT cardId FROM UserProgress WHERE userId = ?)", new String[]{userId});
-                db.delete("UserProgress", "userId = ?", new String[]{userId});
-                db.delete("Topic", "userId = ?", new String[]{userId});
-            }
-
-            FirebaseAuth.getInstance().signOut();
-            Intent intent = new Intent(getActivity(), com.example.spacedrepetitionapp.ui.activities.DangNhap.class);
-            startActivity(intent);
-            getActivity().finish();
-        });
-
-        // Xử lý sự kiện khi chọn Giới hạn từ vựng
-        rgDailyLimit.setOnCheckedChangeListener((group, checkedId) -> {
-            if (checkedId == R.id.rbLimitCustom) {
-                llCustomLimitInput.setVisibility(View.VISIBLE);
-            } else {
-                llCustomLimitInput.setVisibility(View.GONE);
-                int newLimit = 50; // Mặc định
-                if (checkedId == R.id.rbLimit25) newLimit = 25;
-                if (checkedId == R.id.rbLimit50) newLimit = 50;
-                if (checkedId == R.id.rbLimit100) newLimit = 100;
-
-                saveDailyLimit(newLimit);
+    public void addEvents() {
+        btnReviewAll.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent intent = new Intent(getActivity(), QuizReview.class);
+                startActivity(intent);
             }
         });
 
-        // Nút lưu khi nhập số thủ công
-        btnSaveCustomLimit.setOnClickListener(v -> {
-            String input = etCustomLimit.getText().toString().trim();
-            if (!input.isEmpty()) {
-                int newLimit = Integer.parseInt(input);
-                if (newLimit > 0) {
-                    saveDailyLimit(newLimit);
-                    Toast.makeText(getContext(), "Đã lưu giới hạn: " + newLimit + " từ", Toast.LENGTH_SHORT).show();
-                    // Ẩn bàn phím đi (Tùy chọn)
-                    etCustomLimit.clearFocus();
+        btnLogout.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+                if (currentUser != null) {
+                    String userId = currentUser.getUid();
+                    SQLiteDatabase db = DatabaseHelper.getInstance(getContext()).getWritableDatabase();
+                    db.delete("Flashcard", "cardId IN (SELECT cardId FROM UserProgress WHERE userId = ?)", new String[]{userId});
+                    db.delete("UserProgress", "userId = ?", new String[]{userId});
+                    db.delete("Topic", "userId = ?", new String[]{userId});
+                }
+
+                FirebaseAuth.getInstance().signOut();
+                Intent intent = new Intent(getActivity(), DangNhap.class);
+                startActivity(intent);
+                getActivity().finish();
+            }
+        });
+
+        rgDailyLimit.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
+            @Override
+            public void onCheckedChanged(RadioGroup group, int checkedId) {
+                if (checkedId == R.id.rbLimitCustom) {
+                    llCustomLimitInput.setVisibility(View.VISIBLE);
                 } else {
-                    Toast.makeText(getContext(), "Số lượng phải lớn hơn 0", Toast.LENGTH_SHORT).show();
+                    llCustomLimitInput.setVisibility(View.GONE);
+                    int newLimit = 50;
+                    if (checkedId == R.id.rbLimit25) newLimit = 25;
+                    if (checkedId == R.id.rbLimit50) newLimit = 50;
+                    if (checkedId == R.id.rbLimit100) newLimit = 100;
+
+                    saveDailyLimit(newLimit);
+                }
+            }
+        });
+
+        btnSaveCustomLimit.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String input = etCustomLimit.getText().toString().trim();
+                if (!input.isEmpty()) {
+                    int newLimit = Integer.parseInt(input);
+                    if (newLimit > 0) {
+                        saveDailyLimit(newLimit);
+                        Toast.makeText(getContext(), "Đã lưu giới hạn: " + newLimit + " từ", Toast.LENGTH_SHORT).show();
+                        etCustomLimit.clearFocus();
+                    } else {
+                        Toast.makeText(getContext(), "Số lượng phải lớn hơn 0", Toast.LENGTH_SHORT).show();
+                    }
                 }
             }
         });
@@ -146,10 +156,10 @@ public class ProfileFragment extends Fragment {
                     pref.edit().putInt(KEY_REMINDER_HOUR, hourSelected).putInt(KEY_REMINDER_MINUTE, minuteSelected).apply();
                     tvReminderTime.setText(String.format("%02d:%02d hàng ngày", hourSelected, minuteSelected));
 
-                    if(switchReminder.isChecked()){
+                    if (switchReminder.isChecked()) {
                         scheduleNotification(hourSelected, minuteSelected);
                     }
-                }, h, m, true). show();
+                }, h, m, true).show();
             }
         });
 
@@ -159,13 +169,12 @@ public class ProfileFragment extends Fragment {
                 SharedPreferences pref = getContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
                 pref.edit().putBoolean(KEY_REMINDER_ENABLED, isChecked).apply();
 
-                if(isChecked){
+                if (isChecked) {
                     int h = pref.getInt(KEY_REMINDER_HOUR, 20);
                     int m = pref.getInt(KEY_REMINDER_MINUTE, 0);
                     scheduleNotification(h, m);
                     Toast.makeText(getContext(), "Đã bật nhắc nhở học tập", Toast.LENGTH_SHORT).show();
-                }
-                else{
+                } else {
                     cancelNotification();
                     Toast.makeText(getContext(), "Đã tắt nhắc nhở", Toast.LENGTH_SHORT).show();
                 }
@@ -176,11 +185,10 @@ public class ProfileFragment extends Fragment {
     private void saveDailyLimit(int limit) {
         SharedPreferences prefs = getContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         prefs.edit().putInt(KEY_DAILY_LIMIT, limit).apply();
-        refreshDueCount(); // Cập nhật lại con số hiển thị ngay lập tức
+        refreshDueCount();
     }
 
     private void loadCurrentSettings() {
-        // Đọc cài đặt, mặc định là 50 nếu mới cài app
         SharedPreferences prefs = getContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         int currentLimit = prefs.getInt(KEY_DAILY_LIMIT, 50);
 
@@ -210,13 +218,12 @@ public class ProfileFragment extends Fragment {
             SharedPreferences prefs = getContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
             int dailyLimit = prefs.getInt(KEY_DAILY_LIMIT, 50);
 
-            // Lấy số lượng đã áp dụng LIMIT
             int count = DatabaseHelper.getInstance(getContext()).getDueCardsCount(fbu.getUid(), dailyLimit);
             tvTotalDue.setText(count + " từ");
         }
     }
 
-    private void scheduleNotification(int hour, int minute){
+    private void scheduleNotification(int hour, int minute) {
         AlarmManager alarmManager = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
         Intent intent = new Intent(getContext(), NotificationReceiver.class);
         PendingIntent pIntent = PendingIntent.getBroadcast(getContext(), 100, intent,
@@ -226,18 +233,18 @@ public class ProfileFragment extends Fragment {
         calendar.set(Calendar.MINUTE, minute);
         calendar.set(Calendar.SECOND, 0);
 
-        if(calendar.getTimeInMillis() <= System.currentTimeMillis()){
+        if (calendar.getTimeInMillis() <= System.currentTimeMillis()) {
             calendar.add(Calendar.DAY_OF_YEAR, 1);
         }
 
         alarmManager.setRepeating(AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), AlarmManager.INTERVAL_DAY, pIntent);
     }
 
-    private void cancelNotification(){
+    private void cancelNotification() {
         AlarmManager alarmManager = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
         Intent intent = new Intent(getContext(), NotificationReceiver.class);
         PendingIntent pIntent = PendingIntent.getBroadcast(getContext(), 100, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        if(alarmManager != null){
+        if (alarmManager != null) {
             alarmManager.cancel(pIntent);
         }
     }
@@ -251,26 +258,25 @@ public class ProfileFragment extends Fragment {
             return insets;
         });
         findViews();
-        loadCurrentSettings(); // Phải load setting trước khi gán sự kiện
+        loadCurrentSettings();
         addEvents();
     }
 
     @Override
-    public void onResume(){
+    public void onResume() {
         super.onResume();
         FirebaseUser fbu = FirebaseAuth.getInstance().getCurrentUser();
-        if(fbu != null){
-            if(tvUserEmail != null) tvUserEmail.setText(fbu.getEmail());
+        if (fbu != null) {
+            if (tvUserEmail != null) tvUserEmail.setText(fbu.getEmail());
 
             Cursor cursor = DatabaseHelper.getInstance(getContext()).getUserById(fbu.getUid());
-            if(cursor != null && cursor.moveToFirst()){
+            if (cursor != null && cursor.moveToFirst()) {
                 int nameIndex = cursor.getColumnIndex("username");
-                if(nameIndex != -1){
+                if (nameIndex != -1) {
                     tvUserName.setText(cursor.getString(nameIndex));
                 }
                 cursor.close();
             }
-            // Gọi hàm cập nhật số lượng
             refreshDueCount();
         }
     }
