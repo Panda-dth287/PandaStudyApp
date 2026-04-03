@@ -31,12 +31,14 @@ public class MainActivity extends AppCompatActivity {
             return insets;
         });
 
-        findViewsById();
+        findViews();
         initData();
         addEvents();
 
         // Xử lý nếu được mở từ Thông báo (Notification)
         handleNotificationIntent(getIntent());
+        //Tải các file mp3 của các từ có link nhưng không có file (Ví dụ khi ta chuyern thiết bị, vẫn còn link nhưng máy không có mp3 hoặc dùng cho 150 từ mẫu.)
+        syncMissingAudioFiles();
     }
 
     private void handleNotificationIntent(Intent intent){
@@ -52,7 +54,7 @@ public class MainActivity extends AppCompatActivity {
         handleNotificationIntent(intent);
     }
 
-    private void findViewsById(){
+    private void findViews(){
         bottomNav = findViewById(R.id.bottom_navigation);
     }
 
@@ -83,5 +85,66 @@ public class MainActivity extends AppCompatActivity {
             }
             return false;
         });
+    }
+
+    // Hàm này sẽ chạy một luồng ngầm (Background Thread) để không làm đơ giao diện chính
+    private void syncMissingAudioFiles() {
+        new Thread(() -> {
+            try {
+                android.database.sqlite.SQLiteDatabase db =
+                        com.example.spacedrepetitionapp.database.DatabaseHelper.getInstance(this).getReadableDatabase();
+
+                // Lệnh SQL thần thánh: Chỉ lấy những từ CÓ link audio nhưng url không bị rỗng
+                android.database.Cursor cursor = db.rawQuery(
+                        "SELECT cardId, audioUrl FROM Flashcard WHERE audioUrl IS NOT NULL AND audioUrl != ''", null);
+
+                if (cursor.moveToFirst()) {
+                    do {
+                        String cardId = cursor.getString(0);
+                        String audioUrl = cursor.getString(1);
+                        java.io.File audioFile = new java.io.File(getFilesDir(), cardId + ".mp3");
+
+                        // Chỉ tải nếu trong máy CHƯA CÓ file mp3 này
+                        if (!audioFile.exists()) {
+                            downloadAudioSync(audioUrl, audioFile);
+                        }
+                    } while (cursor.moveToNext());
+                }
+                cursor.close();
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }).start();
+    }
+
+    // Hàm tải file đồng bộ (Chạy tuần tự từng file để không làm quá tải RAM và Mạng)
+    private void downloadAudioSync(String audioUrl, java.io.File audioFile) {
+        try {
+            String secureUrl = audioUrl.replace("http://", "https://");
+            java.net.URL url = new java.net.URL(secureUrl);
+            java.net.HttpURLConnection connection = (java.net.HttpURLConnection) url.openConnection();
+            // Cài đặt thời gian timeout để nếu đứt mạng thì bỏ qua tải từ khác
+            connection.setConnectTimeout(5000);
+            connection.setReadTimeout(5000);
+            connection.connect();
+
+            if (connection.getResponseCode() == java.net.HttpURLConnection.HTTP_OK) {
+                java.io.InputStream input = connection.getInputStream();
+                java.io.FileOutputStream output = new java.io.FileOutputStream(audioFile);
+
+                byte[] data = new byte[1024];
+                int count;
+                while ((count = input.read(data)) != -1) {
+                    output.write(data, 0, count);
+                }
+                output.flush();
+                output.close();
+                input.close();
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            // Nếu lỗi (như link chết), xóa file rác (nếu có) để lần sau tải lại
+            if(audioFile.exists()) audioFile.delete();
+        }
     }
 }
