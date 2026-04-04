@@ -37,7 +37,10 @@ import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
+import java.text.SimpleDateFormat;
 import java.util.Calendar;
+import java.util.Date;
+import java.util.Locale;
 
 public class ProfileFragment extends Fragment {
     private TextView tvTotalDue, tvUserName, tvUserEmail, tvReminderTime;
@@ -209,8 +212,34 @@ public class ProfileFragment extends Fragment {
             SharedPreferences prefs = getContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
             int dailyLimit = prefs.getInt(KEY_DAILY_LIMIT, 50);
 
-            int count = DatabaseHelper.getInstance(getContext()).getDueCardsCount(fbu.getUid(), dailyLimit);
-            tvTotalDue.setText(count + " từ");
+            // ĐỌC BỘ ĐẾM HÔM NAY
+            String todayDate = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
+            String lastReviewDate = prefs.getString("last_review_date", "");
+            int reviewedToday = prefs.getInt("reviewed_today_count", 0);
+
+            if (!todayDate.equals(lastReviewDate)) {
+                reviewedToday = 0;
+            }
+
+            // Tính toán hạn mức còn lại
+            int remainingLimit = dailyLimit - reviewedToday;
+            if (remainingLimit < 0) remainingLimit = 0;
+
+            if (remainingLimit == 0) {
+                // Đã hết quota -> Khóa nút, đổi màu xám và báo 0 từ
+                tvTotalDue.setText("0 từ");
+                btnReviewAll.setEnabled(false);
+                btnReviewAll.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getResources().getColor(R.color.white)));
+                btnReviewAll.setText("ĐÃ HOÀN THÀNH MỤC TIÊU");
+            } else {
+                // Vẫn còn quota -> Mở khóa nút, tính toán lại số từ thực tế cần học
+                btnReviewAll.setEnabled(true);
+                btnReviewAll.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getResources().getColor(R.color.white)));
+                btnReviewAll.setText("ÔN TẬP TOÀN BỘ");
+
+                int count = DatabaseHelper.getInstance(getContext()).getDueCardsCount(fbu.getUid(), remainingLimit);
+                tvTotalDue.setText(count + " từ");
+            }
         }
     }
 
