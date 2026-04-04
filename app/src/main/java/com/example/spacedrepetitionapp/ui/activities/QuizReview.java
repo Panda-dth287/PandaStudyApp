@@ -1,5 +1,6 @@
 package com.example.spacedrepetitionapp.ui.activities;
 
+import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
@@ -35,8 +36,10 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -110,8 +113,24 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
     }
 
     private void loadAndShuffleQuestions() {
-        int dailyLimit = getSharedPreferences("AppSettings", MODE_PRIVATE).getInt("daily_limit", 50);
-        Cursor cursor = databaseHelper.getDueCardsCursor(currentUserId, dailyLimit);
+        SharedPreferences prefs = getSharedPreferences("AppSettings", MODE_PRIVATE);
+        int dailyLimit = prefs.getInt("daily_limit", 50);
+
+        // Tính toán lại Remaining Limit y hệt bên Profile
+        String todayDate = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
+        String lastReviewDate = prefs.getString("last_review_date", "");
+        int reviewedToday = prefs.getInt("reviewed_today_count", 0);
+        if (!todayDate.equals(lastReviewDate)) reviewedToday = 0;
+
+        int remainingLimit = dailyLimit - reviewedToday;
+
+        if (remainingLimit <= 0) {
+            Toast.makeText(this, "Bạn đã hoàn thành mục tiêu hôm nay rồi!", Toast.LENGTH_SHORT).show();
+            finish();
+            return;
+        }
+
+        Cursor cursor = databaseHelper.getDueCardsCursor(currentUserId, remainingLimit);
 
         if (cursor != null && cursor.moveToFirst()) {
             do {
@@ -268,6 +287,28 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
             SM2Engine.calculateNextLevel(card, quality);
             databaseHelper.saveOrUpdateProgress(card, currentUserId);
         }
+
+        // ================= THÊM ĐOẠN NÀY =================
+        // LƯU BỘ ĐẾM SỐ TỪ ĐÃ HỌC HÔM NAY
+        SharedPreferences prefs = getSharedPreferences("AppSettings", MODE_PRIVATE);
+        String todayDate = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
+        String lastReviewDate = prefs.getString("last_review_date", "");
+        int reviewedToday = prefs.getInt("reviewed_today_count", 0);
+
+        // Nếu hôm nay là một ngày mới -> Reset bộ đếm về 0
+        if (!todayDate.equals(lastReviewDate)) {
+            reviewedToday = 0;
+        }
+
+        // Cộng thêm số từ vừa học xong trong phiên này
+        reviewedToday += originalDueCards.size();
+
+        // Lưu lại vào hệ thống
+        prefs.edit()
+                .putString("last_review_date", todayDate)
+                .putInt("reviewed_today_count", reviewedToday)
+                .apply();
+        // ================= KẾT THÚC THÊM =================
 
         Toast.makeText(this, "Tuyệt vời! Bạn đã hoàn thành phiên ôn tập.", Toast.LENGTH_LONG).show();
         finish();
