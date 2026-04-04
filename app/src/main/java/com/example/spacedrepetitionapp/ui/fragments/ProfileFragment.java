@@ -92,23 +92,14 @@ public class ProfileFragment extends Fragment {
             }
         });
 
-        btnLogout.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
-                if (currentUser != null) {
-                    String userId = currentUser.getUid();
-                    SQLiteDatabase db = DatabaseHelper.getInstance(getContext()).getWritableDatabase();
-                    db.delete("Flashcard", "cardId IN (SELECT cardId FROM UserProgress WHERE userId = ?)", new String[]{userId});
-                    db.delete("UserProgress", "userId = ?", new String[]{userId});
-                    db.delete("Topic", "userId = ?", new String[]{userId});
-                }
+        btnLogout.setOnClickListener(v -> {
+            // Đăng xuất khỏi Firebase (Không xóa Database SQLite nữa)
+            FirebaseAuth.getInstance().signOut();
 
-                FirebaseAuth.getInstance().signOut();
-                Intent intent = new Intent(getActivity(), DangNhap.class);
-                startActivity(intent);
-                getActivity().finish();
-            }
+            // Chuyển về màn hình Đăng nhập
+            Intent intent = new Intent(getActivity(), com.example.spacedrepetitionapp.ui.activities.DangNhap.class);
+            startActivity(intent);
+            getActivity().finish();
         });
 
         rgDailyLimit.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {

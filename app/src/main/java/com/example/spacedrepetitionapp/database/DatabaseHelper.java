@@ -316,19 +316,35 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         String query;
 
         if (levelValue == 0) {
+            // Phải là chưa có tiến trình or status là 'New'
             query = "SELECT COUNT(*) FROM Flashcard F " +
                     "JOIN Topic T ON F.topicId = T.topicId " +
                     "LEFT JOIN UserProgress P ON F.cardId = P.cardId AND P.userId = ? " +
                     "WHERE (T.userId = ? OR T.userId = 'SYSTEM') " +
-                    "AND (P.cardId IS NULL OR P.level = 0)";
+                    "AND (P.cardId IS NULL OR P.status = 'New' OR P.level = 0)";
+
             Cursor cursor = db.rawQuery(query, new String[]{currentUserId, currentUserId});
             int count = 0;
             if (cursor.moveToFirst()) count = cursor.getInt(0);
             cursor.close();
             return count;
-        } else {
-            query = "SELECT COUNT(*) FROM UserProgress WHERE userId = ? AND level = ?";
+
+        } else if (levelValue >= 1 && levelValue <= 4) {
+            // ràng buộc thêm status phải là 'Learning'
+            query = "SELECT COUNT(*) FROM UserProgress WHERE userId = ? AND level = ? AND status = 'Learning'";
+
             Cursor cursor = db.rawQuery(query, new String[]{currentUserId, String.valueOf(levelValue)});
+            int count = 0;
+            if (cursor.moveToFirst()) count = cursor.getInt(0);
+            cursor.close();
+            return count;
+
+        } else {
+
+            // level 5 là chuẩn nhất cho Master
+            query = "SELECT COUNT(*) FROM UserProgress WHERE userId = ? AND level >= 5";
+
+            Cursor cursor = db.rawQuery(query, new String[]{currentUserId});
             int count = 0;
             if (cursor.moveToFirst()) count = cursor.getInt(0);
             cursor.close();
