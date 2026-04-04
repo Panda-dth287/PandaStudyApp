@@ -4,10 +4,13 @@ import android.animation.Animator;
 import android.animation.AnimatorListenerAdapter;
 import android.animation.ObjectAnimator;
 import android.database.Cursor;
+import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.os.Handler;
+import android.speech.tts.TextToSpeech;
 import android.view.View;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -26,16 +29,25 @@ import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.models.Flashcard;
 import com.google.firebase.auth.FirebaseAuth;
 
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import java.util.ArrayList;
 import java.util.List;
 
-public class Study extends AppCompatActivity {
+public class Study extends AppCompatActivity implements TextToSpeech.OnInitListener{
 
     private ProgressBar pbStudyProgress;
-    private TextView tvProgressText, tvStudyWord, tvStudyExample, tvStudyIPA, tvStudyMeaning;
+    private TextView tvProgressText, tvStudyWord, tvStudyExample, tvStudyIPA, tvStudyMeaning, tvFlipHint;
     private CardView cvFlashcard;
     private LinearLayout layoutFront, layoutBack, llActionButtons;
-    private Button btnFlipCard, btnKnown, btnUnknown;
+    private Button btnKnown, btnUnknown;
+    private ImageView btnStudyAudio;
+    private TextToSpeech tts;
+    private boolean isTtsReady = false;
+    private MediaPlayer mediaPlayer;
 
     private List<Flashcard> flashcardList = new ArrayList<>();
     private int currentIndex = 0;
@@ -72,9 +84,12 @@ public class Study extends AppCompatActivity {
         tvStudyIPA = findViewById(R.id.tvStudyIPA);
         tvStudyMeaning = findViewById(R.id.tvStudyMeaning);
 
-        btnFlipCard = findViewById(R.id.btnFlipCard);
+        tvFlipHint = findViewById(R.id.tvFlipHint);
         btnKnown = findViewById(R.id.btnKnown);
         btnUnknown = findViewById(R.id.btnUnknown);
+
+        btnStudyAudio = findViewById(R.id.btnStudyAudio);
+        tts = new android.speech.tts.TextToSpeech(this, this);
     }
 
     private void loadFlashcards() {
@@ -136,7 +151,7 @@ public class Study extends AppCompatActivity {
         layoutBack.setVisibility(View.INVISIBLE);
 
         llActionButtons.setVisibility(View.GONE);
-        btnFlipCard.setVisibility(View.VISIBLE);
+        tvFlipHint.setVisibility(View.VISIBLE);
 
         int progress = (int) (((index + 1) / (float) flashcardList.size()) * 100);
         pbStudyProgress.setProgress(progress);
@@ -169,13 +184,6 @@ public class Study extends AppCompatActivity {
     }
 
     private void addEvents() {
-        btnFlipCard.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                flipCardAnimation();
-            }
-        });
-
         btnUnknown.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -187,6 +195,20 @@ public class Study extends AppCompatActivity {
             @Override
             public void onClick(View v) {
                 handleUserAssessment(1);
+            }
+        });
+
+        cvFlashcard.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                flipCardAnimation();
+            }
+        });
+
+        btnStudyAudio.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                speakWord(flashcardList.get(currentIndex));
             }
         });
     }
@@ -204,11 +226,12 @@ public class Study extends AppCompatActivity {
                 if (isFront) {
                     layoutFront.setVisibility(View.INVISIBLE);
                     layoutBack.setVisibility(View.VISIBLE);
-                    btnFlipCard.setVisibility(View.GONE);
+                    tvFlipHint.setVisibility(View.GONE);
                     llActionButtons.setVisibility(View.VISIBLE);
                 } else {
                     layoutFront.setVisibility(View.VISIBLE);
                     layoutBack.setVisibility(View.INVISIBLE);
+                    tvFlipHint.setVisibility(View.VISIBLE);
                 }
                 isFront = !isFront;
                 flipIn.start();
@@ -216,5 +239,98 @@ public class Study extends AppCompatActivity {
         });
 
         flipOut.start();
+    }
+
+    private void speakWord(Flashcard card) {
+        if (card == null) return;
+        if (mediaPlayer != null) {
+            mediaPlayer.release();
+            mediaPlayer = null;
+        }
+
+        File audioFile = new File(getFilesDir(), card.getCardId() + ".mp3");
+
+        if (audioFile.exists()) {
+            try {
+                mediaPlayer = new MediaPlayer();
+                mediaPlayer.setDataSource(audioFile.getAbsolutePath());
+                mediaPlayer.prepare();
+                mediaPlayer.start();
+                return;
+            } catch (Exception e) { e.printStackTrace(); }
+        }
+
+        String audioUrl = card.getAudioUrl();
+        if (audioUrl != null && !audioUrl.isEmpty()) {
+            String secureUrl = audioUrl.replace("http://", "https://");
+            try {
+                mediaPlayer = new MediaPlayer();
+                mediaPlayer.setDataSource(secureUrl);
+                mediaPlayer.prepareAsync();
+                mediaPlayer.setOnPreparedListener(mp -> mediaPlayer.start());
+                mediaPlayer.setOnErrorListener((mp, what, extra) -> {
+                    fallbackToTTS(card.getFrontWord());
+                    return true;
+                });
+                downloadAudioAndSave(secureUrl, card.getCardId());
+                return;
+            } catch (Exception e) { e.printStackTrace(); }
+        }
+
+        fallbackToTTS(card.getFrontWord());
+    }
+
+    private void fallbackToTTS(String word) {
+        if (isTtsReady && word != null) {
+            tts.speak(word, TextToSpeech.QUEUE_FLUSH, null, null);
+        }
+    }
+
+    private void downloadAudioAndSave(String audioUrl, String cardId) {
+        if (audioUrl == null || audioUrl.isEmpty()) return;
+        String secureUrl = audioUrl.replace("http://", "https://");
+        new Thread(() -> {
+            try {
+                URL url = new URL(secureUrl);
+                HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+                connection.connect();
+                if (connection.getResponseCode() == HttpURLConnection.HTTP_OK) {
+                    InputStream input = connection.getInputStream();
+                    File audioFile = new File(getFilesDir(), cardId + ".mp3");
+                    FileOutputStream output = new FileOutputStream(audioFile);
+                    byte[] data = new byte[1024];
+                    int count;
+                    while ((count = input.read(data)) != -1) {
+                        output.write(data, 0, count);
+                    }
+                    output.flush();
+                    output.close();
+                    input.close();
+                }
+            } catch (Exception e) { e.printStackTrace(); }
+        }).start();
+    }
+
+    @Override
+    public void onInit(int status) {
+        if (status == android.speech.tts.TextToSpeech.SUCCESS) {
+            int result = tts.setLanguage(java.util.Locale.US);
+            if (result != android.speech.tts.TextToSpeech.LANG_MISSING_DATA && result != android.speech.tts.TextToSpeech.LANG_NOT_SUPPORTED) {
+                isTtsReady = true;
+            }
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (tts != null) {
+            tts.stop();
+            tts.shutdown();
+        }
+        if (mediaPlayer != null) {
+            mediaPlayer.release();
+            mediaPlayer = null;
+        }
+        super.onDestroy();
     }
 }
