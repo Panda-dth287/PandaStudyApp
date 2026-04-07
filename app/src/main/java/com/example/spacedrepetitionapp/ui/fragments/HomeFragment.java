@@ -10,6 +10,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -18,6 +19,7 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.services.SyncService;
@@ -35,6 +37,7 @@ public class HomeFragment extends Fragment {
     private DatabaseHelper databaseHelper;
     private Cursor cursor;
     private FloatingActionButton fabAddTopic;
+    private ImageView ivHomePanda;
 
     public HomeFragment() {
     }
@@ -56,6 +59,7 @@ public class HomeFragment extends Fragment {
         rvTopics = view.findViewById(R.id.rvTopics);
         rvTopics.setLayoutManager(new LinearLayoutManager(getContext()));
         fabAddTopic = view.findViewById(R.id.fabAddTopic);
+        ivHomePanda = view.findViewById(R.id.ivHomePanda);
     }
 
     private void addEvents() {
@@ -181,6 +185,9 @@ public class HomeFragment extends Fragment {
         });
 
         rvTopics.setAdapter(topicAdapter);
+        Glide.with(this)
+                .load(R.drawable.panda_load)
+                .into(ivHomePanda);
     }
 
     private void handleTopicLongClick(String topicId, String topicName, boolean isDefault, String currentUserId) {

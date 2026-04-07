@@ -16,6 +16,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -132,6 +133,7 @@ public class SearchFragment extends Fragment {
                         lvSuggestions.setVisibility(View.GONE);
                         performSearch(query);
                         v.setText("");
+                        hideKeyboard();
                     }
                     return true;
                 }
@@ -190,6 +192,7 @@ public class SearchFragment extends Fragment {
                 lvSuggestions.setVisibility(View.GONE);
                 performSearch(selectedWord);
                 etSearchWord.setText("");
+                hideKeyboard();
             }
         });
     }
@@ -349,7 +352,15 @@ public class SearchFragment extends Fragment {
             }
         });
     }
-
+    private void hideKeyboard(){
+        View view = getActivity().getCurrentFocus();
+        if(view != null){
+            InputMethodManager imm = (InputMethodManager) getActivity().getSystemService(Context.INPUT_METHOD_SERVICE);
+            if(imm != null){
+                imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
+            }
+        }
+    }
     private void playAudio(String audioUrl) {
         try {
             if (mediaPlayer != null) {
