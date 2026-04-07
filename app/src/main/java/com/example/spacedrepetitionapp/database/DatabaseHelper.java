@@ -223,6 +223,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             if (rows > 0) {
                 SyncService.deleteCardRemote(currentUserId, cardId);
                 db.execSQL("UPDATE Topic SET totalCards = MAX(0, totalCards - 1) WHERE topicId = ?", new String[]{topicId});
+                Cursor cursor = db.rawQuery("SELECT topicName, totalCards FROM Topic WHERE topicId = ?", new String[]{topicId});
+                if (cursor.moveToFirst()) {
+                    String name = cursor.getString(0);
+                    int count = cursor.getInt(1);
+                    SyncService.pushTopicRemote(currentUserId, topicId, name, count);
+                }
+                cursor.close();
             }
             db.setTransactionSuccessful();
             return rows > 0;
@@ -261,6 +268,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             cursor.close();
             db.delete("Flashcard", "topicId = ?", new String[]{topicId});
             db.execSQL("UPDATE Topic SET totalCards = 0 WHERE topicId = ?", new String[]{topicId});
+            Cursor topicCursor = db.rawQuery("SELECT topicName FROM Topic WHERE topicId = ?", new String[]{topicId});
+            if (topicCursor.moveToFirst()) {
+                String topicName = topicCursor.getString(0);
+                SyncService.pushTopicRemote(currenUserId, topicId, topicName, 0);
+            }
+            topicCursor.close();
             db.setTransactionSuccessful();
             return true;
         } catch (Exception e) { return false; } finally { db.endTransaction(); }
