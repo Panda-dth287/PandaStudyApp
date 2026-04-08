@@ -20,17 +20,19 @@
             android:layout_marginBottom="24dp">
 
             <androidx.cardview.widget.CardView
-                android:layout_width="55dp"
-                android:layout_height="55dp"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="2dp"
-                app:cardBackgroundColor="@android:color/transparent">
+                android:layout_width="70dp"
+                android:layout_height="70dp"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:cardBackgroundColor="@android:color/transparent"
+                app:cardPreventCornerOverlap="false"
+                app:cardUseCompatPadding="false">
 
                 <ImageView
-                    android:id="@+id/ivUserAvatar"
+                    android:id="@+id/ivUserProfile"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:scaleType="centerCrop"
+                    android:scaleType="centerInside"
                     android:src="@mipmap/ic_launcher" />
             </androidx.cardview.widget.CardView>
 
