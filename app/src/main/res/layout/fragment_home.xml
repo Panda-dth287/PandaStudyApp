@@ -17,8 +17,8 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:paddingHorizontal="24dp"
-            android:paddingTop="32dp"
-            android:paddingBottom="48dp"> <LinearLayout
+            android:paddingTop="20dp"
+            android:paddingBottom="36dp"> <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_alignParentStart="true"
@@ -33,25 +33,26 @@
                 android:layout_height="wrap_content"
                 android:text="Panda Study"
                 android:textColor="@android:color/white"
-                android:textSize="32sp"
+                android:textSize="26sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvHomeHello"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="8dp"
                 android:text="Xin chào,\nHọc giả tương lai!"
                 android:textColor="@android:color/white"
-                android:textSize="18sp"
+                android:textSize="15sp"
                 android:textStyle="bold"
-                android:lineSpacingExtra="4dp" />
+                android:lineSpacingExtra="2dp" />
         </LinearLayout>
 
             <ImageView
                 android:id="@+id/ivHomePanda"
-                android:layout_width="140dp"
-                android:layout_height="140dp"
+                android:layout_width="100dp"
+                android:layout_height="100dp"
                 android:layout_alignParentEnd="true"
                 android:layout_centerVertical="true"
                 android:src="@drawable/panda_load"
@@ -63,7 +64,7 @@
     <androidx.core.widget.NestedScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginTop="-28dp"
+        android:layout_marginTop="-24dp"
         android:background="@drawable/bg_content_corners"
         app:layout_behavior="@string/appbar_scrolling_view_behavior">
 
@@ -76,11 +77,11 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:layout_marginTop="8dp"
+                android:layout_marginBottom="12dp"
+                android:layout_marginTop="4dp"
                 android:text="Chủ đề của bạn"
                 android:textColor="@color/grey_900"
-                android:textSize="20sp"
+                android:textSize="18sp"
                 android:textStyle="bold" />
 
             <androidx.recyclerview.widget.RecyclerView
@@ -97,10 +98,9 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
-        android:layout_margin="20dp"
+        android:layout_marginEnd="20dp"
+        android:layout_marginBottom="80dp"
         android:src="@drawable/baseline_add_24"
         app:backgroundTint="@color/primary"
         app:tint="@color/on_primary"
-        app:elevation="6dp" />
-
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+        app:elevation="6dp" /> </androidx.coordinatorlayout.widget.CoordinatorLayout>
