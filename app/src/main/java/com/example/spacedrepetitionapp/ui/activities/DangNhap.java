@@ -1,8 +1,10 @@
 package com.example.spacedrepetitionapp.ui.activities;
 
+import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -62,6 +64,7 @@ public class DangNhap extends AppCompatActivity {
             @Override
             public void onClick(View v) {
                 performLogin();
+                hideKeyboard();
             }
         });
 
@@ -114,5 +117,14 @@ public class DangNhap extends AppCompatActivity {
             startActivity(intent);
             finish();
         });
+    }
+    private void hideKeyboard() {
+        View view = this.getCurrentFocus();
+        if (view != null) {
+            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (imm != null) {
+                imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
+            }
+        }
     }
 }

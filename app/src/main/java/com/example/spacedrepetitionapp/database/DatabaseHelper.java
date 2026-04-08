@@ -124,19 +124,20 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     public int getDueCardsCount(String currentUserId, int dailyLimit){
-        SQLiteDatabase db = this.getReadableDatabase();
+        SQLiteDatabase db = this.getReadableDatabase(); //Chỉ đọc
         long endOfDay = getEndOfDayTimestamp();
         String query = "SELECT COUNT(*) FROM UserProgress P WHERE P.nextReviewDate <= ? " +
                 "AND P.level < 5 AND P.status != 'New' AND P.userId = ?";
         Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(endOfDay), currentUserId});
+        //Lấy được tập kết quả chứa số từ đang học có ngày cần ôn tập (nextReviewDate) < hơn 23h59m59s999millis ngày hôm nay
         int actualCount = 0;
         if(cursor.moveToFirst()) actualCount = cursor.getInt(0);
         cursor.close();
-        return Math.min(actualCount, dailyLimit);
+        return Math.min(actualCount, dailyLimit); //Trả về giá trị nhỏ nhất giữa số lượng từ cần ôn và số từ giới hạn
     }
 
     public Cursor getDueCardsCursor(String currentUserId, int dailyLimit){
-        SQLiteDatabase db = this.getReadableDatabase();
+        SQLiteDatabase db = this.getReadableDatabase(); //chỉ đọc
         long endOfDay = getEndOfDayTimestamp();
         String query = "SELECT F.*, P.nextReviewDate, P.correctCount, P.interval, P.level, P.status " +
                 "FROM Flashcard F " +
@@ -144,6 +145,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "WHERE P.userId = ? AND P.nextReviewDate <= ? AND P.level < 5 AND P.status != 'New' " +
                 "ORDER BY P.nextReviewDate ASC LIMIT ?";
         return db.rawQuery(query, new String[]{currentUserId, String.valueOf(endOfDay), String.valueOf(dailyLimit)});
+        //Trả về tập kết quả chứa các từ cần ôn tập trong ngày, được sắp xếp tăng dần theo ngày cần ôn
     }
 
     public void saveOrUpdateProgress(Flashcard card, String userId) {
@@ -168,9 +170,9 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     public Cursor getCardsByTopic(String topicId, String currentUserId) {
-        SQLiteDatabase db = this.getReadableDatabase();
+        SQLiteDatabase db = this.getReadableDatabase(); //chỉ đọc
         String query = "SELECT F.*, " +
-                "COALESCE(P.nextReviewDate, S.nextReviewDate) as nextReviewDate, " +
+                "COALESCE(P.nextReviewDate, S.nextReviewDate) as nextReviewDate, " + //COLALESCE giúp java không đọc phải các giá trị null do dunùng left join vì đã có dữ liệu mồi seedData
                 "COALESCE(P.correctCount, S.correctCount) as correctCount, " +
                 "COALESCE(P.interval, S.interval) as interval, " +
                 "COALESCE(P.level, S.level) as level, " +
@@ -186,6 +188,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         SQLiteDatabase db = this.getReadableDatabase();
         String query = "SELECT T.topicName FROM Flashcard F JOIN Topic T ON F.topicId = T.topicId " +
                 "WHERE LOWER(F.frontWord) = LOWER(?) AND (T.userId = ? OR T.userId = 'SYSTEM')";
+        //lấy bàng chứa topic name của từu nếu từ đó đã tồn tại trong db
         Cursor cursor = db.rawQuery(query, new String[]{word.trim(), currentUserId});
         String topicName = null;
         if(cursor.moveToFirst()) topicName = cursor.getString(0);
@@ -215,18 +218,19 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     public boolean deleteFlashcard(String cardId, String topicId, String currentUserId) {
-        SQLiteDatabase db = this.getWritableDatabase();
-        db.beginTransaction();
+        SQLiteDatabase db = this.getWritableDatabase(); //đọc viết được
+        db.beginTransaction(); //giúp hoàn thành tất cả câu lệnh, đảm bảo toàn vẹn dữ liệu ngay cả trong tình huống xấu (Mất điện, sập app, ...)
         try {
-            db.delete("UserProgress", "cardId = ? AND userId = ?", new String[]{cardId, currentUserId});
-            int rows = db.delete("Flashcard", "cardId = ?", new String[]{cardId});
+            db.delete("UserProgress", "cardId = ? AND userId = ?", new String[]{cardId, currentUserId}); //xóa tiến trình học trước
+            int rows = db.delete("Flashcard", "cardId = ?", new String[]{cardId}); // xóa thẻ cứng trong bảng Flashcard. trả về số lượng dòng đã xóa thành công
             if (rows > 0) {
-                SyncService.deleteCardRemote(currentUserId, cardId);
-                db.execSQL("UPDATE Topic SET totalCards = MAX(0, totalCards - 1) WHERE topicId = ?", new String[]{topicId});
+                SyncService.deleteCardRemote(currentUserId, cardId); //đồng bộ hành động xóa lên cloud
+                db.execSQL("UPDATE Topic SET totalCards = MAX(0, totalCards - 1) WHERE topicId = ?", new String[]{topicId}); //cập nhật tổng số từ vào db
                 Cursor cursor = db.rawQuery("SELECT topicName, totalCards FROM Topic WHERE topicId = ?", new String[]{topicId});
                 if (cursor.moveToFirst()) {
                     String name = cursor.getString(0);
                     int count = cursor.getInt(1);
+                    //Lấy dữ liệu topicName và totalCards trong db và cập nhật lên cloud
                     SyncService.pushTopicRemote(currentUserId, topicId, name, count);
                 }
                 cursor.close();
@@ -241,15 +245,17 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.beginTransaction();
         try {
             Cursor c = db.rawQuery("SELECT cardId FROM Flashcard WHERE topicId = ?", new String[]{topicId});
+            //xóa từng tiến trình học trong topic đó ở db và cloud
             while (c.moveToNext()) {
                 String cardId = c.getString(0);
                 db.delete("UserProgress", "cardId = ? AND userId = ?", new String[]{cardId, currentUserId});
                 SyncService.deleteCardRemote(currentUserId, cardId);
             }
             c.close();
+            //xóa tất cả các từ nằm trong topic cần xóa
             db.delete("Flashcard", "topicId = ?", new String[]{topicId});
-            int rows = db.delete("Topic", "topicId = ? AND userId = ?", new String[]{topicId, currentUserId});
-            if(rows > 0) SyncService.deleteTopicRemote(currentUserId, topicId);
+            int rows = db.delete("Topic", "topicId = ? AND userId = ?", new String[]{topicId, currentUserId}); //xóa topic trong db
+            if(rows > 0) SyncService.deleteTopicRemote(currentUserId, topicId); //xóa topic trên cloud
             db.setTransactionSuccessful();
             return rows > 0;
         } catch (Exception e) { return false; } finally { db.endTransaction(); }
@@ -259,19 +265,22 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         SQLiteDatabase db = this.getWritableDatabase();
         db.beginTransaction();
         try {
-            Cursor cursor = db.rawQuery("SELECT cardId FROM Flashcard WHERE topicId = ?", new String[]{topicId});
+            Cursor cursor = db.rawQuery("SELECT cardId FROM Flashcard WHERE topicId = ?", new String[]{topicId}); //lấy tập kết quả các cardId để chuẩn bị xóa
             while (cursor.moveToNext()) {
                 String cardId = cursor.getString(0);
                 db.delete("UserProgress", "cardId = ? AND userId = ?", new String[]{cardId, currenUserId});
                 SyncService.deleteCardRemote(currenUserId, cardId);
+                //Xóa trong bảng UserProgress ở db và trên cloud
             }
             cursor.close();
             db.delete("Flashcard", "topicId = ?", new String[]{topicId});
             db.execSQL("UPDATE Topic SET totalCards = 0 WHERE topicId = ?", new String[]{topicId});
+            //xóa thẻ trong bảng Flashcard và đặt tổng số từ của topic về 0
             Cursor topicCursor = db.rawQuery("SELECT topicName FROM Topic WHERE topicId = ?", new String[]{topicId});
             if (topicCursor.moveToFirst()) {
                 String topicName = topicCursor.getString(0);
                 SyncService.pushTopicRemote(currenUserId, topicId, topicName, 0);
+                //cập nhật tổng từ = 0 lên cloud
             }
             topicCursor.close();
             db.setTransactionSuccessful();
@@ -316,12 +325,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     private long getEndOfDayTimestamp() {
-        Calendar calendar = Calendar.getInstance();
+        Calendar calendar = Calendar.getInstance(); // Lấy thời gian hiện tại
         calendar.set(Calendar.HOUR_OF_DAY, 23);
         calendar.set(Calendar.MINUTE, 59);
         calendar.set(Calendar.SECOND, 59);
         calendar.set(Calendar.MILLISECOND, 999);
-        return calendar.getTimeInMillis();
+        //Ép thời gian về 23 giườ 59 phút 59 giây 999 mili giaay
+        return calendar.getTimeInMillis(); //Đổi giờ về milli giây và trả về
     }
 
     public int countCardsByLevel(String currentUserId, int levelValue) {
