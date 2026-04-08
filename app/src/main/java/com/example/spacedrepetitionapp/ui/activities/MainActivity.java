@@ -1,14 +1,24 @@
 package com.example.spacedrepetitionapp.ui.activities;
 
+import android.Manifest;
+import android.app.AlarmManager;
+import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.MenuItem;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.app.ActivityCompat;
+import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -50,6 +60,7 @@ public class MainActivity extends AppCompatActivity {
         findViews();
         initData();
         addEvents();
+        requestPermissions();
 
         handleNotificationIntent(getIntent());
         syncMissingAudioFiles();
@@ -101,7 +112,25 @@ public class MainActivity extends AppCompatActivity {
             }
         });
     }
-
+    private void requestPermissions(){
+        if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU){
+            if(ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)!= PackageManager.PERMISSION_GRANTED){
+                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
+            }
+        }
+        if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S){
+            AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+            if(am!=null && !am.canScheduleExactAlarms()){
+                new AlertDialog.Builder(this).setTitle("Thiết lập thông báo học tập").
+                        setMessage("Để app nhắc học đúng giờ, hãy gạt nút 'Cho phép' ở trang tiếp theo nhé!").
+                        setCancelable(false).setPositiveButton("Đi thôi", ((dialog, which) -> {
+                            Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+                            intent.setData(Uri.parse("package:" + getPackageName()));
+                            startActivity(intent);
+                        })).setNegativeButton("Để sau", null).show();
+            }
+        }
+    }
     private void syncMissingAudioFiles() {
         new Thread(() -> {
             try {
