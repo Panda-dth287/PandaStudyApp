@@ -1,6 +1,7 @@
 package com.example.spacedrepetitionapp.ui.fragments;
 
 import android.app.AlarmManager;
+import android.app.AlertDialog;
 import android.app.PendingIntent;
 import android.app.TimePickerDialog;
 import android.content.Context;
@@ -8,6 +9,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -96,13 +98,19 @@ public class ProfileFragment extends Fragment {
         });
 
         btnLogout.setOnClickListener(v -> {
-            // Đăng xuất khỏi Firebase (Không xóa Database SQLite nữa)
-            FirebaseAuth.getInstance().signOut();
+            new AlertDialog.Builder(getContext()).setTitle("Đăng xuất").
+                    setMessage("Bạn có chắc chắn muốn đăng xuất không?").
+                    setPositiveButton("Có", (dialog, which) -> {
+                        FirebaseAuth.getInstance().signOut();
 
-            // Chuyển về màn hình Đăng nhập
-            Intent intent = new Intent(getActivity(), com.example.spacedrepetitionapp.ui.activities.DangNhap.class);
-            startActivity(intent);
-            getActivity().finish();
+                        Intent intent = new Intent(getActivity(), com.example.spacedrepetitionapp.ui.activities.DangNhap.class);
+                        startActivity(intent);
+                        if(getActivity() != null){
+                            getActivity().finish();
+                        }
+                    }).setNegativeButton("Không", (dialog, which) -> {
+                        dialog.dismiss();
+                    }).show();
         });
 
         rgDailyLimit.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {
@@ -245,9 +253,21 @@ public class ProfileFragment extends Fragment {
 
     private void scheduleNotification(int hour, int minute) {
         AlarmManager alarmManager = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
-        Intent intent = new Intent(getContext(), NotificationReceiver.class);
-        PendingIntent pIntent = PendingIntent.getBroadcast(getContext(), 100, intent,
+
+        // 1. Kiểm tra quyền "Con tên lửa" trước khi làm bất cứ việc gì (Android 12+)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (alarmManager != null && !alarmManager.canScheduleExactAlarms()) {
+                Intent intentSettings = new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+                startActivity(intentSettings);
+                return; // Thoát ra để user bật xong mới quay lại set lịch
+            }
+        }
+
+        // 2. Thiết lập Intent gửi tới NotificationReceiver
+        Intent intentBroadcast = new Intent(getContext(), NotificationReceiver.class);
+        PendingIntent pIntent = PendingIntent.getBroadcast(getContext(), 100, intentBroadcast,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
         Calendar calendar = Calendar.getInstance();
         calendar.set(Calendar.HOUR_OF_DAY, hour);
         calendar.set(Calendar.MINUTE, minute);
@@ -257,7 +277,23 @@ public class ProfileFragment extends Fragment {
             calendar.add(Calendar.DAY_OF_YEAR, 1);
         }
 
-        alarmManager.setRepeating(AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), AlarmManager.INTERVAL_DAY, pIntent);
+        // 3. Đặt báo thức chính xác cao
+        try {
+            if (alarmManager != null) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    // Ép nổ đúng giờ kể cả khi máy đang ngủ sâu (Doze Mode)
+                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), pIntent);
+                } else {
+                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), pIntent);
+                }
+            }
+        } catch (SecurityException e) {
+            // Phòng hờ trường hợp hiếm hoi bị thu hồi quyền đột ngột
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                Intent intentSettings = new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+                startActivity(intentSettings);
+            }
+        }
     }
 
     private void cancelNotification() {

@@ -52,8 +52,9 @@ public class SM2Engine {
     }
 
     private static long getStartOfDay(int intervalInDays) {
-        Calendar calendar = Calendar.getInstance();
-        calendar.add(Calendar.DAY_OF_YEAR, intervalInDays);
+        Calendar calendar = Calendar.getInstance(); //Lay ngay hien tai
+        calendar.add(Calendar.DAY_OF_YEAR, intervalInDays); //Cong them so ngay theo interval
+        //Set thoi gian ve 0h0p0s0ms
         calendar.set(Calendar.HOUR_OF_DAY, 0);
         calendar.set(Calendar.MINUTE, 0);
         calendar.set(Calendar.SECOND, 0);

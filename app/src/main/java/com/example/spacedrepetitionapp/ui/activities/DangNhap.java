@@ -92,7 +92,8 @@ public class DangNhap extends AppCompatActivity {
                 DatabaseHelper db = DatabaseHelper.getInstance(this);
 
                 if (!db.isUserExists(uid)) {
-                    FirebaseFirestore.getInstance().collection("Users").document(uid).get().addOnSuccessListener(documentSnapshot -> {
+                    FirebaseFirestore.getInstance().collection("Users").document(uid).
+                            get().addOnSuccessListener(documentSnapshot -> {
                         if (documentSnapshot.exists()) {
                             String userName = documentSnapshot.getString("username");
                             String userEmail = documentSnapshot.getString("email");

@@ -24,7 +24,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final int db_version = 4;
     private Context mContext;
     private static DatabaseHelper instance;
-
+    //Tao 1 doi tuong duy nhat ket noi voi DB
+    //Dung synchronized de dam bao an toan khi nhieu luong cung truy cap DB mot luc
     public static synchronized DatabaseHelper getInstance(Context context){ //Hieu
         if(instance==null){
             instance = new DatabaseHelper(context.getApplicationContext());
@@ -55,7 +56,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "FOREIGN KEY(userId) REFERENCES User(userId), " +
                 "FOREIGN KEY(cardId) REFERENCES Flashcard(cardId))");
 
-        seedData(db);
+        seedData(db); //Nap du lieu mau file JSON
     }
 
     @Override
@@ -66,7 +67,16 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.execSQL("DROP TABLE IF EXISTS User");
         onCreate(db);
     }
-
+    private String loadJSONFromAsset(String fileName){ //Hieu
+        StringBuilder content = new StringBuilder();
+        try(InputStream is = mContext.getAssets().open(fileName)){
+            BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
+            String line;
+            while((line = br.readLine()) != null) content.append(line);
+            return content.toString();
+        } catch (IOException ex) { ex.printStackTrace(); }
+        return null;
+    }
     private void seedData(SQLiteDatabase db) { //Hieu
         try {
             JSONArray topics = new JSONArray(loadJSONFromAsset("topics.json"));
@@ -112,16 +122,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
     }
 
-    private String loadJSONFromAsset(String fileName){ //Hieu
-        StringBuilder content = new StringBuilder();
-        try(InputStream is = mContext.getAssets().open(fileName)){
-            BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
-            String line;
-            while((line = br.readLine()) != null) content.append(line);
-            return content.toString();
-        } catch (IOException ex) { ex.printStackTrace(); }
-        return null;
-    }
 
     public int getDueCardsCount(String currentUserId, int dailyLimit){ //Truong
         SQLiteDatabase db = this.getReadableDatabase(); //Chỉ đọc
@@ -291,7 +291,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public void saveProgressFromCloud(Flashcard flashcard, String userId){ //Hieu
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues v = new ContentValues();
-        v.put("userId", userId); v.put("cardId", flashcard.getCardId());
+        v.put("userId", userId);
+        v.put("cardId", flashcard.getCardId());
         v.put("nextReviewDate", flashcard.getNextReviewDate());
         v.put("correctCount", flashcard.getCorrectCount());
         v.put("level", flashcard.getLevel());
@@ -319,8 +320,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public void inserTopicFromCloud(String id, String name, int count, String userId){ //Hieu
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
-        values.put("topicId", id); values.put("topicName", name);
-        values.put("totalCards", count); values.put("isDefault", 0); values.put("userId", userId);
+        values.put("topicId", id);
+        values.put("topicName", name);
+        values.put("totalCards", count);
+        values.put("isDefault", 0);
+        values.put("userId", userId);
         db.insertWithOnConflict("Topic", null, values, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
