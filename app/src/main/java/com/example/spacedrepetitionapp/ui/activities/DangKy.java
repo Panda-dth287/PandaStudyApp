@@ -110,7 +110,7 @@ public class DangKy extends AppCompatActivity {
                         userMap.put("email", email);
                         FirebaseFirestore.getInstance().collection("Users").document(uid).set(userMap);
 
-                        Toast.makeText(DangKy.this, "Đăng ký thành công! Mời bạn đăng nhập lại.", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(DangKy.this, "Đăng ký thành công!", Toast.LENGTH_SHORT).show();
                         startActivity(new Intent(DangKy.this, DangNhap.class));
                         finish();
                     } else {

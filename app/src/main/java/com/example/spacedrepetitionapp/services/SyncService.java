@@ -35,7 +35,7 @@ public class SyncService {
 
         dbCloud.collection("Users").document(userId)
                 .collection("Topics").document(topicId)
-                .set(data, SetOptions.merge());
+                .set(data, SetOptions.merge()); //Ghi de len du lieu, tranh xung dot
     }
 
     public static void pushProgressRemote(String userId, Flashcard flashcard){
@@ -58,7 +58,7 @@ public class SyncService {
 
         dbCloud.collection("Users").document(userId)
                 .collection("UserProgress").document(flashcard.getCardId())
-                .set(data, SetOptions.merge());
+                .set(data, SetOptions.merge()); //Ghi de len du lieu, tranh xung dot
     }
 
     public static void pullAllDataFromCloud(String userId, Context context, Runnable onFinished){
