@@ -82,7 +82,6 @@ public class SearchFragment extends Fragment {
     private List<String> suggestionList = new ArrayList<>();
     private Handler debounceHandler = new Handler(Looper.getMainLooper());
     private Runnable debounceRunnable;
-    private boolean isSelectingSuggestion = false;
 
     public SearchFragment() {
     }
@@ -124,9 +123,13 @@ public class SearchFragment extends Fragment {
     }
 
     public void addEvents() {
+
+        //sk lắng nghe xem người dùng có bấm các phím chức năng đặc biệt trên bàn phím ko.
+        //Thường dùng khi nguời dùng tự gõ đầy đủ và ấn nút trên bàn phím để tìm kiếm
         etSearchWord.setOnEditorActionListener(new TextView.OnEditorActionListener() {
             @Override
             public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
+                //Bắt sự kiến ấn nút hình kính nút trên bàn phím điện thoại, hoặc enter trên máy tính
                 if (actionId == EditorInfo.IME_ACTION_SEARCH || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
                     String query = etSearchWord.getText().toString().trim().toLowerCase();
                     if (!query.isEmpty()) {
@@ -150,7 +153,9 @@ public class SearchFragment extends Fragment {
             }
         });
 
+        //sk lắng nghe người dùng nhập hoặc xóa các ký tự trong view
         etSearchWord.addTextChangedListener(new TextWatcher() {
+
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
             }
@@ -161,35 +166,28 @@ public class SearchFragment extends Fragment {
 
             @Override
             public void afterTextChanged(Editable s) {
-                if (isSelectingSuggestion) return;
-
                 String query = s.toString().trim().toLowerCase();
 
-                if (debounceRunnable != null) {
+                if (debounceRunnable != null) { //Ktra xem còn gói lệnh cũ nào trong hàng đợi không, có thì xóa, tránh việc bị nối chuỗi mới vào chuỗi cũ
                     debounceHandler.removeCallbacks(debounceRunnable);
                 }
 
-                if (query.isEmpty()) {
+                if (query.isEmpty()) { //thanh nhập liệu rỗng thì thôi, ẩn listview gợi ý đi rồi returrn để tránh gọi api.
                     lvSuggestions.setVisibility(View.GONE);
                     return;
                 }
 
-                debounceRunnable = () -> fetchSuggestions(query);
-                debounceHandler.postDelayed(debounceRunnable, 300);
+                debounceRunnable = () -> fetchSuggestions(query);//đưa nhệm vụ chạy hàm fetchSuggestions() cho runnable
+                debounceHandler.postDelayed(debounceRunnable, 300);//nếu sau 0.3s mà không có cách thao tác khác thì chạy nhiệm vụ mà thằng runnable được giao
             }
         });
 
         lvSuggestions.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> parent, View view, int position, long id) {
-                String selectedWord = suggestionList.get(position);
+                String selectedWord = suggestionList.get(position); //lấy từ được ấn trong số các từ gợi ý
 
-                isSelectingSuggestion = true;
-                etSearchWord.setText(selectedWord);
-                etSearchWord.setSelection(selectedWord.length());
-                isSelectingSuggestion = false;
-
-                lvSuggestions.setVisibility(View.GONE);
+                lvSuggestions.setVisibility(View.GONE);//ẩn list view các gợi ý đi
                 performSearch(selectedWord);
                 etSearchWord.setText("");
                 hideKeyboard();
@@ -197,21 +195,19 @@ public class SearchFragment extends Fragment {
         });
     }
 
-    private void performSearch(String word) {
+    private void
+    performSearch(String word) {
+        //Cho thanh progress quay quay để biết ệ thống đang làm việc (hoặc cho vui)
         progressBarSearch.setVisibility(View.VISIBLE);
+        //Dọn giao diện cũ đi
         cvSearchResult.setVisibility(View.GONE);
         llEmptyState.setVisibility(View.GONE);
 
-        Retrofit retrofitFreeDict = new Retrofit.Builder()
-                .baseUrl("https://api.dictionaryapi.dev/")
-                .addConverterFactory(GsonConverterFactory.create())
-                .build();
+        //Khởi tạo retrofit với url trỏ vào máy chủ của Free Dictionary, thêm GsonConverterFactory để nó tự biến JSON thành Java
+        Retrofit retrofitFreeDict = new Retrofit.Builder().baseUrl("https://api.dictionaryapi.dev/").addConverterFactory(GsonConverterFactory.create()).build();
         FreeDictApi freeDictApi = retrofitFreeDict.create(FreeDictApi.class);
 
-        Retrofit retrofitTranslate = new Retrofit.Builder()
-                .baseUrl("https://translate.googleapis.com/")
-                .addConverterFactory(GsonConverterFactory.create())
-                .build();
+        Retrofit retrofitTranslate = new Retrofit.Builder().baseUrl("https://translate.googleapis.com/").addConverterFactory(GsonConverterFactory.create()).build();
         GoogleTranslateApi translateApi = retrofitTranslate.create(GoogleTranslateApi.class);
 
         freeDictApi.getWordDetails(word).enqueue(new Callback<List<FreeDictResponse>>() {
@@ -219,19 +215,19 @@ public class SearchFragment extends Fragment {
             public void onResponse(Call<List<FreeDictResponse>> call, Response<List<FreeDictResponse>> response) {
                 if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
                     try {
-                        FreeDictResponse data = response.body().get(0);
-                        StringBuilder engDefinitions = new StringBuilder();
+                        FreeDictResponse data = response.body().get(0); //Lấy kq đầu tiên do từ đó phổ biến nhất
+                        StringBuilder engDefinitions = new StringBuilder();//Sd StringBuider để thao tác với chuỗi dễ dàng hơn
                         StringBuilder engExamples = new StringBuilder();
                         StringBuilder wordTypes = new StringBuilder();
 
                         if (data.meanings != null && !data.meanings.isEmpty()) {
                             for (FreeDictResponse.Meaning meaning : data.meanings) {
                                 String type = meaning.partOfSpeech;
-                                wordTypes.append(type).append(", ");
+                                wordTypes.append(type).append(", "); //Lấy hết tất cả các từ loại cho vào 1 chuỗi và ngăn cách nhau bởi dấu ,
 
                                 if (meaning.definitions != null && !meaning.definitions.isEmpty()) {
                                     FreeDictResponse.Definition def = meaning.definitions.get(0);
-                                    engDefinitions.append("• (").append(type).append(") ").append(def.definition).append("\n\n");
+                                    engDefinitions.append("• (").append(type).append(") ").append(def.definition).append("\n\n"); //Lấy định nghĩa và ví dụ đầu tiên cho mỗi từ loại
                                     if (def.example != null) {
                                         engExamples.append("• (").append(type).append(") ").append(def.example).append("\n\n");
                                     }
@@ -239,18 +235,19 @@ public class SearchFragment extends Fragment {
                             }
                         }
 
-                        String wordType = wordTypes.length() > 0 ? wordTypes.substring(0, wordTypes.length() - 2) : "";
-                        String fallbackDefinition = engDefinitions.length() > 0 ? engDefinitions.toString().trim() : "Không tìm thấy định nghĩa.";
+                        String wordType = wordTypes.length() > 0 ? wordTypes.substring(0, wordTypes.length() - 2) : ""; //Cắt dấu cách và dấu phẩy thừa ở cuối chuỗi các từ loại đi
+                        String fallbackDefinition = engDefinitions.length() > 0 ? engDefinitions.toString().trim() : "Không tìm thấy định nghĩa."; //Xóa 2 dấu xuống dòng thừa
                         String example = engExamples.length() > 0 ? engExamples.toString().trim() : "Không có ví dụ minh họa.";
 
                         String ipa = "/.../";
-                        if (data.phonetic != null && !data.phonetic.isEmpty()) {
+                        if (data.phonetic != null && !data.phonetic.isEmpty()) { //trường hợp từ chỉ có 1 phiên âm
                             ipa = data.phonetic;
-                        } else if (data.phonetics != null && !data.phonetics.isEmpty()) {
+                        } else if (data.phonetics != null && !data.phonetics.isEmpty()) { //trường hợp có 2 phiên âm hoặc nhiều hơn
                             for (FreeDictResponse.Phonetic p : data.phonetics) {
                                 if (p.text != null && !p.text.isEmpty()) {
                                     ipa = p.text;
                                     break;
+                                    //Lấy phiên âm đầu và rút quân
                                 }
                             }
                         }
@@ -261,12 +258,14 @@ public class SearchFragment extends Fragment {
                                 if (p.audio != null && !p.audio.isEmpty()) {
                                     audioUrl = p.audio;
                                     break;
+                                    //Lấy đường dẫn chứa audio đầu tiên thôi
                                 }
                             }
                         }
 
                         currentAudioUrl = audioUrl;
                         final String finalAudioUrl = audioUrl;
+                        //Có đường dẫn đến audio mới cho hiển thị nút cái loa, không thì ẩn
                         if (!finalAudioUrl.isEmpty()) {
                             btnPlayAudio.setVisibility(View.VISIBLE);
                             btnPlayAudio.setOnClickListener(new View.OnClickListener() {
@@ -283,6 +282,8 @@ public class SearchFragment extends Fragment {
                         final String finalExample = example;
                         final String finalFallbackDef = fallbackDefinition;
                         final String finalIpa = ipa;
+
+                        //Chuẩn hóa lại từ tiếng Anh để nó viết hoa chữ cái đầu
                         String tempEngWord = data.word;
                         if (tempEngWord != null && !tempEngWord.isEmpty()) {
                             tempEngWord = tempEngWord.substring(0, 1).toUpperCase() +
@@ -290,6 +291,7 @@ public class SearchFragment extends Fragment {
                         }
                         final String finalEngWord = tempEngWord;
 
+                        //Gọi api của gg trans để lấy nghĩa tiếng Việt
                         translateApi.translateWord(word).enqueue(new Callback<ResponseBody>() {
                             @Override
                             public void onResponse(Call<ResponseBody> call, Response<ResponseBody> transResponse) {
@@ -299,16 +301,17 @@ public class SearchFragment extends Fragment {
                                     if (transResponse.isSuccessful() && transResponse.body() != null) {
                                         String jsonResponse = transResponse.body().string();
                                         JSONArray jsonArray = new JSONArray(jsonResponse);
-                                        String rawText = jsonArray.getJSONArray(0).getJSONArray(0).getString(0);
+                                        String rawText = jsonArray.getJSONArray(0).getJSONArray(0).getString(0);//vị trí của từ tiếng Việt trong mảng json được biến đổi từ kết quả phản hồi của api
 
                                         if (rawText != null && !rawText.isEmpty()) {
-                                            vietnameseMeaning = rawText.substring(0, 1).toUpperCase() +
-                                                    rawText.substring(1).toLowerCase() + "\n\n";
+                                            vietnameseMeaning = rawText.substring(0, 1).toUpperCase() + rawText.substring(1).toLowerCase() + "\n\n";//chuẩn hóa để tư tiếng Việt viết hoa chữ cái đầu
                                         }
                                     }
                                 } catch (Exception e) {
                                     e.printStackTrace();
                                 }
+
+                                //Đưa các thông tin của từ lên giao diện
 
                                 tvResultWord.setText(finalEngWord);
                                 tvResultIPA.setText(String.format("%s (%s)", finalIpa, finalWordType));
@@ -317,11 +320,13 @@ public class SearchFragment extends Fragment {
 
                                 progressBarSearch.setVisibility(View.GONE);
                                 llEmptyState.setVisibility(View.GONE);
-                                cvSearchResult.setVisibility(View.VISIBLE);
+                                cvSearchResult.setVisibility(View.VISIBLE);//Hiện giao dện kết quả tìm kiếm lên
                             }
 
+                            //Luồng fail của api gg trans
                             @Override
                             public void onFailure(Call<ResponseBody> call, Throwable t) {
+                                //Nếu quá trình gọi API gg trans lỗi thì hiện tất cả các thông tin khác trừ nghĩa tếng Việt
                                 tvResultWord.setText(finalEngWord);
                                 tvResultIPA.setText(String.format("%s (%s)", finalIpa, finalWordType));
                                 tvResultExample.setText(finalExample);
@@ -336,14 +341,15 @@ public class SearchFragment extends Fragment {
                     } catch (Exception e) {
                         Toast.makeText(getContext(), "Lỗi khi đọc dữ liệu từ vựng", Toast.LENGTH_SHORT).show();
                     }
-                } else {
+                } else {//Nếu phản hồi của api free dictionary rỗng
                     progressBarSearch.setVisibility(View.GONE);
                     Toast.makeText(getContext(), "Từ vựng này hơi hiếm hoặc chưa có dữ liệu định nghĩa trong hệ thống.", Toast.LENGTH_SHORT).show();
-                    llEmptyState.setVisibility(View.VISIBLE);
+                    llEmptyState.setVisibility(View.VISIBLE); //Hiển thị giao diện trống
                     cvSearchResult.setVisibility(View.GONE);
                 }
             }
 
+            //Luồng fail của api free dictionary
             @Override
             public void onFailure(Call<List<FreeDictResponse>> call, Throwable t) {
                 progressBarSearch.setVisibility(View.GONE);
@@ -353,39 +359,42 @@ public class SearchFragment extends Fragment {
         });
     }
     private void hideKeyboard(){
-        View view = getActivity().getCurrentFocus();
+        View view = getActivity().getCurrentFocus(); //tìm nơi mà con trỏ đang nhấp nháy
         if(view != null){
-            InputMethodManager imm = (InputMethodManager) getActivity().getSystemService(Context.INPUT_METHOD_SERVICE);
-            if(imm != null){
-                imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
+            InputMethodManager imm = (InputMethodManager) getActivity().getSystemService(Context.INPUT_METHOD_SERVICE);//xin quyền điều khiên bàn phím
+            if(imm != null){//nếu được cấp quyền
+                imm.hideSoftInputFromWindow(view.getWindowToken(), 0); //ẩn bàn phím
             }
         }
     }
     private void playAudio(String audioUrl) {
         try {
             if (mediaPlayer != null) {
-                mediaPlayer.release();
+                mediaPlayer.release();//xóa bỏ bộ phát nhạc cũ đi để không bị đè audio cũ vào lần phát này
             }
             mediaPlayer = new MediaPlayer();
             mediaPlayer.setDataSource(audioUrl);
-            mediaPlayer.prepareAsync();
-            mediaPlayer.setOnPreparedListener(mp -> mp.start());
+            mediaPlayer.prepareAsync();//Tải audio ở luồng phụ, tránh làm đơ màn hình
+            mediaPlayer.setOnPreparedListener(mp -> mp.start()); //Tải xong thì phát nhạc luôn (do người dùng đã ấn nút phát audio rồi)
         } catch (Exception e) {
             Toast.makeText(getContext(), "Không thể phát âm thanh lúc này", Toast.LENGTH_SHORT).show();
         }
     }
 
+
+
     private void showAddToTopicDialog() {
         String currentWord = tvResultWord.getText().toString().trim();
         DatabaseHelper dbHelper = DatabaseHelper.getInstance(requireContext());
         String currentUserId = FirebaseAuth.getInstance().getUid();
-        String existingTopicName = dbHelper.getTopicNameIfWordExists(currentWord, currentUserId);
+        String existingTopicName = dbHelper.getTopicNameIfWordExists(currentWord, currentUserId);//lấy được tên của topic chứa từ cần thêm nếu đã tồn tại, còn không thì trả về null
 
-        if (existingTopicName != null) {
+        if (existingTopicName != null) {//nếu từ đã được lưu vào 1 topic nào đó:
             new AlertDialog.Builder(getContext()).setTitle("Từ đã tồn tại").
                     setMessage("Từ '" + currentWord + "' đã có trong chủ đề: " + existingTopicName +
                             ". Vui lòng không thêm trùng lặp để đảm bảo hiệu quả học tập.").
                     setPositiveButton("ĐÃ HIỂU", null).show();
+            //Hển thị hộp thoại báo từ đã được lưu với nút đã hiểu không có chức năng gì ngoài để tắt hộp thoại
             return;
         }
 
@@ -394,22 +403,25 @@ public class SearchFragment extends Fragment {
         String currentMeaning = tvResultMeaning.getText().toString();
 
         if (currentMeaning.contains("•")) {
-            currentMeaning = currentMeaning.substring(0, currentMeaning.indexOf("•")).trim();
+            currentMeaning = currentMeaning.substring(0, currentMeaning.indexOf("•")).trim();//chỉ lấy phần ghĩa tiếng Việt của tvResultMeaning
         }
         if (currentMeaning.contains("\n")) {
-            currentMeaning = currentMeaning.substring(0, currentMeaning.indexOf("\n")).trim();
+            currentMeaning = currentMeaning.substring(0, currentMeaning.indexOf("\n")).trim();//Cắt luôn phần dấu xuống dòng
         }
 
-        LayoutInflater inflater = requireActivity().getLayoutInflater();
-        View dialogView = inflater.inflate(R.layout.dialog_add_to_topic, null);
+        LayoutInflater inflater = requireActivity().getLayoutInflater();//xin quyền sử dụng layout ìnlater service
+        View dialogView = inflater.inflate(R.layout.dialog_add_to_topic, null); //tạo giao dện thêm từ vào topic
 
         AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
         builder.setView(dialogView);
         AlertDialog dialog = builder.create();
+        //tạo 1 khung hộp thoại và chứa cái giao diện thêm từ vào topic
+
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         }
 
+        //Khởi tạo và ánh xạ các view trong giao diện Thêm từ vào topic
         TextView tvDialogWordPreview = dialogView.findViewById(R.id.tvDialogWordPreview);
         LinearLayout llHasTopics = dialogView.findViewById(R.id.llHasTopics);
         TextView tvNoTopicsWarning = dialogView.findViewById(R.id.tvNoTopicsWarning);
@@ -420,6 +432,7 @@ public class SearchFragment extends Fragment {
         tvDialogWordPreview.setText("Lưu từ: " + currentWord);
 
         SQLiteDatabase db = dbHelper.getReadableDatabase();
+        //lấy bảng chứa dữ liệu topic id và topic name thuộc sở hữu của ng dùng và cho th cursor cầm
         Cursor cursor = db.rawQuery("SELECT topicId, topicName FROM Topic WHERE userId = ?", new String[]{currentUserId});
 
         ArrayList<TopicItem> topicList = new ArrayList<>();
@@ -427,17 +440,18 @@ public class SearchFragment extends Fragment {
             do {
                 String id = cursor.getString(cursor.getColumnIndexOrThrow("topicId"));
                 String name = cursor.getString(cursor.getColumnIndexOrThrow("topicName"));
+                //với mỗi id và name tạo thành 1 đối tượng TopicItem và thêm vào list
                 topicList.add(new TopicItem(id, name));
             } while (cursor.moveToNext());
             cursor.close();
         }
 
-        if (topicList.isEmpty()) {
+        if (topicList.isEmpty()) {//Chưa có topic nào do người dùng tạo thì ẩn cái layout, hiện textView thông báo, làm mờ và tắt nút lưu.
             llHasTopics.setVisibility(View.GONE);
             tvNoTopicsWarning.setVisibility(View.VISIBLE);
             btnSaveWord.setEnabled(false);
             btnSaveWord.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getResources().getColor(R.color.grey_200)));
-        } else {
+        } else {//có topic do ngừi dùng tạo thì hiển thị menu dropdown và truyền dữ liệu danh sách các TopicItem vào
             llHasTopics.setVisibility(View.VISIBLE);
             tvNoTopicsWarning.setVisibility(View.GONE);
             ArrayAdapter<TopicItem> adapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, topicList);
@@ -445,6 +459,7 @@ public class SearchFragment extends Fragment {
             spinnerTopics.setAdapter(adapter);
         }
 
+        //Bấn hủy thì dimiss cái hộp thoại đi
         btnCancelAdd.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -452,13 +467,14 @@ public class SearchFragment extends Fragment {
             }
         });
 
-        String finalCurrentMeaning = currentMeaning;
+        String finalCurrentMeaning = currentMeaning; //muốn chui vào sự kiện thì phải dùng biến final
         btnSaveWord.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 TopicItem selectedTopic = (TopicItem) spinnerTopics.getSelectedItem();
                 String targetTopicId = selectedTopic.id;
 
+                //tách phiên âm và từ loại ra và lưu vào 2 biến riêng.
                 String ipa = currentIpaText;
                 String wordType = "";
                 if (currentIpaText.contains("(") && currentIpaText.contains(")")) {
@@ -468,9 +484,10 @@ public class SearchFragment extends Fragment {
                     ipa = currentIpaText.substring(0, start).trim();
                 }
 
-                SQLiteDatabase writeDb = dbHelper.getWritableDatabase();
-                String newCardId = UUID.randomUUID().toString();
+                SQLiteDatabase writeDb = dbHelper.getWritableDatabase();//ghi được vào db
+                String newCardId = UUID.randomUUID().toString(); //lấy 1 cái id random
 
+                //đưa các thông tin vào ContentValues và thêm vào db
                 ContentValues cardValues = new ContentValues();
                 cardValues.put("cardId", newCardId);
                 cardValues.put("frontWord", currentWord);
@@ -483,9 +500,10 @@ public class SearchFragment extends Fragment {
 
                 long cardResult = writeDb.insert("Flashcard", null, cardValues);
 
-                if (cardResult != -1) {
-                    downloadAudioAndSave(currentAudioUrl, newCardId);
+                if (cardResult != -1) {//Nếu câu lệnh thêm đươc thực thi thành công
+                    downloadAudioAndSave(currentAudioUrl, newCardId);//tải audio về để lần sau có thể dùng mà không cần mạng
 
+                    //khởi tạo và truyền dữ liệu vào đối tương flashcard
                     Flashcard newCardModel = new Flashcard();
                     newCardModel.setCardId(newCardId);
                     newCardModel.setFrontWord(currentWord);
@@ -500,26 +518,27 @@ public class SearchFragment extends Fragment {
                     newCardModel.setLevel(1);
                     newCardModel.setStatus("New");
 
-                    dbHelper.saveOrUpdateProgress(newCardModel, currentUserId);
+                    dbHelper.saveOrUpdateProgress(newCardModel, currentUserId);//lưu thẻ mới vào bảng UserProgress và đẩy dữ liệu lên cloud
                     SyncService.pushProgressRemote(currentUserId, newCardModel);
 
-                    writeDb.execSQL("UPDATE Topic SET totalCards = totalCards + 1 WHERE topicId = ?", new String[]{targetTopicId});
+                    writeDb.execSQL("UPDATE Topic SET totalCards = totalCards + 1 WHERE topicId = ?", new String[]{targetTopicId}); //cập nhật tổng số từ
                     Cursor c = writeDb.rawQuery("SELECT totalCards, topicName FROM Topic WHERE topicId = ?", new String[]{targetTopicId});
                     if (c.moveToFirst()) {
                         int newCount = c.getInt(0);
                         String tName = c.getString(1);
+                        //lấy tên topic và tổng số từ mới sau khi cập nhật để chuẩn bị đồng bộ lên cloud
                         SyncService.pushTopicRemote(currentUserId, targetTopicId, tName, newCount);
                     }
                     c.close();
                     Toast.makeText(getContext(), "Đã lưu vào: " + selectedTopic.name, Toast.LENGTH_SHORT).show();
-                } else {
+                } else {//Nếu câu lệnh thêm thất bại
                     Toast.makeText(getContext(), "Lỗi khi lưu nội dung từ vựng!", Toast.LENGTH_SHORT).show();
                 }
-                dialog.dismiss();
+                dialog.dismiss();//xong tất cả thao tác thì dimiss cái gioa diện Thêm từ vo topic
             }
         });
 
-        dialog.show();
+        dialog.show();//Hiên thị giao diện Thêm từ vào topic lên
     }
 
     private void fetchSuggestions(String query) {
@@ -533,14 +552,14 @@ public class SearchFragment extends Fragment {
             @Override
             public void onResponse(Call<List<DatamuseResponse>> call, Response<List<DatamuseResponse>> response) {
                 if (response.isSuccessful() && response.body() != null) {
-                    suggestionList.clear();
-                    int limit = Math.min(response.body().size(), 5);
+                    suggestionList.clear(); //xóa hết các gợi ý cũ
+                    int limit = Math.min(response.body().size(), 5); //lấy tối đa 5 gợi ý đầu tiên nếu số gợi ý > 5
                     for (int i = 0; i < limit; i++) {
                         suggestionList.add(response.body().get(i).word);
                     }
 
                     if (!suggestionList.isEmpty()) {
-                        suggestionAdapter.notifyDataSetChanged();
+                        suggestionAdapter.notifyDataSetChanged(); //thông báo cho adapter biết đã có sự thay đổi, hãy cập nhật lại list view
                         lvSuggestions.setVisibility(View.VISIBLE);
                     } else {
                         lvSuggestions.setVisibility(View.GONE);
@@ -556,23 +575,23 @@ public class SearchFragment extends Fragment {
     }
 
     private void downloadAudioAndSave(String audioUrl, String cardId) {
-        if (audioUrl == null || audioUrl.isEmpty()) return;
-        String secureUrl = audioUrl.replace("http://", "https://");
-        new Thread(() -> {
+        if (audioUrl == null || audioUrl.isEmpty()) return; //khoogn có link audio thì thôi, lượn
+        String secureUrl = audioUrl.replace("http://", "https://");//chuyển link về https để bảo mật và ko bị chặn
+        new Thread(() -> {//tạo một luồng phụ
             try {
                 URL url = new URL(secureUrl);
                 HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-                connection.connect();
-                if (connection.getResponseCode() == HttpURLConnection.HTTP_OK) {
+                connection.connect();//mở kết nối đến đường link
+                if (connection.getResponseCode() == HttpURLConnection.HTTP_OK) {//Nếu máy chủ đồng ý thì tải file
                     InputStream input = connection.getInputStream();
-                    File audioFile = new File(requireContext().getFilesDir(), cardId + ".mp3");
-                    FileOutputStream output = new FileOutputStream(audioFile);
+                    File audioFile = new File(requireContext().getFilesDir(), cardId + ".mp3");//tạo một file rỗng trong nội bộ unwgs dụng và có tên là cardId.mp3
+                    FileOutputStream output = new FileOutputStream(audioFile);//khai báo đối tượng để ghi dữ liệu vào file audio vừa tạo
                     byte[] data = new byte[1024];
                     int count;
-                    while ((count = input.read(data)) != -1) {
+                    while ((count = input.read(data)) != -1) {//đọc tối đa 1 kB mỗi lần và ghi vào file audio vừa tạo. biến count đếm số lượng byte thực tế được lấy bởi lệnh read
                         output.write(data, 0, count);
                     }
-                    output.flush();
+                    output.flush(); //xả hết dl trong đối tượng và đóng lại
                     output.close();
                     input.close();
                 }

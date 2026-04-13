@@ -12,22 +12,6 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.spacedrepetitionapp.R;
 
 public class WordAdapter extends RecyclerView.Adapter<WordAdapter.WordViewHolder> {
-    private Cursor cursor;
-
-    public interface OnWordLongClickListener {
-        void onWordLongClick(String cardId, String wordEng);
-    }
-
-    private OnWordLongClickListener longClickListener;
-
-    public void setOnWordLongClickListener(OnWordLongClickListener listener) {
-        this.longClickListener = listener;
-    }
-
-    public WordAdapter(Cursor cursor){
-        this.cursor = cursor;
-    }
-
     public static class WordViewHolder extends RecyclerView.ViewHolder{
         TextView tvWordEng, tvWordType, tvWordIPA, tvWordViet;
 
@@ -39,25 +23,31 @@ public class WordAdapter extends RecyclerView.Adapter<WordAdapter.WordViewHolder
             tvWordViet = itemView.findViewById(R.id.tvWordViet);
         }
     }
+    private Cursor cursor;
+
+    public WordAdapter(Cursor cursor){
+        this.cursor = cursor;
+    }
 
     @NonNull
     @Override
     public WordAdapter.WordViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_word, parent, false);
         return new WordViewHolder(view);
+        //tạo ra giao diện các thẻ từ mới
     }
 
     @Override
     public void onBindViewHolder(@NonNull WordAdapter.WordViewHolder holder, int position) {
         if(cursor != null && cursor.moveToPosition(position)){
-            bindData(holder);
-            addEvents(holder);
+            bindData(holder);//điền dữ liệu vào các thẻ và hiển thị lên giao diện
+            addEvents(holder);//đăng ký các sự kiêện cho thẻ
         }
     }
 
     @Override
     public int getItemCount() {
-        return (cursor != null) ? cursor.getCount() : 0;
+        return (cursor != null) ? cursor.getCount() : 0; //lấy số lượng thẻ cần hiện lên
     }
 
     private void bindData(WordViewHolder holder){
@@ -84,5 +74,15 @@ public class WordAdapter extends RecyclerView.Adapter<WordAdapter.WordViewHolder
                 return true;
             }
         });
+    }
+
+    public interface OnWordLongClickListener {
+        void onWordLongClick(String cardId, String wordEng);
+    }
+
+    private OnWordLongClickListener longClickListener;
+
+    public void setOnWordLongClickListener(OnWordLongClickListener listener) {
+        this.longClickListener = listener;
     }
 }
