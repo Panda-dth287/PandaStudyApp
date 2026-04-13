@@ -55,10 +55,11 @@ public class WordList extends AppCompatActivity {
         rvWords = findViewById(R.id.rvWords);
         btnStudyNow = findViewById(R.id.btnStudyNow);
 
-        rvWords.setLayoutManager(new LinearLayoutManager(this));
+        rvWords.setLayoutManager(new LinearLayoutManager(this));//bắt các item sắp xếp nối tiếp theo chều dọc
     }
 
     private void initData() {
+        //Lấy được topicId và topicName do activity cũ truyền vào
         topicId = getIntent().getStringExtra("topicId");
         topicName = getIntent().getStringExtra("topicName");
         isDefault = getIntent().getIntExtra("isDefault", 0);
@@ -69,7 +70,7 @@ public class WordList extends AppCompatActivity {
 
         databaseHelper = DatabaseHelper.getInstance(this);
         String currentUserId = FirebaseAuth.getInstance().getUid();
-        cursor = databaseHelper.getCardsByTopic(topicId, currentUserId);
+        cursor = databaseHelper.getCardsByTopic(topicId, currentUserId); //lấy được bảng chứa các thẻ trong topic này
 
         wordAdapter = new WordAdapter(cursor);
 
@@ -79,13 +80,13 @@ public class WordList extends AppCompatActivity {
                 return;
             }
 
-            new AlertDialog.Builder(WordList.this)
+            new AlertDialog.Builder(WordList.this) //tạo hộp thoại thông báo
                     .setTitle("Xóa từ vựng")
                     .setMessage("Bạn có chắc chắn muốn xóa từ '" + wordEng + "' khỏi chủ đề này không?")
-                    .setPositiveButton("Xóa", new DialogInterface.OnClickListener() {
+                    .setPositiveButton("Xóa", new DialogInterface.OnClickListener() {//Bắt sự kiện nếu ấn nút Xóa
                         @Override
                         public void onClick(DialogInterface dialog, int which) {
-                            boolean isDeleted = databaseHelper.deleteFlashcard(cardId, topicId, currentUserId);
+                            boolean isDeleted = databaseHelper.deleteFlashcard(cardId, topicId, currentUserId);//Lưu kết quả của câu lệnh xóa vào biến
                             if (isDeleted) {
                                 Toast.makeText(WordList.this, "Đã xóa từ: " + wordEng, Toast.LENGTH_SHORT).show();
                                 initData();
@@ -94,7 +95,7 @@ public class WordList extends AppCompatActivity {
                             }
                         }
                     })
-                    .setNegativeButton("Hủy", null)
+                    .setNegativeButton("Hủy", null)//HỦy thì thôi , lượn
                     .show();
         });
 
@@ -102,7 +103,7 @@ public class WordList extends AppCompatActivity {
     }
 
     private void addEvents() {
-        toolbar.setNavigationOnClickListener(new View.OnClickListener() {
+        toolbar.setNavigationOnClickListener(new View.OnClickListener() {//ấn nút quay lại thì hủy giao dện hiện tại và quay lại gai diện cũ
             @Override
             public void onClick(View v) {
                 finish();
@@ -113,6 +114,7 @@ public class WordList extends AppCompatActivity {
             @Override
             public void onClick(View v) {
                 Intent intent = new Intent(WordList.this, Study.class);
+                //Nhét thêm topicId, topicName cho giao diện Study dùng
                 intent.putExtra("topicId", topicId);
                 intent.putExtra("topicName", topicName);
                 startActivity(intent);

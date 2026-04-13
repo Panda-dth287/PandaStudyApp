@@ -188,7 +188,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         SQLiteDatabase db = this.getReadableDatabase();
         String query = "SELECT T.topicName FROM Flashcard F JOIN Topic T ON F.topicId = T.topicId " +
                 "WHERE LOWER(F.frontWord) = LOWER(?) AND (T.userId = ? OR T.userId = 'SYSTEM')";
-        //lấy bàng chứa topic name của từu nếu từ đó đã tồn tại trong db
+        //lấy bàng chứa topic name của từ nếu từ đó đã tồn tại trong db
         Cursor cursor = db.rawQuery(query, new String[]{word.trim(), currentUserId});
         String topicName = null;
         if(cursor.moveToFirst()) topicName = cursor.getString(0);

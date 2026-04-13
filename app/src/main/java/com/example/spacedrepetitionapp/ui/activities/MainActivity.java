@@ -32,6 +32,7 @@ import com.example.spacedrepetitionapp.ui.fragments.SearchFragment;
 import com.example.spacedrepetitionapp.ui.fragments.ThongKeFragment;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.navigation.NavigationBarView;
+import com.google.firebase.auth.FirebaseAuth;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -84,7 +85,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void initData() {
-        getSupportFragmentManager().beginTransaction().replace(R.id.fragment_container, new HomeFragment()).commit();
+        getSupportFragmentManager().beginTransaction().replace(R.id.fragment_container, new HomeFragment()).commit();//Khời tạo thì thay cái giao diện container trống không bằng fragment home
     }
 
     private void addEvents() {
@@ -94,6 +95,7 @@ public class MainActivity extends AppCompatActivity {
                 Fragment selected = null;
                 int itemId = item.getItemId();
 
+                //TÌm ra fragment được ấn và khởi tạo nó
                 if (itemId == R.id.nav_home) {
                     selected = new HomeFragment();
                 } else if (itemId == R.id.nav_search) {
@@ -105,7 +107,7 @@ public class MainActivity extends AppCompatActivity {
                 }
 
                 if (selected != null) {
-                    getSupportFragmentManager().beginTransaction().replace(R.id.fragment_container, selected).commit();
+                    getSupportFragmentManager().beginTransaction().replace(R.id.fragment_container, selected).commit(); //thay cái giao diện container trống không bn fragment được chọn
                     return true;
                 }
                 return false;
@@ -132,12 +134,16 @@ public class MainActivity extends AppCompatActivity {
         }
     }
     private void syncMissingAudioFiles() {
-        new Thread(() -> {
+        new Thread(() -> {//tạo 1 luồng phụ để tải file audio mỗi khi chạy app do không thể thực hiện thao tác trên lồng chính, tránh bị đơ giao diện
             try {
-                SQLiteDatabase db = DatabaseHelper.getInstance(MainActivity.this).getReadableDatabase();
+                SQLiteDatabase db = DatabaseHelper.getInstance(MainActivity.this).getReadableDatabase();//chỉ đọc
+                // Lấy ID của user đang dùng app hiện tại
+                String currentUserId = FirebaseAuth.getInstance().getUid();
 
-                Cursor cursor = db.rawQuery(
-                        "SELECT cardId, audioUrl FROM Flashcard WHERE audioUrl IS NOT NULL AND audioUrl != ''", null);
+                //Lấy ra thông tin cardId và audioUrl của các thẻ mà audioUrl không rỗng và không trống
+                String query = "SELECT f.cardId, f.audioUrl FROM Flashcard f INNER JOIN Topic t ON f.topicId = t.topicId WHERE t.userId = ? AND f.audioUrl IS NOT NULL AND f.audioUrl != ''";
+
+                Cursor cursor = db.rawQuery(query, new String[]{currentUserId});
 
                 if (cursor.moveToFirst()) {
                     do {
@@ -145,7 +151,7 @@ public class MainActivity extends AppCompatActivity {
                         String audioUrl = cursor.getString(1);
                         File audioFile = new File(getFilesDir(), cardId + ".mp3");
 
-                        if (!audioFile.exists()) {
+                        if (!audioFile.exists()) {//nếu phát hiện file bi thiếu thì tải
                             downloadAudioSync(audioUrl, audioFile);
                         }
                     } while (cursor.moveToNext());
@@ -162,18 +168,18 @@ public class MainActivity extends AppCompatActivity {
             String secureUrl = audioUrl.replace("http://", "https://");
             URL url = new URL(secureUrl);
             HttpURLConnection connection = (HttpURLConnection) url.openConnection();
-            connection.setConnectTimeout(5000);
-            connection.setReadTimeout(5000);
+            connection.setConnectTimeout(5000);//sau 5 giây mà không kết nối được thì hủy tác vụ
+            connection.setReadTimeout(5000);//sau 5 giây mà không đọc được thì hủy tác vụ
             connection.connect();
 
-            if (connection.getResponseCode() == HttpURLConnection.HTTP_OK) {
-                InputStream input = connection.getInputStream();
+            if (connection.getResponseCode() == HttpURLConnection.HTTP_OK) {//kết nối thành công
+                InputStream input = connection.getInputStream(); //tạo luồng đọc dl
                 FileOutputStream output = new FileOutputStream(audioFile);
 
                 byte[] data = new byte[1024];
-                int count;
+                int count; //số lượng thực tế các byte dl đc được mỗi lần
                 while ((count = input.read(data)) != -1) {
-                    output.write(data, 0, count);
+                    output.write(data, 0, count); //ghi vào file cục bộ trong thiết bị
                 }
                 output.flush();
                 output.close();
@@ -181,7 +187,7 @@ public class MainActivity extends AppCompatActivity {
             }
         } catch (Exception e) {
             e.printStackTrace();
-            if (audioFile.exists()) audioFile.delete();
+            if (audioFile.exists()) audioFile.delete();//xóa trong trường hợp việc tải xuống có vấn đề, ví dụ đang tải d mà mất magnj
         }
     }
 }
