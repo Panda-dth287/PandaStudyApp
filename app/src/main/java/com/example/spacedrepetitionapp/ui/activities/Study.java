@@ -24,7 +24,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.spacedrepetitionapp.R;
-import com.example.spacedrepetitionapp.algorithm.SM2Engine;
+import com.example.spacedrepetitionapp.algorithm.PSR;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.models.Flashcard;
 import com.google.firebase.auth.FirebaseAuth;
@@ -176,7 +176,7 @@ public class Study extends AppCompatActivity implements TextToSpeech.OnInitListe
             return;
         }
 
-        SM2Engine.calculateNextLevel(currentCard, quality);
+        PSR.calculateNextLevel(currentCard, quality);
         DatabaseHelper.getInstance(this).saveOrUpdateProgress(currentCard, currentUserId);
 
         currentIndex++;

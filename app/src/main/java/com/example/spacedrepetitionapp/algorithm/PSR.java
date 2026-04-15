@@ -3,7 +3,7 @@ package com.example.spacedrepetitionapp.algorithm;
 import com.example.spacedrepetitionapp.models.Flashcard;
 import java.util.Calendar;
 
-public class SM2Engine {
+public class PSR {
     private static final int INTERVAL_LV1 = 1;
     private static final int INTERVAL_LV2 = 3;
     private static final int INTERVAL_LV3 = 7;

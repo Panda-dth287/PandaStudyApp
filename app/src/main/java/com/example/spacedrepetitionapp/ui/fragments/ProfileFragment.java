@@ -97,7 +97,7 @@ public class ProfileFragment extends Fragment {
             }
         });
 
-        btnLogout.setOnClickListener(v -> {
+        btnLogout.setOnClickListener(v -> { //Hieu
             new AlertDialog.Builder(getContext()).setTitle("Đăng xuất").
                     setMessage("Bạn có chắc chắn muốn đăng xuất không?").
                     setPositiveButton("Có", (dialog, which) -> {
@@ -147,25 +147,28 @@ public class ProfileFragment extends Fragment {
             }
         });
 
-        tvReminderTime.setOnClickListener(new View.OnClickListener() {
+        tvReminderTime.setOnClickListener(new View.OnClickListener() { //Hieu
             @Override
             public void onClick(View v) {
+                //Lay gio cu trong AppSetting ra de hien thi len dong ho
                 SharedPreferences pref = getContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
                 int h = pref.getInt(KEY_REMINDER_HOUR, 20);
                 int m = pref.getInt(KEY_REMINDER_MINUTE, 0);
-
+                //Hien thi dong ho tron cua Android
                 new TimePickerDialog(getContext(), (picker, hourSelected, minuteSelected) -> {
-                    pref.edit().putInt(KEY_REMINDER_HOUR, hourSelected).putInt(KEY_REMINDER_MINUTE, minuteSelected).apply();
+                    pref.edit().putInt(KEY_REMINDER_HOUR, hourSelected).//edit khi User an OK
+                            putInt(KEY_REMINDER_MINUTE, minuteSelected).
+                            apply();//Ghi du lieu xuong file xml
                     tvReminderTime.setText(String.format("%02d:%02d hàng ngày", hourSelected, minuteSelected));
 
-                    if (switchReminder.isChecked()) {
+                    if (switchReminder.isChecked()) { //Neu switch ON -> Dat lich moi luon
                         scheduleNotification(hourSelected, minuteSelected);
                     }
                 }, h, m, true).show();
             }
         });
 
-        switchReminder.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() {
+        switchReminder.setOnCheckedChangeListener(new CompoundButton.OnCheckedChangeListener() { //Hieu
             @Override
             public void onCheckedChanged(CompoundButton buttonView, boolean isChecked) {
                 SharedPreferences pref = getContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
@@ -190,10 +193,11 @@ public class ProfileFragment extends Fragment {
         refreshDueCount();
     }
 
-    private void loadCurrentSettings() {
+    private void loadCurrentSettings() { //Hieu
+        //Mo file AppSetting trong bo nho dien thoai
         SharedPreferences prefs = getContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-        int currentLimit = prefs.getInt(KEY_DAILY_LIMIT, 50);
-
+        int currentLimit = prefs.getInt(KEY_DAILY_LIMIT, 50); //Doc gia tri han muc on tap moi ngay
+        //Tich xanh vao lua chon cu
         if (currentLimit == 25) {
             rbLimit25.setChecked(true);
         } else if (currentLimit == 50) {
@@ -206,12 +210,12 @@ public class ProfileFragment extends Fragment {
             llCustomLimitInput.setVisibility(View.VISIBLE);
         }
 
-        boolean isEnabled = prefs.getBoolean(KEY_REMINDER_ENABLED, true);
-        int hour = prefs.getInt(KEY_REMINDER_HOUR, 20);
-        int minute = prefs.getInt(KEY_REMINDER_MINUTE, 0);
+        boolean isEnabled = prefs.getBoolean(KEY_REMINDER_ENABLED, true);//Lay trang thai switch
+        int hour = prefs.getInt(KEY_REMINDER_HOUR, 20); //Lay gio da luu trong AppSetting
+        int minute = prefs.getInt(KEY_REMINDER_MINUTE, 0); //Lay phut
 
-        switchReminder.setChecked(isEnabled);
-        tvReminderTime.setText(String.format("%02d:%02d hàng ngày", hour, minute));
+        switchReminder.setChecked(isEnabled);//Gat switch tuong ung voi trang thai
+        tvReminderTime.setText(String.format("%02d:%02d hàng ngày", hour, minute));//Hien thi gio phut da lay len
     }
 
     private void refreshDueCount() {
@@ -251,7 +255,7 @@ public class ProfileFragment extends Fragment {
         }
     }
 
-    private void scheduleNotification(int hour, int minute) {
+    private void scheduleNotification(int hour, int minute) { //Hieu
         AlarmManager alarmManager = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
 
         // 1. Kiểm tra quyền "Con tên lửa" trước khi làm bất cứ việc gì (Android 12+)
@@ -296,7 +300,7 @@ public class ProfileFragment extends Fragment {
         }
     }
 
-    private void cancelNotification() {
+    private void cancelNotification() { //Hieu
         AlarmManager alarmManager = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
         Intent intent = new Intent(getContext(), NotificationReceiver.class);
         PendingIntent pIntent = PendingIntent.getBroadcast(getContext(), 100, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);

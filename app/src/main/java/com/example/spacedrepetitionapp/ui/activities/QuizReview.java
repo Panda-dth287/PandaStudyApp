@@ -28,7 +28,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 
 import com.example.spacedrepetitionapp.R;
-import com.example.spacedrepetitionapp.algorithm.SM2Engine;
+import com.example.spacedrepetitionapp.algorithm.PSR;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.models.Flashcard;
 import com.google.firebase.auth.FirebaseAuth;
@@ -287,7 +287,7 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         for (Flashcard card : originalDueCards) {
             boolean isPassed = cardPassFailMap.get(card.getCardId());
             int quality = isPassed ? 1 : 0;
-            SM2Engine.calculateNextLevel(card, quality);
+            PSR.calculateNextLevel(card, quality);
             databaseHelper.saveOrUpdateProgress(card, currentUserId);
         }
 
