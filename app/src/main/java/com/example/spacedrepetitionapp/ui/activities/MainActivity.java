@@ -67,8 +67,10 @@ public class MainActivity extends AppCompatActivity {
         syncMissingAudioFiles();
     }
 
-    private void handleNotificationIntent(Intent intent) {
+    private void handleNotificationIntent(Intent intent) { //Hieu
+        //Check xem intent co ma "OPEN_PROFILE" nhu ben NotificationReceiver gui toi hay khong?
         if (intent != null && "OPEN_PROFILE".equals(intent.getStringExtra("ACTION"))) {
+            //Thuc hien chuyen TAB sang ProfileFragment, cap nhat trang thai icon tren BottomNav
             bottomNav.setSelectedItemId(R.id.nav_profile);
         }
     }
@@ -114,18 +116,27 @@ public class MainActivity extends AppCompatActivity {
             }
         });
     }
-    private void requestPermissions(){
+    private void requestPermissions(){ //Hieu
+        //Check xem may co dang chay Android 13 (TIRAMISU) tro len hay khong
         if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU){
-            if(ContextCompat.checkSelfPermission(this, android.Manifest.permission.POST_NOTIFICATIONS)!= PackageManager.PERMISSION_GRANTED){
-                ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101);
+            //Check xem User da cho hien thong bao chua?
+            if(ContextCompat.checkSelfPermission(this,
+                    android.Manifest.permission.POST_NOTIFICATIONS)!= PackageManager.PERMISSION_GRANTED){
+                //Hien bang thong bao cua he thong de xin quyen
+                ActivityCompat.requestPermissions(this,
+                        new String[]{Manifest.permission.POST_NOTIFICATIONS}, 101); //Ma xac nhan xin quyen
             }
         }
+        //Check xem may co dang chay Android 12 (S) tro len hay khong
         if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.S){
             AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+            //Check xem User da cap quyen dat bao thuc chinh xac chua?
             if(am!=null && !am.canScheduleExactAlarms()){
+                //Hien hop thoai thong bao
                 new AlertDialog.Builder(this).setTitle("Thiết lập thông báo học tập").
                         setMessage("Để app nhắc học đúng giờ, hãy gạt nút 'Cho phép' ở trang tiếp theo nhé!").
                         setCancelable(false).setPositiveButton("Đi thôi", ((dialog, which) -> {
+                            //Khi User dong y, dan thang den trang cai dat cua App
                             Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
                             intent.setData(Uri.parse("package:" + getPackageName()));
                             startActivity(intent);

@@ -8,22 +8,26 @@ public class PSR {
     private static final int INTERVAL_LV2 = 3;
     private static final int INTERVAL_LV3 = 7;
     private static final int INTERVAL_LV4 = 14;
-    private static final int INTERVAL_MASTER = 36500;
+    private static final int INTERVAL_MASTER = 90;
 
     public static void calculateNextLevel(Flashcard card, int quality) {
+        int currentLevel = card.getLevel();
+
         if (quality == 0) {
-            card.setLevel(1);
+            int newLevel = Math.max(1, currentLevel - 1);
+            card.setLevel(newLevel);
             card.setCorrectCount(0);
-            card.setInterval(INTERVAL_LV1);
+            card.setInterval(getIntervalByLevel(newLevel));
             card.setStatus("Learning");
         } else {
-            int currentLevel = card.getLevel();
             int currentCorrectCount = card.getCorrectCount() + 1;
             card.setCorrectCount(currentCorrectCount);
 
             if (shouldUpgrade(currentLevel, currentCorrectCount)) {
-                card.setLevel(currentLevel + 1);
-                card.setCorrectCount(0);
+                if(currentLevel < 5){
+                    card.setLevel(currentLevel + 1);
+                    card.setCorrectCount(0);
+                }
             }
 
             card.setInterval(getIntervalByLevel(card.getLevel()));
@@ -47,7 +51,8 @@ public class PSR {
             case 2: return INTERVAL_LV2;
             case 3: return INTERVAL_LV3;
             case 4: return INTERVAL_LV4;
-            default: return INTERVAL_MASTER;
+            case 5: return INTERVAL_MASTER;
+            default: return INTERVAL_LV1;
         }
     }
 

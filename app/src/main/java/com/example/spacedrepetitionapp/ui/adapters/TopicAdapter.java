@@ -48,7 +48,7 @@ public class TopicAdapter extends RecyclerView.Adapter<TopicAdapter.TopicViewHol
     public TopicAdapter.TopicViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_topic, parent, false);
         return new TopicViewHolder(view);
-    }
+    }//Tao san mot vai ViewHolder lap day man hinh va them 1-2 viewholder du phong
 
     @Override
     public void onBindViewHolder(@NonNull TopicAdapter.TopicViewHolder holder, int position) {
@@ -56,12 +56,12 @@ public class TopicAdapter extends RecyclerView.Adapter<TopicAdapter.TopicViewHol
             bindData(holder);
             addEvents(holder);
         }
-    }
+    }//Duoc goi den moi khi co vung du lieu moi can do du lieu
 
     @Override
     public int getItemCount() {
         return (cursor != null) ? cursor.getCount() : 0;
-    }
+    }//Duoc goi dau tien de tinh toan xem nen ve bao nhieu vung du lieu tuong ung so dong du lieu cursor truy van ra
 
     private void bindData(TopicViewHolder holder){
         String name = cursor.getString(cursor.getColumnIndexOrThrow("topicName"));
@@ -91,6 +91,7 @@ public class TopicAdapter extends RecyclerView.Adapter<TopicAdapter.TopicViewHol
         };
 
         holder.itemView.setOnClickListener(openWordList);
+        holder.btnPlayTopic.setOnClickListener(openWordList);
 
         holder.itemView.setOnLongClickListener(new View.OnLongClickListener() {
             @Override
@@ -104,7 +105,5 @@ public class TopicAdapter extends RecyclerView.Adapter<TopicAdapter.TopicViewHol
                 return true;
             }
         });
-
-        holder.btnPlayTopic.setOnClickListener(openWordList);
     }
 }
