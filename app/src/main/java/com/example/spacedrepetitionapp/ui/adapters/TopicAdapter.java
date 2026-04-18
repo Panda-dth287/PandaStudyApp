@@ -6,6 +6,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
@@ -16,6 +17,13 @@ import com.example.spacedrepetitionapp.ui.activities.WordList;
 
 public class TopicAdapter extends RecyclerView.Adapter<TopicAdapter.TopicViewHolder> {
     private Cursor cursor;
+
+    private int[] topicImages = {
+            R.drawable.panda1, R.drawable.panda2, R.drawable.panda3, R.drawable.panda4,
+            R.drawable.panda5, R.drawable.panda6, R.drawable.panda7, R.drawable.panda8,
+            R.drawable.panda9, R.drawable.panda10, R.drawable.panda11, R.drawable.panda12,
+            R.drawable.panda13, R.drawable.panda14, R.drawable.panda15, R.drawable.panda16
+    };
 
     public interface OnTopicLongClickListener {
         void onTopicLongClick(String topicId, String topicName, boolean isDefault);
@@ -34,12 +42,14 @@ public class TopicAdapter extends RecyclerView.Adapter<TopicAdapter.TopicViewHol
     public static class TopicViewHolder extends RecyclerView.ViewHolder{
         TextView tvName, tvCount;
         private ImageButton btnPlayTopic;
+        ImageView ivTopicIcon;
 
         public TopicViewHolder(@NonNull View itemView){
             super(itemView);
             tvName = itemView.findViewById(R.id.tvTopicName);
             tvCount = itemView.findViewById(R.id.tvWordCount);
             btnPlayTopic = itemView.findViewById(R.id.btnPlayTopic);
+            ivTopicIcon = itemView.findViewById(R.id.ivTopicIcon);
         }
     }
 
@@ -53,7 +63,7 @@ public class TopicAdapter extends RecyclerView.Adapter<TopicAdapter.TopicViewHol
     @Override
     public void onBindViewHolder(@NonNull TopicAdapter.TopicViewHolder holder, int position) {
         if(cursor != null && cursor.moveToPosition(position)){
-            bindData(holder);
+            bindData(holder, position);
             addEvents(holder);
         }
     }//Duoc goi den moi khi co vung du lieu moi can do du lieu
@@ -63,11 +73,14 @@ public class TopicAdapter extends RecyclerView.Adapter<TopicAdapter.TopicViewHol
         return (cursor != null) ? cursor.getCount() : 0;
     }//Duoc goi dau tien de tinh toan xem nen ve bao nhieu vung du lieu tuong ung so dong du lieu cursor truy van ra
 
-    private void bindData(TopicViewHolder holder){
+    private void bindData(TopicViewHolder holder, int position){
         String name = cursor.getString(cursor.getColumnIndexOrThrow("topicName"));
         int count = cursor.getInt(cursor.getColumnIndexOrThrow("totalCards"));
         holder.tvName.setText(name);
         holder.tvCount.setText(count + " từ");
+
+        int imageIndex = position % topicImages.length;//lặp lại nếu số topic > số ảnh
+        holder.ivTopicIcon.setImageResource(topicImages[imageIndex]);
     }
 
     private void addEvents(TopicViewHolder holder){
