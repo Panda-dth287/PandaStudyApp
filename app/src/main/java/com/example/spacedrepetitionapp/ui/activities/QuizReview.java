@@ -49,7 +49,7 @@ import java.util.Map;
 
 public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInitListener {
     private ProgressBar pbQuizProgress;
-    private TextView tvQuizProgressText;
+    private TextView tvQuizProgressText, tvCorrectAnswerHint;
     private ImageView btnPlayQuizAudio;
     private LinearLayout layoutMultipleChoice, layoutTyping;
     private Button btnOptionA, btnOptionB, btnOptionC, btnOptionD, btnSubmitTyping;
@@ -111,6 +111,7 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
 
         layoutTyping = findViewById(R.id.layoutTyping);
         etTypingAnswer = findViewById(R.id.etTypingAnswer);
+        tvCorrectAnswerHint = findViewById(R.id.tvCorrectAnswerHint);
         btnSubmitTyping = findViewById(R.id.btnSubmitTyping);
     }
 
@@ -264,6 +265,7 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
 
     private void handleAnswer(boolean isCorrect, Button clickedButton) {
         disableAllButtons();
+        QuizQuestion currentQ = questionList.get(currentIndex);
         Flashcard currentCard = questionList.get(currentIndex).card;
 
         if (isCorrect) {
@@ -273,12 +275,30 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
             clickedButton.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(R.color.color_again)));
             clickedButton.setTextColor(Color.WHITE);
             cardPassFailMap.put(currentCard.getCardId(), false);
+
+            // ================= THÊM LOGIC ĐỔI MÀU/HIỆN ĐÁP ÁN ĐÚNG =================
+            if (currentQ.type == QuestionType.MULTIPLE_CHOICE) {
+                // TRẮC NGHIỆM: Tìm nút chứa đáp án đúng và bôi xanh nó
+                Button[] btnArray = {btnOptionA, btnOptionB, btnOptionC, btnOptionD};
+                for (Button btn : btnArray) {
+                    if (btn.getText().toString().equals(currentCard.getBackMeaning())) {
+                        btn.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(R.color.color_easy))); // Dùng màu dễ (xanh lá) của bạn
+                        btn.setTextColor(Color.WHITE);
+                        break;
+                    }
+                }
+            } else if (currentQ.type == QuestionType.TYPING) {
+                // ĐIỀN TỪ: Hiện TextView chứa đáp án đúng
+                tvCorrectAnswerHint.setText("Đáp án đúng: " + currentCard.getFrontWord());
+                tvCorrectAnswerHint.setVisibility(View.VISIBLE);
+            }
+            // ================= KẾT THÚC THÊM LOGIC =================
         }
 
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             currentIndex++;
             showQuestion(currentIndex);
-        }, 1000);
+        }, 1500);
     }
 
     private void finishQuizSession() {
@@ -401,6 +421,12 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         btnSubmitTyping.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(R.color.primary)));
         btnSubmitTyping.setTextColor(Color.WHITE);
         btnSubmitTyping.setEnabled(true);
+
+        if (tvCorrectAnswerHint != null) {
+            tvCorrectAnswerHint.setVisibility(View.GONE); // Ẩn thông báo đáp án đúng của câu cũ
+        }
+        etTypingAnswer.setEnabled(true); // Mở khóa ô nhập (phòng trường hợp câu trước bị khóa)
+        etTypingAnswer.setTextColor(defaultTextColor); // Trả lại màu chữ mặc định
     }
 
     private void disableAllButtons() {

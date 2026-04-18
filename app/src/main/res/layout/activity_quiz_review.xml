@@ -166,6 +166,18 @@
                 android:textStyle="bold" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <TextView
+            android:id="@+id/tvCorrectAnswerHint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="15dp"
+            android:gravity="center"
+            android:text="Đáp án đúng: ..."
+            android:textColor="@color/primary"
+            android:textSize="20dp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <Button
             android:id="@+id/btnSubmitTyping"
             android:layout_width="match_parent"
