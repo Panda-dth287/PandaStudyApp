@@ -168,23 +168,25 @@ public class HomeFragment extends Fragment {
         dialog.show();
     }
 
-    private void initData() {
+    private void initData() { //Hieu
         if (cursor != null && !cursor.isClosed()) {
-            cursor.close();
+            cursor.close();//Dong con tro cu -> tranh ro ri RAM
         }
 
         databaseHelper = DatabaseHelper.getInstance(requireContext());
         String currentUserId = FirebaseAuth.getInstance().getUid();
+        //Lay ra danh sach cac Topic he thong va cua User tao ra
         cursor = databaseHelper.getReadableDatabase().rawQuery("SELECT * FROM Topic WHERE isDefault = 1 OR userId = ?",
                 new String[]{currentUserId});
 
-        topicAdapter = new TopicAdapter(cursor);
-
+        topicAdapter = new TopicAdapter(cursor);//Do du lieu vao adapter de no ve giao dien
+        //Thiet lap su kien nhan giu cho tung topic
         topicAdapter.setOnTopicLongClickListener((topicId, topicName, isDefault) -> {
             handleTopicLongClick(topicId, topicName, isDefault, currentUserId);
         });
 
-        rvTopics.setAdapter(topicAdapter);
+        rvTopics.setAdapter(topicAdapter);//Gan adapter vao danh sach de hien thi len man hinh
+
         Glide.with(this)
                 .load(R.drawable.panda_load)
                 .into(ivHomePanda);
