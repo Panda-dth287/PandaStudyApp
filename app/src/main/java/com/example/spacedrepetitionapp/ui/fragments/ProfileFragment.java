@@ -188,9 +188,9 @@ public class ProfileFragment extends Fragment {
     }
 
     private void saveDailyLimit(int limit) {
-        SharedPreferences prefs = getContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-        prefs.edit().putInt(KEY_DAILY_LIMIT, limit).apply();
-        refreshDueCount();
+        SharedPreferences prefs = getContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);//truy xuất vào hệ thống lưu trữ cục bộc của hdh Android.
+        prefs.edit().putInt(KEY_DAILY_LIMIT, limit).apply();//Lưu lại giá trị limit theo cặp key value là (KEY_DAILY_LIMIT, limit)
+        refreshDueCount();//làm mới bộ đếm từ cần ôn tập
     }
 
     private void loadCurrentSettings() { //Hieu
@@ -222,14 +222,14 @@ public class ProfileFragment extends Fragment {
         FirebaseUser fbu = FirebaseAuth.getInstance().getCurrentUser();
         if (fbu != null && tvTotalDue != null) {
             SharedPreferences prefs = getContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
-            int dailyLimit = prefs.getInt(KEY_DAILY_LIMIT, 50);
+            int dailyLimit = prefs.getInt(KEY_DAILY_LIMIT, 50);//Lấy giá trị của KEY_DAILY_LIMIT được lưu trong hdh Android ra
 
-            // ĐỌC BỘ ĐẾM HÔM NAY
+            // giờ địa phương của hiện tại và ép về định dạng năm - tháng - ngày
             String todayDate = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
-            String lastReviewDate = prefs.getString("last_review_date", "");
-            int reviewedToday = prefs.getInt("reviewed_today_count", 0);
+            String lastReviewDate = prefs.getString("last_review_date", "");//Lấy giá trị của last_review_date được lưu trong hdh Android ra
+            int reviewedToday = prefs.getInt("reviewed_today_count", 0);//Lấy giá trị của reviewed_today_count được lưu trong hdh Android ra
 
-            if (!todayDate.equals(lastReviewDate)) {
+            if (!todayDate.equals(lastReviewDate)) {//Nếu ngày ôn tập gần nhất khác hôm nay (tức là hôm nay chưa ôn)
                 reviewedToday = 0;
             }
 
@@ -238,18 +238,18 @@ public class ProfileFragment extends Fragment {
             if (remainingLimit < 0) remainingLimit = 0;
 
             if (remainingLimit == 0) {
-                // Đã hết quota -> Khóa nút, đổi màu xám và báo 0 từ
+                // Đã hết từ cần ôn -> Khóa nút, đổi màu xám và báo 0 từ
                 tvTotalDue.setText("0 từ");
                 btnReviewAll.setEnabled(false);
                 btnReviewAll.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getResources().getColor(R.color.white)));
                 btnReviewAll.setText("ĐÃ HOÀN THÀNH MỤC TIÊU");
             } else {
-                // Vẫn còn quota -> Mở khóa nút, tính toán lại số từ thực tế cần học
+                // Vẫn còn từ cần ôn -> Mở khóa nút, tính toán lại số từ thực tế cần học
                 btnReviewAll.setEnabled(true);
                 btnReviewAll.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getResources().getColor(R.color.white)));
                 btnReviewAll.setText("ÔN TẬP TOÀN BỘ");
 
-                int count = DatabaseHelper.getInstance(getContext()).getDueCardsCount(fbu.getUid(), remainingLimit);
+                int count = DatabaseHelper.getInstance(getContext()).getDueCardsCount(fbu.getUid(), remainingLimit);//tih toán lại số từ cần ôn
                 tvTotalDue.setText(count + " từ");
             }
         }

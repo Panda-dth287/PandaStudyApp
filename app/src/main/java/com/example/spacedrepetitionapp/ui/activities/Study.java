@@ -93,15 +93,16 @@ public class Study extends AppCompatActivity implements TextToSpeech.OnInitListe
     }
 
     private void loadFlashcards() {
-        String topicId = getIntent().getStringExtra("topicId");
+        String topicId = getIntent().getStringExtra("topicId");//lấy topicId được truyền qua từ activity trước
         String currentUserId = FirebaseAuth.getInstance().getUid();
 
         DatabaseHelper db = DatabaseHelper.getInstance(this);
-        Cursor cursor = db.getCardsByTopic(topicId, currentUserId);
+        Cursor cursor = db.getCardsByTopic(topicId, currentUserId); //Lấy bảng chứa danh sách các từ trong topic và lưu vào biến cursor
 
         if (cursor != null) {
             if (cursor.moveToFirst()) {
                 do {
+                    //tạo 1 thẻ và truyền hết các trường thông tin vào thẻ
                     Flashcard card = new Flashcard();
                     card.setCardId(cursor.getString(cursor.getColumnIndexOrThrow("cardId")));
                     card.setFrontWord(cursor.getString(cursor.getColumnIndexOrThrow("frontWord")));
@@ -117,14 +118,14 @@ public class Study extends AppCompatActivity implements TextToSpeech.OnInitListe
                     card.setLevel(cursor.getInt(cursor.getColumnIndexOrThrow("level")));
                     card.setStatus(cursor.getString(cursor.getColumnIndexOrThrow("status")));
 
-                    flashcardList.add(card);
+                    flashcardList.add(card);//them thẻ đã có thông tin vào danh sách
                 } while (cursor.moveToNext());
                 cursor.close();
             }
         }
 
         if (!flashcardList.isEmpty()) {
-            showCard(0);
+            showCard(0);//Hiển thị thẻ đầu tiên lên màn hình.
         } else {
             Toast.makeText(this, "Chủ đề này chưa có từ vựng!", Toast.LENGTH_SHORT).show();
             finish();
@@ -134,26 +135,27 @@ public class Study extends AppCompatActivity implements TextToSpeech.OnInitListe
     private void showCard(int index) {
         if (index >= flashcardList.size()) {
             Toast.makeText(this, "Bạn đã hoàn thành phiên học chủ đề này!", Toast.LENGTH_LONG).show();
-            finish();
+            finish();//kết thúc activity
             return;
         }
 
         Flashcard card = flashcardList.get(index);
 
+        //gán dữ liệu của thẻ hiện tại lên trên các view của gaio diện
         tvStudyWord.setText(card.getFrontWord());
         tvStudyExample.setText("\"" + card.getExample() + "\"");
         tvStudyIPA.setText(card.getIpa());
         tvStudyMeaning.setText(card.getBackMeaning());
 
         isFront = true;
-        cvFlashcard.setScaleX(1f);
+        cvFlashcard.setScaleX(1f);//đặt tỷ lệ trục X của CardView thành 1.0 kích thước gốc
         layoutFront.setVisibility(View.VISIBLE);
         layoutBack.setVisibility(View.INVISIBLE);
 
         llActionButtons.setVisibility(View.GONE);
         tvFlipHint.setVisibility(View.VISIBLE);
 
-        int progress = (int) (((index + 1) / (float) flashcardList.size()) * 100);
+        int progress = (int) (((index + 1) / (float) flashcardList.size()) * 100);//TÍnh toán % để gán vào thanh progress
         pbStudyProgress.setProgress(progress);
         tvProgressText.setText((index + 1) + " / " + flashcardList.size() + " từ");
     }
@@ -163,24 +165,24 @@ public class Study extends AppCompatActivity implements TextToSpeech.OnInitListe
 
         Flashcard currentCard = flashcardList.get(currentIndex);
         String currentUserId = FirebaseAuth.getInstance().getUid();
-        long currentTime = System.currentTimeMillis();
+        long currentTime = System.currentTimeMillis();//lấy thời gian hiện tại, tính bằng mili giây
 
-        if (quality == 1 && currentTime < currentCard.getNextReviewDate()) {
+        if (quality == 1 && currentTime < currentCard.getNextReviewDate()) {//tránh trường hợp người dùng spam đ lên level của từ
             Toast.makeText(this, "Từ này bạn đã học hôm nay rồi! Hãy chuyển sang từ tiếp theo nhé.",
                     Toast.LENGTH_SHORT).show();
-            new Handler().postDelayed(() -> {
+            new Handler().postDelayed(() -> {//tạo 1 luồng phụ chạy bất đông bộ khối lệnh sau 1,5s
                 currentIndex++;
-                showCard(currentIndex);
+                showCard(currentIndex);//Hiển thị thẻ kế tiếp
             }, 1500);
 
             return;
         }
 
-        PSR.calculateNextLevel(currentCard, quality);
-        DatabaseHelper.getInstance(this).saveOrUpdateProgress(currentCard, currentUserId);
+        PSR.calculateNextLevel(currentCard, quality);//gọi thuật toán để tính các chỉ số của thẻ.
+        DatabaseHelper.getInstance(this).saveOrUpdateProgress(currentCard, currentUserId);//cập nhật kết quả vào db và đồng bộ kết quả lên cloud
 
         currentIndex++;
-        showCard(currentIndex);
+        showCard(currentIndex);//HIển thị thẻ kế tiếp
     }
 
     private void addEvents() {
@@ -214,15 +216,17 @@ public class Study extends AppCompatActivity implements TextToSpeech.OnInitListe
     }
 
     private void flipCardAnimation() {
+        //khởi tạo đối tượng ObjectAnimator giúp tạo hiệu ứng xoay thẻ, thực chất là bóp độ ngang từ 100% về 0%
         ObjectAnimator flipOut = ObjectAnimator.ofFloat(cvFlashcard, "scaleX", 1f, 0f);
-        flipOut.setDuration(150);
+        flipOut.setDuration(300);
 
+        //khởi tạo đối tượng ObjectAnimator giúp tạo hiệu ứng xoay thẻ, thực chất là bóp độ ngang từ 0% về 100%
         ObjectAnimator flipIn = ObjectAnimator.ofFloat(cvFlashcard, "scaleX", 0f, 1f);
-        flipIn.setDuration(150);
+        flipIn.setDuration(300);
 
         flipOut.addListener(new AnimatorListenerAdapter() {
             @Override
-            public void onAnimationEnd(Animator animation) {
+            public void onAnimationEnd(Animator animation) {//đăng ký sự kiện, sau khi chạy xong animation của flipOut thì mới chạy khối lệnh này.
                 if (isFront) {
                     layoutFront.setVisibility(View.INVISIBLE);
                     layoutBack.setVisibility(View.VISIBLE);
@@ -244,70 +248,74 @@ public class Study extends AppCompatActivity implements TextToSpeech.OnInitListe
     private void speakWord(Flashcard card) {
         if (card == null) return;
         if (mediaPlayer != null) {
-            mediaPlayer.release();
+            mediaPlayer.release();//hủy bộ phát cũ đi, tránh bị đè âm thanh lên audio cũ
             mediaPlayer = null;
         }
 
-        File audioFile = new File(getFilesDir(), card.getCardId() + ".mp3");
-
-        if (audioFile.exists()) {
+        //Trường hợp có file audio trong bộ nhớ của thiết bị
+        File audioFile = new File(getFilesDir(), card.getCardId() + ".mp3");//khởi tạo đối tượng file và trỏ vào file tên cardId.mp3.
+        if (audioFile.exists()) {//Nếu trong bộ nhớ tồn tại file mp3 này thì phát audio của từ
             try {
                 mediaPlayer = new MediaPlayer();
-                mediaPlayer.setDataSource(audioFile.getAbsolutePath());
-                mediaPlayer.prepare();
+                mediaPlayer.setDataSource(audioFile.getAbsolutePath());//truyền đường dẫn làm nguồn phát cho media player
+                mediaPlayer.prepare();//chạy đồng bộ trên luồng chính, do đã có file sẵn nên rất nhanh và ko làm đơ giao diện
                 mediaPlayer.start();
                 return;
             } catch (Exception e) { e.printStackTrace(); }
         }
 
+        //Trường họp ko có file trong bộ nhớ, nhưng có link của file do api trả về:
         String audioUrl = card.getAudioUrl();
         if (audioUrl != null && !audioUrl.isEmpty()) {
-            String secureUrl = audioUrl.replace("http://", "https://");
+            String secureUrl = audioUrl.replace("http://", "https://");//thya bằng https để bảo mật
             try {
                 mediaPlayer = new MediaPlayer();
-                mediaPlayer.setDataSource(secureUrl);
-                mediaPlayer.prepareAsync();
+                mediaPlayer.setDataSource(secureUrl);//truyền đường dẫn mạng làm nguồn phát cho media player
+                mediaPlayer.prepareAsync();//chạy bất đồng bộ ở luồng phụ do thao tác với mạng khá mất thời gian, tránh làm đơ giao dện
                 mediaPlayer.setOnPreparedListener(mp -> mediaPlayer.start());
                 mediaPlayer.setOnErrorListener((mp, what, extra) -> {
                     fallbackToTTS(card.getFrontWord());
                     return true;
                 });
-                downloadAudioAndSave(secureUrl, card.getCardId());
+                downloadAudioAndSave(secureUrl, card.getCardId());//tải file audio và lưu vào bộ nhớ với tên cardId.mp3
                 return;
             } catch (Exception e) { e.printStackTrace(); }
         }
 
+        //Trường hợp từ không có file audio cũng không có link do api trả về, hoặc trường hợp có link nhưng không có mạng
         fallbackToTTS(card.getFrontWord());
     }
 
     private void fallbackToTTS(String word) {
         if (isTtsReady && word != null) {
-            tts.speak(word, TextToSpeech.QUEUE_FLUSH, null, null);
+            tts.speak(word, TextToSpeech.QUEUE_FLUSH, null, null);//nhờ chị gg đọc từ hiện tại
         }
     }
 
     private void downloadAudioAndSave(String audioUrl, String cardId) {
         if (audioUrl == null || audioUrl.isEmpty()) return;
         String secureUrl = audioUrl.replace("http://", "https://");
-        new Thread(() -> {
+        new Thread(() -> {//tạo một luồng phụ
             try {
                 URL url = new URL(secureUrl);
                 HttpURLConnection connection = (HttpURLConnection) url.openConnection();
                 connection.connect();
-                if (connection.getResponseCode() == HttpURLConnection.HTTP_OK) {
+                if (connection.getResponseCode() == HttpURLConnection.HTTP_OK) {//Nếu máy chủ đồng ý thì tải file
                     InputStream input = connection.getInputStream();
                     File audioFile = new File(getFilesDir(), cardId + ".mp3");
                     FileOutputStream output = new FileOutputStream(audioFile);
                     byte[] data = new byte[1024];
                     int count;
-                    while ((count = input.read(data)) != -1) {
+                    while ((count = input.read(data)) != -1) {//đọc tối đa 1 kB mỗi lần và ghi vào file audio vừa tạo. biến count đếm số lượng byte thực tế được lấy bởi lệnh read
                         output.write(data, 0, count);
                     }
                     output.flush();
                     output.close();
                     input.close();
                 }
-            } catch (Exception e) { e.printStackTrace(); }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
         }).start();
     }
 
