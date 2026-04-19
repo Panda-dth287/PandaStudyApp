@@ -4,7 +4,7 @@
     android:id="@+id/dangnhap_activity"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background"
+    android:background="@drawable/bg_gradient_panda"
     android:fillViewport="true">
 
     <LinearLayout
@@ -37,7 +37,7 @@
             android:layout_marginTop="8dp"
             android:layout_marginBottom="32dp"
             android:text="Tiếp tục hành trình chinh phục từ vựng"
-            android:textColor="@color/grey_700" />
+            android:textColor="@color/white" />
 
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
@@ -112,7 +112,7 @@
             android:layout_marginTop="40dp"
             android:padding="16dp"
             android:text="Chưa có tài khoản? Đăng ký ngay"
-            android:textColor="@color/primary"
+            android:textColor="@color/white"
             android:textStyle="bold" />
 
     </LinearLayout>

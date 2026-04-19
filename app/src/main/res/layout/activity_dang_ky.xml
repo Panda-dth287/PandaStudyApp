@@ -4,7 +4,7 @@
     android:id="@+id/dangky_activity"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/background"
+    android:background="@drawable/bg_gradient_panda"
     android:fillViewport="true">
 
     <LinearLayout
@@ -37,7 +37,7 @@
             android:layout_marginTop="8dp"
             android:layout_marginBottom="32dp"
             android:text="Lưu trữ tiến trình học tập của bạn"
-            android:textColor="@color/grey_700" />
+            android:textColor="@color/white" />
 
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
@@ -133,7 +133,7 @@
             android:layout_marginTop="32dp"
             android:padding="16dp"
             android:text="Đã có tài khoản? Quay lại đăng nhập"
-            android:textColor="@color/primary"
+            android:textColor="@color/white"
             android:textStyle="bold" />
 
     </LinearLayout>
