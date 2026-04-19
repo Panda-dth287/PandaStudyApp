@@ -26,6 +26,7 @@ import androidx.fragment.app.Fragment;
 
 import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
+import com.example.spacedrepetitionapp.ui.fragments.GameFragment;
 import com.example.spacedrepetitionapp.ui.fragments.HomeFragment;
 import com.example.spacedrepetitionapp.ui.fragments.ProfileFragment;
 import com.example.spacedrepetitionapp.ui.fragments.SearchFragment;
@@ -106,6 +107,8 @@ public class MainActivity extends AppCompatActivity {
                     selected = new ProfileFragment();
                 } else if (itemId == R.id.nav_thongke) {
                     selected = new ThongKeFragment();
+                } else if (itemId == R.id.nav_game){
+                    selected = new GameFragment();
                 }
 
                 if (selected != null) {

@@ -21,7 +21,7 @@ import java.util.Calendar;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String db_name = "SpacedRepetition.db";
-    private static final int db_version = 4;
+    private static final int db_version = 5;
     private Context mContext;
     private static DatabaseHelper instance;
     //Tao 1 doi tuong duy nhat ket noi voi DB
@@ -56,11 +56,17 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "FOREIGN KEY(userId) REFERENCES User(userId), " +
                 "FOREIGN KEY(cardId) REFERENCES Flashcard(cardId))");
 
+        //Phat trien len do an
+        db.execSQL("CREATE TABLE Game (gameId TEXT PRIMARY KEY, gameName TEXT, gameDesc TEXT)");
+        db.execSQL("INSERT INTO Game VALUES ('g1', 'Hangman', 'Đoán từ vựng để cứu người treo cổ')");
+        db.execSQL("INSERT INTO Game VALUES ('g2', 'Ai là triệu phú', 'Chọn đáp án đúng để nhận thưởng')");
+
         seedData(db); //Nap du lieu mau file JSON
     }
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) { //Hieu
+        db.execSQL("DROP TABLE IF EXISTS Game");
         db.execSQL("DROP TABLE IF EXISTS UserProgress");
         db.execSQL("DROP TABLE IF EXISTS Flashcard");
         db.execSQL("DROP TABLE IF EXISTS Topic");

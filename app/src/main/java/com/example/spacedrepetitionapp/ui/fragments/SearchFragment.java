@@ -196,8 +196,7 @@ public class SearchFragment extends Fragment {
         });
     }
 
-    private void
-    performSearch(String word) {
+    private void performSearch(String word) {
         //Cho thanh progress quay quay để biết ệ thống đang làm việc (hoặc cho vui)
         progressBarSearch.setVisibility(View.VISIBLE);
         //Dọn giao diện cũ đi
