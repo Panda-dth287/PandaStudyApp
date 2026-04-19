@@ -56,6 +56,7 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.List;
 import java.util.UUID;
 
@@ -148,7 +149,7 @@ public class SearchFragment extends Fragment {
             @Override
             public void onClick(View v) {
                 if (cvSearchResult.getVisibility() == View.VISIBLE) {
-                    showAddToTopicDialog();
+                    showSaveOptionDialog();
                 }
             }
         });
@@ -381,9 +382,24 @@ public class SearchFragment extends Fragment {
         }
     }
 
+    private void showSaveOptionDialog() {
+        String[] options = {"Lưu vào chủ đề của tôi", "Lưu vào danh sách ôn tập nhanh"};
 
+        new AlertDialog.Builder(getContext())
+                .setTitle("Bạn muốn lưu từ vựng này vào đâu?")
+                .setItems(options, (dialog, which) -> {
+                    if (which == 0) {
+                        // Truyền false: Chỉ lưu vào Topic (chưa học ngay)
+                        showAddToTopicDialog(false);
+                    } else {
+                        // Truyền true: Bắt buộc chọn Topic VÀ đưa vào danh sách ôn tập
+                        showAddToTopicDialog(true);
+                    }
+                })
+                .show();
+    }
 
-    private void showAddToTopicDialog() {
+    private void showAddToTopicDialog(boolean isForReview) {
         String currentWord = tvResultWord.getText().toString().trim();
         DatabaseHelper dbHelper = DatabaseHelper.getInstance(requireContext());
         String currentUserId = FirebaseAuth.getInstance().getUid();
@@ -429,7 +445,12 @@ public class SearchFragment extends Fragment {
         Button btnCancelAdd = dialogView.findViewById(R.id.btnCancelAdd);
         Button btnSaveWord = dialogView.findViewById(R.id.btnSaveWord);
 
-        tvDialogWordPreview.setText("Lưu từ: " + currentWord);
+        // Thay đổi text hiển thị trên dialog tùy theo lựa chọn
+        if (isForReview) {
+            tvDialogWordPreview.setText("Để ôn tập ngay, cần lưu từ vào chủ đề cố định: " + currentWord);
+        } else {
+            tvDialogWordPreview.setText("Lưu từ: " + currentWord);
+        }
 
         SQLiteDatabase db = dbHelper.getReadableDatabase();
         //lấy bảng chứa dữ liệu topic id và topic name thuộc sở hữu của ng dùng và cho th cursor cầm
@@ -512,11 +533,32 @@ public class SearchFragment extends Fragment {
                     newCardModel.setExample(currentExample);
                     newCardModel.setTopicId(targetTopicId);
                     newCardModel.setWordType(wordType);
-                    newCardModel.setNextReviewDate(0);
-                    newCardModel.setCorrectCount(0);
-                    newCardModel.setInterval(0);
-                    newCardModel.setLevel(1);
-                    newCardModel.setStatus("New");
+
+                    // rẽ nhánh phân chia thông số cho chức năng thêm luôn vòa danh sách ôn tập hoặc chỉ thêm vaào topic
+                    if (isForReview) {
+                        // Tính toán ngày mai
+                        Calendar cal = Calendar.getInstance();
+                        cal.add(Calendar.DAY_OF_YEAR, 1);
+                        cal.set(Calendar.HOUR_OF_DAY, 0); cal.set(Calendar.MINUTE, 0);
+                        cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0);
+
+                        newCardModel.setNextReviewDate(cal.getTimeInMillis());
+                        newCardModel.setCorrectCount(0);
+                        newCardModel.setInterval(1);
+                        newCardModel.setLevel(1);
+                        newCardModel.setStatus("Learning"); // Trạng thái: Đang học
+
+                        Toast.makeText(getContext(), "Đã lưu từ mới vào topic " + selectedTopic.name + " và danh sách ôn tập.", Toast.LENGTH_LONG).show();
+                    } else {
+                        // Lưu bình thường chờ người dùng tự bấm vào học sau
+                        newCardModel.setNextReviewDate(0);
+                        newCardModel.setCorrectCount(0);
+                        newCardModel.setInterval(0);
+                        newCardModel.setLevel(1);
+                        newCardModel.setStatus("New"); // Trạng thái: Từ mới
+
+                        Toast.makeText(getContext(), "Đã lưu vào: " + selectedTopic.name, Toast.LENGTH_SHORT).show();
+                    }
 
                     dbHelper.saveOrUpdateProgress(newCardModel, currentUserId);//lưu thẻ mới vào bảng UserProgress và đẩy dữ liệu lên cloud
                     SyncService.pushProgressRemote(currentUserId, newCardModel);
@@ -530,7 +572,6 @@ public class SearchFragment extends Fragment {
                         SyncService.pushTopicRemote(currentUserId, targetTopicId, tName, newCount);
                     }
                     c.close();
-                    Toast.makeText(getContext(), "Đã lưu vào: " + selectedTopic.name, Toast.LENGTH_SHORT).show();
                 } else {//Nếu câu lệnh thêm thất bại
                     Toast.makeText(getContext(), "Lỗi khi lưu nội dung từ vựng!", Toast.LENGTH_SHORT).show();
                 }
