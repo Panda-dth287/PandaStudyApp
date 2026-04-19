@@ -187,9 +187,7 @@ public class HomeFragment extends Fragment {
 
         rvTopics.setAdapter(topicAdapter);//Gan adapter vao danh sach de hien thi len man hinh
 
-        Glide.with(this)
-                .load(R.drawable.panda_load)
-                .into(ivHomePanda);
+        Glide.with(this).load(R.drawable.panda_load).into(ivHomePanda);
     }
 
     private void handleTopicLongClick(String topicId, String topicName, boolean isDefault, String currentUserId) {
