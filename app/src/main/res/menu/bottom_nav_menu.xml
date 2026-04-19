@@ -13,11 +13,11 @@
         android:icon="@drawable/ic_thongke"
         android:title="Thống kê" />
     <item
-        android:id="@+id/nav_profile"
-        android:icon="@drawable/ic_user"
-        android:title="Cá nhân" />
-    <item
         android:id="@+id/nav_game"
         android:icon="@drawable/baseline_games_24"
         android:title="Trò chơi" />
+    <item
+        android:id="@+id/nav_profile"
+        android:icon="@drawable/ic_user"
+        android:title="Cá nhân" />
 </menu>
