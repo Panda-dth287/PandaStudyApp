@@ -61,8 +61,8 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
     private String currentUserId;
     private MediaPlayer mediaPlayer;
 
-    private List<Flashcard> originalDueCards = new ArrayList<>();
-    private List<QuizQuestion> questionList = new ArrayList<>();
+    private List<Flashcard> originalDueCards = new ArrayList<>();//ds từ vựng
+    private List<QuizQuestion> questionList = new ArrayList<>();//ds cau hỏi
     private Map<String, Boolean> cardPassFailMap = new HashMap<>();
 
     private int currentIndex = 0;
@@ -120,10 +120,10 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         int dailyLimit = prefs.getInt("daily_limit", 50);
 
         // Tính toán lại Remaining Limit y hệt bên Profile
-        String todayDate = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
-        String lastReviewDate = prefs.getString("last_review_date", "");
+        String todayDate = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());//lấy ngày hiện tại và ép về dạng năm-tháng-ngày
+        String lastReviewDate = prefs.getString("last_review_date", "");//Lấy ngày ôn tập gần nhất ra.
         int reviewedToday = prefs.getInt("reviewed_today_count", 0);
-        if (!todayDate.equals(lastReviewDate)) reviewedToday = 0;
+        if (!todayDate.equals(lastReviewDate)) reviewedToday = 0;//Nếu hôm nay khác ngày ôn tập gần nhất (tức hnay chưa ôn tập)
 
         int remainingLimit = dailyLimit - reviewedToday;
 
@@ -133,7 +133,7 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
             return;
         }
 
-        Cursor cursor = databaseHelper.getDueCardsCursor(currentUserId, remainingLimit);
+        Cursor cursor = databaseHelper.getDueCardsCursor(currentUserId, remainingLimit);//Lấy danh sách các từ cần ôn
 
         if (cursor != null && cursor.moveToFirst()) {
             do {
@@ -153,8 +153,9 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
                 card.setInterval(cursor.getInt(cursor.getColumnIndexOrThrow("interval")));
 
                 originalDueCards.add(card);
-                cardPassFailMap.put(card.getCardId(), true);
+                cardPassFailMap.put(card.getCardId(), true);//tạo giá trị mặc định cho các từ được trả lời đúng, tí ôn bài sai thì chuyển thành false sau.
 
+                //Thêm 2 kểu câu hỏi cho mỗi từ vào danh sách các câu hỏi
                 questionList.add(new QuizQuestion(card, QuestionType.MULTIPLE_CHOICE));
                 questionList.add(new QuizQuestion(card, QuestionType.TYPING));
 
@@ -192,14 +193,15 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
             }
         });
 
+        //Cứ mỗi khi sang 1 câu mới là đặt lại màu nút và tự phát âm thanh
         speakWord(currentCard);
         resetButtonColors();
 
-        if (currentQ.type == QuestionType.MULTIPLE_CHOICE) {
+        if (currentQ.type == QuestionType.MULTIPLE_CHOICE) {//chuẩn bị giao diện và logic cho câu hỏi lựa chọn
             layoutMultipleChoice.setVisibility(View.VISIBLE);
             layoutTyping.setVisibility(View.GONE);
             setupMultipleChoice(currentCard);
-        } else {
+        } else {//chuẩn bị giao diện và logic cho câu hỏi điền từ
             layoutMultipleChoice.setVisibility(View.GONE);
             layoutTyping.setVisibility(View.VISIBLE);
             etTypingAnswer.setText("");
@@ -208,21 +210,21 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
     }
 
     private void setupMultipleChoice(Flashcard card) {
-        List<String> options = getRandomWrongMeanings(card.getBackMeaning(), 3);
+        List<String> options = getRandomWrongMeanings(card.getBackMeaning(), 3);//lấy 3 lựa chọn sai
         options.add(card.getBackMeaning());
         Collections.shuffle(options);
 
         Button[] btnArray = {btnOptionA, btnOptionB, btnOptionC, btnOptionD};
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 4; i++) {//với mỗi nút:
             if (i < options.size()) {
-                btnArray[i].setText(options.get(i));
+                btnArray[i].setText(options.get(i));//gán đáp án và hiển thị
                 btnArray[i].setVisibility(View.VISIBLE);
 
                 String optionText = options.get(i);
-                btnArray[i].setOnClickListener(new View.OnClickListener() {
+                btnArray[i].setOnClickListener(new View.OnClickListener() {//bắt sự kiện nhấn nút được chọn
                     @Override
                     public void onClick(View v) {
-                        handleAnswer(optionText.equals(card.getBackMeaning()), (Button) v);
+                        handleAnswer(optionText.equals(card.getBackMeaning()), (Button) v);//xử lý lựa chọn của người dùng.
                     }
                 });
             } else {
@@ -232,13 +234,13 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
     }
 
     private void setupTyping(Flashcard card) {
-        btnSubmitTyping.setOnClickListener(new View.OnClickListener() {
+        btnSubmitTyping.setOnClickListener(new View.OnClickListener() {//bắt sự kiện nút nộp
             @Override
             public void onClick(View v) {
                 hideKeyboard();
                 String userAnswer = etTypingAnswer.getText().toString().trim();
                 boolean isCorrect = userAnswer.equalsIgnoreCase(card.getFrontWord());
-                handleAnswer(isCorrect, btnSubmitTyping);
+                handleAnswer(isCorrect, btnSubmitTyping);//xử lý câu trả lời của người dùng
             }
         });
     }
@@ -246,6 +248,7 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
     private List<String> getRandomWrongMeanings(String correctMeaning, int limit) {
         List<String> wrongOptions = new ArrayList<>();
         SQLiteDatabase db = databaseHelper.getReadableDatabase();
+        //lấy ra nghĩa tiếng Việt khác với đáp án
         Cursor cursor = db.rawQuery(
                 "SELECT backMeaning FROM Flashcard WHERE backMeaning != ? ORDER BY RANDOM() LIMIT ?",
                 new String[]{correctMeaning, String.valueOf(limit)});
@@ -269,33 +272,32 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         Flashcard currentCard = questionList.get(currentIndex).card;
 
         if (isCorrect) {
-            clickedButton.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(R.color.color_easy)));
+            clickedButton.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(R.color.color_easy)));//nếu đúng thì đổi màu của lựa chọn hoặc cảu nút nộp thành màu xanh, chữ trắng
             clickedButton.setTextColor(Color.WHITE);
         } else {
-            clickedButton.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(R.color.color_again)));
+            clickedButton.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(R.color.color_again)));//sai thì nền thành màu đỏ.
             clickedButton.setTextColor(Color.WHITE);
             cardPassFailMap.put(currentCard.getCardId(), false);
 
-            // ================= THÊM LOGIC ĐỔI MÀU/HIỆN ĐÁP ÁN ĐÚNG =================
+            // logic đổi màu và hiện đáp án đúng
             if (currentQ.type == QuestionType.MULTIPLE_CHOICE) {
-                // TRẮC NGHIỆM: Tìm nút chứa đáp án đúng và bôi xanh nó
+                // Trắc nghiệm: Tìm nút chứa đáp án đúng và bôi xanh nó
                 Button[] btnArray = {btnOptionA, btnOptionB, btnOptionC, btnOptionD};
                 for (Button btn : btnArray) {
                     if (btn.getText().toString().equals(currentCard.getBackMeaning())) {
-                        btn.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(R.color.color_easy))); // Dùng màu dễ (xanh lá) của bạn
+                        btn.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(R.color.color_easy))); // đổi màu đáp án đúng thành xanh lá.
                         btn.setTextColor(Color.WHITE);
                         break;
                     }
                 }
             } else if (currentQ.type == QuestionType.TYPING) {
-                // ĐIỀN TỪ: Hiện TextView chứa đáp án đúng
+                // Điền từ: hiện text view chứa đáp án đúng
                 tvCorrectAnswerHint.setText("Đáp án đúng: " + currentCard.getFrontWord());
                 tvCorrectAnswerHint.setVisibility(View.VISIBLE);
             }
-            // ================= KẾT THÚC THÊM LOGIC =================
         }
 
-        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+        new Handler(Looper.getMainLooper()).postDelayed(() -> { //tạo một xử lý đồng bộ chạy trên luồng chính sau 1,5 giây
             currentIndex++;
             showQuestion(currentIndex);
         }, 1500);
@@ -307,12 +309,11 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         for (Flashcard card : originalDueCards) {
             boolean isPassed = cardPassFailMap.get(card.getCardId());
             int quality = isPassed ? 1 : 0;
-            PSR.calculateNextLevel(card, quality);
-            databaseHelper.saveOrUpdateProgress(card, currentUserId);
+            PSR.calculateNextLevel(card, quality);//tính next review date với giá trị quality = 0 và 1 cho tất cả các từ đã ôn
+            databaseHelper.saveOrUpdateProgress(card, currentUserId);//đồng bộ các giá trị của thẻ sau khi làm bài lên cloud
         }
 
-        // ================= THÊM ĐOẠN NÀY =================
-        // LƯU BỘ ĐẾM SỐ TỪ ĐÃ HỌC HÔM NAY
+        // Lưu bộ đếm số từ đã học hôm nay
         SharedPreferences prefs = getSharedPreferences("AppSettings", MODE_PRIVATE);
         String todayDate = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
         String lastReviewDate = prefs.getString("last_review_date", "");
@@ -326,12 +327,11 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         // Cộng thêm số từ vừa học xong trong phiên này
         reviewedToday += originalDueCards.size();
 
-        // Lưu lại vào hệ thống
+        // Lưu lại vào appsetting của ứng dụng
         prefs.edit()
                 .putString("last_review_date", todayDate)
                 .putInt("reviewed_today_count", reviewedToday)
                 .apply();
-        // ================= KẾT THÚC THÊM =================
 
         Toast.makeText(this, "Tuyệt vời! Bạn đã hoàn thành phiên ôn tập.", Toast.LENGTH_LONG).show();
         finish();
@@ -339,14 +339,15 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
 
     private void speakWord(Flashcard card) {
         if (card == null) return;
-        if (mediaPlayer != null) {
+        if (mediaPlayer != null) {//xóa máy phát cũ
             mediaPlayer.release();
             mediaPlayer = null;
         }
 
+        //tạo đường dẫn cục bộ tìm xem có file nào là cardId.mp3 không
         File audioFile = new File(getFilesDir(), card.getCardId() + ".mp3");
 
-        if (audioFile.exists()) {
+        if (audioFile.exists()) {//nều tồn tại thì phát
             try {
                 mediaPlayer = new MediaPlayer();
                 mediaPlayer.setDataSource(audioFile.getAbsolutePath());
@@ -356,6 +357,7 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
             } catch (Exception e) { e.printStackTrace(); }
         }
 
+        //Trường họp ko có file trong bộ nhớ, nhưng có link của file do api trả về:
         String audioUrl = card.getAudioUrl();
         if (audioUrl != null && !audioUrl.isEmpty()) {
             String secureUrl = audioUrl.replace("http://", "https://");
@@ -373,12 +375,13 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
             } catch (Exception e) { e.printStackTrace(); }
         }
 
+        //Trường hợp từ không có file audio cũng không có link do api trả về, hoặc trường hợp có link nhưng không có mạng
         fallbackToTTS(card.getFrontWord());
     }
 
     private void fallbackToTTS(String word) {
         if (isTtsReady && word != null) {
-            tts.speak(word, TextToSpeech.QUEUE_FLUSH, null, null);
+            tts.speak(word, TextToSpeech.QUEUE_FLUSH, null, null);//đọc từu hiện tại, bỏ từ cũ đi nếu đang đọc dở
         }
     }
 
@@ -390,13 +393,13 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
                 URL url = new URL(secureUrl);
                 HttpURLConnection connection = (HttpURLConnection) url.openConnection();
                 connection.connect();
-                if (connection.getResponseCode() == HttpURLConnection.HTTP_OK) {
+                if (connection.getResponseCode() == HttpURLConnection.HTTP_OK) {//Nếu máy chủ đồng ý thì tải file
                     InputStream input = connection.getInputStream();
                     File audioFile = new File(getFilesDir(), cardId + ".mp3");
                     FileOutputStream output = new FileOutputStream(audioFile);
                     byte[] data = new byte[1024];
                     int count;
-                    while ((count = input.read(data)) != -1) {
+                    while ((count = input.read(data)) != -1) {//đọc tối đa 1 kB mỗi lần và ghi vào file audio vừa tạo. biến count đếm số lượng byte thực tế được lấy bởi lệnh read
                         output.write(data, 0, count);
                     }
                     output.flush();
@@ -411,6 +414,7 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         int defaultBgColor = getResources().getColor(R.color.surface);
         int defaultTextColor = getResources().getColor(R.color.on_surface);
 
+        //đạt lại màu nền và màu chữ mặc định cho 4 đáp án
         Button[] btnArray = {btnOptionA, btnOptionB, btnOptionC, btnOptionD};
         for (Button btn : btnArray) {
             btn.setBackgroundTintList(ColorStateList.valueOf(defaultBgColor));
@@ -418,6 +422,7 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
             btn.setEnabled(true);
         }
 
+        //đặt lại nền xanh chữ trắng cho nút nộp
         btnSubmitTyping.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(R.color.primary)));
         btnSubmitTyping.setTextColor(Color.WHITE);
         btnSubmitTyping.setEnabled(true);
@@ -425,7 +430,7 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         if (tvCorrectAnswerHint != null) {
             tvCorrectAnswerHint.setVisibility(View.GONE); // Ẩn thông báo đáp án đúng của câu cũ
         }
-        etTypingAnswer.setEnabled(true); // Mở khóa ô nhập (phòng trường hợp câu trước bị khóa)
+        etTypingAnswer.setEnabled(true); // Mở khóa ô nhập phòng trường hợp câu trước bị khóa
         etTypingAnswer.setTextColor(defaultTextColor); // Trả lại màu chữ mặc định
     }
 
