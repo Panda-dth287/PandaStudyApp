@@ -178,7 +178,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public Cursor getCardsByTopic(String topicId, String currentUserId) { //Truong
         SQLiteDatabase db = this.getReadableDatabase(); //chỉ đọc
         String query = "SELECT F.*, " +
-                "COALESCE(P.nextReviewDate, S.nextReviewDate) as nextReviewDate, " + //COLALESCE giúp java không đọc phải các giá trị null do dunùng left join vì đã có dữ liệu mồi seedData
+                "COALESCE(P.nextReviewDate, S.nextReviewDate) as nextReviewDate, " + //COALESCE giúp java không đọc phải các giá trị null do dunùng left join vì đã có dữ liệu mồi seedData
                 "COALESCE(P.correctCount, S.correctCount) as correctCount, " +
                 "COALESCE(P.interval, S.interval) as interval, " +
                 "COALESCE(P.level, S.level) as level, " +
