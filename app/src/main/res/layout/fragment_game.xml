@@ -46,7 +46,8 @@
                     android:text="Trò chơi\nÔn tập hiệu quả"
                     android:textColor="@android:color/white"
                     android:textSize="16sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:layout_marginBottom="8dp"/>
             </LinearLayout>
 
             <ImageView

@@ -1,15 +1,18 @@
 package com.example.spacedrepetitionapp.ui.adapters;
 
+import android.content.Intent;
 import android.database.Cursor;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.spacedrepetitionapp.R;
+import com.example.spacedrepetitionapp.ui.activities.Hangman;
 
 public class GameAdapter extends RecyclerView.Adapter<GameAdapter.GameViewHolder>{
     private Cursor cursor;
@@ -45,7 +48,17 @@ public class GameAdapter extends RecyclerView.Adapter<GameAdapter.GameViewHolder
         holder.itemView.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                int position = holder.getAdapterPosition();
+                if (cursor != null && cursor.moveToPosition(position)){
+                    String gameId = cursor.getString(cursor.getColumnIndexOrThrow("gameId"));
 
+                    if(gameId.equals("g1")){
+                        Intent intent = new Intent(v.getContext(), Hangman.class);
+                        v.getContext().startActivity(intent);
+                    }else {
+                        Toast.makeText(v.getContext(), "Trò chơi đang phát triển!", Toast.LENGTH_SHORT).show();
+                    }
+                }
             }
         });
     }
