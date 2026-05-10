@@ -64,8 +64,8 @@
                 android:layout_height="40dp"
                 android:layout_weight="1"
                 android:background="@android:color/transparent"
-                android:tint="#4CAF50"
-                app:srcCompat="@drawable/baseline_play_circle_outline_24" />
+                app:srcCompat="@drawable/baseline_play_circle_outline_24"
+                app:tint="#4CAF50" />
         </LinearLayout>
 
     </RelativeLayout>
