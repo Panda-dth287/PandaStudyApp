@@ -1,70 +1,70 @@
 [
   {
-    "topicId": "topic_01",
-    "topicName": "Daily Communication",
+    "topicId": "topic_a_001",
+    "topicName": "Macroeconomics & Finance",
     "isDefault": true,
     "totalCards": 15,
     "userId": "SYSTEM"
   },
   {
-    "topicId": "topic_02",
-    "topicName": "Cuisine & Cooking",
+    "topicId": "topic_a_002",
+    "topicName": "Philosophy & Ethics",
     "isDefault": true,
     "totalCards": 15,
     "userId": "SYSTEM"
   },
   {
-    "topicId": "topic_03",
-    "topicName": "Travel & Exploration",
+    "topicId": "topic_a_003",
+    "topicName": "Political Science & Law",
     "isDefault": true,
     "totalCards": 15,
     "userId": "SYSTEM"
   },
   {
-    "topicId": "topic_04",
-    "topicName": "Health & Fitness",
+    "topicId": "topic_a_004",
+    "topicName": "Advanced Technology & AI",
     "isDefault": true,
     "totalCards": 15,
     "userId": "SYSTEM"
   },
   {
-    "topicId": "topic_05",
-    "topicName": "Movie & Entertainment",
+    "topicId": "topic_a_005",
+    "topicName": "Literature & Linguistics",
     "isDefault": true,
     "totalCards": 15,
     "userId": "SYSTEM"
   },
   {
-    "topicId": "topic_06",
-    "topicName": "Business English",
+    "topicId": "topic_a_006",
+    "topicName": "Medical Science & Genetics",
     "isDefault": true,
     "totalCards": 15,
     "userId": "SYSTEM"
   },
   {
-    "topicId": "topic_07",
-    "topicName": "Nature & Environment",
+    "topicId": "topic_a_007",
+    "topicName": "Global Warming & Ecology",
     "isDefault": true,
     "totalCards": 15,
     "userId": "SYSTEM"
   },
   {
-    "topicId": "topic_08",
-    "topicName": "Academic Vocabulary",
+    "topicId": "topic_a_008",
+    "topicName": "History & Archaeology",
     "isDefault": true,
     "totalCards": 15,
     "userId": "SYSTEM"
   },
   {
-    "topicId": "topic_09",
-    "topicName": "Psychology & Emotions",
+    "topicId": "topic_a_009",
+    "topicName": "Fine Arts & Aesthetics",
     "isDefault": true,
     "totalCards": 15,
     "userId": "SYSTEM"
   },
   {
-    "topicId": "topic_10",
-    "topicName": "Space & Science",
+    "topicId": "topic_a_010",
+    "topicName": "Sociology & Globalization",
     "isDefault": true,
     "totalCards": 15,
     "userId": "SYSTEM"
