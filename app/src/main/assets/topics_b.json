@@ -1,0 +1,72 @@
+[
+  {
+    "topicId": "topic_b_001",
+    "topicName": "Greetings & Personal Info",
+    "isDefault": true,
+    "totalCards": 15,
+    "userId": "SYSTEM"
+  },
+  {
+    "topicId": "topic_b_002",
+    "topicName": "Family & Relationships",
+    "isDefault": true,
+    "totalCards": 15,
+    "userId": "SYSTEM"
+  },
+  {
+    "topicId": "topic_b_003",
+    "topicName": "Colors & Shapes",
+    "isDefault": true,
+    "totalCards": 15,
+    "userId": "SYSTEM"
+  },
+  {
+    "topicId": "topic_b_004",
+    "topicName": "Numbers & Time",
+    "isDefault": true,
+    "totalCards": 15,
+    "userId": "SYSTEM"
+  },
+  {
+    "topicId": "topic_b_005",
+    "topicName": "Fruits & Vegetables",
+    "isDefault": true,
+    "totalCards": 15,
+    "userId": "SYSTEM"
+  },
+  {
+    "topicId": "topic_b_006",
+    "topicName": "Animals & Nature",
+    "isDefault": true,
+    "totalCards": 15,
+    "userId": "SYSTEM"
+  },
+  {
+    "topicId": "topic_b_007",
+    "topicName": "School & Supplies",
+    "isDefault": true,
+    "totalCards": 15,
+    "userId": "SYSTEM"
+  },
+  {
+    "topicId": "topic_b_008",
+    "topicName": "Daily Activities",
+    "isDefault": true,
+    "totalCards": 15,
+    "userId": "SYSTEM"
+  },
+  {
+    "topicId": "topic_b_009",
+    "topicName": "Body Parts & Health",
+    "isDefault": true,
+    "totalCards": 15,
+    "userId": "SYSTEM"
+  },
+  {
+    "topicId": "topic_b_010",
+    "topicName": "My House & Furniture",
+    "isDefault": true,
+    "totalCards": 15,
+    "userId": "SYSTEM"
+  }
+]

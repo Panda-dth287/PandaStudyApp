@@ -22,6 +22,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.bumptech.glide.Glide;
 import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
+import com.example.spacedrepetitionapp.models.Topic;
 import com.example.spacedrepetitionapp.services.SyncService;
 import com.example.spacedrepetitionapp.ui.adapters.TopicAdapter;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
@@ -29,13 +30,15 @@ import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 public class HomeFragment extends Fragment {
     private RecyclerView rvTopics;
     private TopicAdapter topicAdapter;
     private DatabaseHelper databaseHelper;
-    private Cursor cursor;
     private FloatingActionButton fabAddTopic;
     private ImageView ivHomePanda;
 
@@ -71,7 +74,7 @@ public class HomeFragment extends Fragment {
         });
     }
 
-    private void showAddTopicDialog() {
+    private void showAddTopicDialog() { // Khôi phục nguyên vẹn giao diện custom và logic của Hiếu & Trường
         LayoutInflater inflater = requireActivity().getLayoutInflater();
         View dialogView = inflater.inflate(R.layout.dialog_add_topic, null);
 
@@ -127,7 +130,6 @@ public class HomeFragment extends Fragment {
                     return;
                 }
                 String currentUserId = currentUser.getUid();
-
                 String newTopicId = UUID.randomUUID().toString();
 
                 SQLiteDatabase db = databaseHelper.getWritableDatabase();
@@ -137,6 +139,7 @@ public class HomeFragment extends Fragment {
                 values.put("isDefault", 0);
                 values.put("totalCards", 0);
                 values.put("userId", currentUserId);
+                values.put("levelLabel", "Chủ đề của bạn"); // Đảm bảo gán nhãn để gom nhóm chuẩn
 
                 long result = db.insert("Topic", null, values);
 
@@ -145,20 +148,8 @@ public class HomeFragment extends Fragment {
                     Toast.makeText(getContext(), "Đã tạo chủ đề: " + topicName, Toast.LENGTH_SHORT).show();
                     dialog.dismiss();
 
-                    if (cursor != null && !cursor.isClosed()) {
-                        cursor.close();
-                    }
-                    cursor = databaseHelper.getReadableDatabase().rawQuery("SELECT * FROM Topic WHERE isDefault = 1 OR userId = ?",
-                            new String[]{currentUserId});
-
-                    topicAdapter = new TopicAdapter(cursor);
-
-                    topicAdapter.setOnTopicLongClickListener((topicId, topicNameAdapter, isDefault) -> {
-                        handleTopicLongClick(topicId, topicNameAdapter, isDefault, currentUserId);
-                    });
-
-                    rvTopics.setAdapter(topicAdapter);
-
+                    // Làm mới lại danh sách hiển thị sau khi thêm thành công
+                    initData();
                 } else {
                     Toast.makeText(getContext(), "Có lỗi xảy ra khi lưu vào CSDL!", Toast.LENGTH_SHORT).show();
                 }
@@ -168,29 +159,33 @@ public class HomeFragment extends Fragment {
         dialog.show();
     }
 
-    private void initData() { //Hieu
-        if (cursor != null && !cursor.isClosed()) {
-            cursor.close();//Dong con tro cu -> tranh ro ri RAM
-        }
-
+    private void initData() { // Chỉ thay đổi cơ chế nạp dữ liệu nhóm sang List hiển thị
         databaseHelper = DatabaseHelper.getInstance(requireContext());
         String currentUserId = FirebaseAuth.getInstance().getUid();
-        //Lay ra danh sach cac Topic he thong va cua User tao ra
-        cursor = databaseHelper.getReadableDatabase().rawQuery("SELECT * FROM Topic WHERE isDefault = 1 OR userId = ?",
-                new String[]{currentUserId});
 
-        topicAdapter = new TopicAdapter(cursor);//Do du lieu vao adapter de no ve giao dien
-        //Thiet lap su kien nhan giu cho tung topic
-        topicAdapter.setOnTopicLongClickListener((topicId, topicName, isDefault) -> {
-            handleTopicLongClick(topicId, topicName, isDefault, currentUserId);
+        // Lấy Map dữ liệu đã nhóm từ hàm mới của DatabaseHelper
+        Map<String, List<Topic>> groupedTopics = databaseHelper.getTopicsGroupedByLevel(currentUserId);
+
+        List<Object> displayList = new ArrayList<>();
+        for (Map.Entry<String, List<Topic>> entry : groupedTopics.entrySet()) {
+            displayList.add(entry.getKey()); // Thêm text Header trình độ
+            displayList.addAll(entry.getValue()); // Thêm danh sách các Topic tương ứng
+        }
+
+        // Đổ List Object vào Adapter lười "Tất cả trong một"
+        topicAdapter = new TopicAdapter(displayList);
+        topicAdapter.setOnTopicLongClickListener((topicId, topicNameAdapter, isDefault) -> {
+            handleTopicLongClick(topicId, topicNameAdapter, isDefault, currentUserId);
         });
 
-        rvTopics.setAdapter(topicAdapter);//Gan adapter vao danh sach de hien thi len man hinh
+        rvTopics.setAdapter(topicAdapter);
 
-        Glide.with(this).load(R.drawable.panda_load).into(ivHomePanda);
+        if (isAdded()) {
+            Glide.with(this).load(R.drawable.panda_load).into(ivHomePanda);
+        }
     }
 
-    private void handleTopicLongClick(String topicId, String topicName, boolean isDefault, String currentUserId) {
+    private void handleTopicLongClick(String topicId, String topicName, boolean isDefault, String currentUserId) { // Khôi phục đầy đủ 2 option xóa ban đầu
         if (isDefault) {
             Toast.makeText(getContext(), "Không thể chỉnh sửa hoặc xóa chủ đề Hệ thống!", Toast.LENGTH_SHORT).show();
             return;
@@ -234,20 +229,12 @@ public class HomeFragment extends Fragment {
     }
 
     @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        if (cursor != null && !cursor.isClosed()) {
-            cursor.close();
-        }
-    }
-
-    @Override
     public void onResume() {
         super.onResume();
         initData();
     }
 
-    private String capitalizeEachWord(String text) {
+    private String capitalizeEachWord(String text) { // Khôi phục hàm viết hoa chữ cái đầu
         if (text == null || text.isEmpty()) {
             return text;
         }

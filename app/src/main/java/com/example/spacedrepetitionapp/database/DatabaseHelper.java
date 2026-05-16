@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
 import com.example.spacedrepetitionapp.models.Flashcard;
+import com.example.spacedrepetitionapp.models.Topic;
 import com.example.spacedrepetitionapp.services.SyncService;
 
 import org.json.JSONArray;
@@ -17,7 +18,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.Calendar;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
     private static final String db_name = "SpacedRepetition.db";
@@ -40,11 +45,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     @Override
     public void onCreate(SQLiteDatabase db) { //Hieu
-        db.execSQL("CREATE TABLE User (userId TEXT PRIMARY KEY, username TEXT, password TEXT, " +
-                "email TEXT, lastSyncTime LONG, token TEXT)");
+        db.execSQL("CREATE TABLE User (userId TEXT PRIMARY KEY, username TEXT, email TEXT, lastSyncTime LONG)");
 
         db.execSQL("CREATE TABLE Topic (topicId TEXT PRIMARY KEY, topicName TEXT, isDefault INTEGER, " +
-                "totalCards INTEGER, userId TEXT, FOREIGN KEY(userId) REFERENCES User(userId))");
+                "totalCards INTEGER, userId TEXT, levelLabel TEXT, " +
+                "FOREIGN KEY(userId) REFERENCES User(userId))");
 
         db.execSQL("CREATE TABLE Flashcard (cardId TEXT PRIMARY KEY, frontWord TEXT, backMeaning TEXT, " +
                 "ipa TEXT, wordType TEXT, example TEXT, topicId TEXT, audioUrl TEXT," +
@@ -84,50 +89,104 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return null;
     }
     private void seedData(SQLiteDatabase db) { //Hieu
-        try {
-            JSONArray topics = new JSONArray(loadJSONFromAsset("topics.json"));
-            for (int i = 0; i < topics.length(); i++) {
-                JSONObject obj = topics.getJSONObject(i);
-                ContentValues v = new ContentValues();
-                v.put("topicId", obj.getString("topicId"));
-                v.put("topicName", obj.getString("topicName"));
-                v.put("isDefault", obj.getBoolean("isDefault") ? 1 : 0);
-                v.put("totalCards", obj.getInt("totalCards"));
-                v.put("userId", obj.getString("userId"));
-                db.insert("Topic", null, v);
-            }
+        String[] levels = {"b", "i", "a"};
+        for (String lv: levels){
+           try{
+               String label = "";
+               if(lv.equals("b")){
+                   label = "Trình độ A (Cơ bản)";
+               }
+               else if(lv.equals("i")){
+                   label = "Trình độ B (Trung cấp)";
+               }
+               else label = "Trình độ C (Cao cấp)";
 
-            JSONArray cards = new JSONArray(loadJSONFromAsset("flashcards.json"));
-            for (int i = 0; i < cards.length(); i++) {
-                JSONObject obj = cards.getJSONObject(i);
+               String topicJSON = loadJSONFromAsset("topics_" + lv + ".json");
+               if(topicJSON != null){
+                   JSONArray topics = new JSONArray(topicJSON);
+                   for (int i = 0; i < topics.length(); i++) {
+                       JSONObject obj = topics.getJSONObject(i);
+                       ContentValues v = new ContentValues();
+                       v.put("topicId", obj.getString("topicId"));
+                       v.put("topicName", obj.getString("topicName"));
+                       v.put("isDefault", obj.getBoolean("isDefault") ? 1 : 0);
+                       v.put("totalCards", obj.getInt("totalCards"));
+                       v.put("userId", obj.getString("userId"));
+                       v.put("levelLabel", label);
+                       db.insert("Topic", null, v);
+                   }
+               }
 
-                ContentValues cardValues = new ContentValues();
-                cardValues.put("cardId", obj.getString("cardId"));
-                cardValues.put("frontWord", obj.getString("frontWord"));
-                cardValues.put("backMeaning", obj.getString("backMeaning"));
-                cardValues.put("ipa", obj.getString("ipa"));
-                cardValues.put("wordType", obj.getString("wordType"));
-                cardValues.put("example", obj.getString("example"));
-                cardValues.put("topicId", obj.getString("topicId"));
-                cardValues.put("audioUrl", obj.has("audioUrl") ? obj.getString("audioUrl") : "");
-                db.insert("Flashcard", null, cardValues);
+               String flashcardJSON = loadJSONFromAsset("flashcards_" + lv + ".json");
+               if(flashcardJSON != null){
+                   JSONArray cards = new JSONArray(flashcardJSON);
+                   for (int i = 0; i < cards.length(); i++) {
+                       JSONObject obj = cards.getJSONObject(i);
 
-                ContentValues progressValues = new ContentValues();
-                progressValues.put("userId", "SYSTEM");
-                progressValues.put("cardId", obj.getString("cardId"));
-                progressValues.put("nextReviewDate", obj.getLong("nextReviewDate"));
-                progressValues.put("correctCount", obj.getInt("correctCount"));
-                progressValues.put("level", obj.getInt("level"));
-                progressValues.put("interval", obj.getInt("interval"));
-                progressValues.put("status", obj.getString("status"));
-                progressValues.put("isSynced", obj.getInt("isSynced"));
-                db.insert("UserProgress", null, progressValues);
-            }
-        } catch (Exception e) {
-            e.printStackTrace();
+                       ContentValues cardValues = new ContentValues();
+                       cardValues.put("cardId", obj.getString("cardId"));
+                       cardValues.put("frontWord", obj.getString("frontWord"));
+                       cardValues.put("backMeaning", obj.getString("backMeaning"));
+                       cardValues.put("ipa", obj.getString("ipa"));
+                       cardValues.put("wordType", obj.getString("wordType"));
+                       cardValues.put("example", obj.getString("example"));
+                       cardValues.put("topicId", obj.getString("topicId"));
+                       cardValues.put("audioUrl", obj.has("audioUrl") ? obj.getString("audioUrl") : "");
+                       db.insert("Flashcard", null, cardValues);
+
+                       ContentValues progressValues = new ContentValues();
+                       progressValues.put("userId", "SYSTEM");
+                       progressValues.put("cardId", obj.getString("cardId"));
+                       progressValues.put("nextReviewDate", obj.getLong("nextReviewDate"));
+                       progressValues.put("correctCount", obj.getInt("correctCount"));
+                       progressValues.put("level", obj.getInt("level"));
+                       progressValues.put("interval", obj.getInt("interval"));
+                       progressValues.put("status", obj.getString("status"));
+                       progressValues.put("isSynced", obj.getInt("isSynced"));
+                       db.insert("UserProgress", null, progressValues);
+                   }
+               }
+           } catch (Exception e) {
+               e.printStackTrace();
+           }
         }
     }
+    public Map<String, List<Topic>> getTopicsGroupedByLevel(String currentUserId) { // Hieu
+        Map<String, List<Topic>> groupedData = new LinkedHashMap<>();
+        SQLiteDatabase db = this.getReadableDatabase();
 
+        // Truy vấn tất cả Topic hệ thống hoặc của User, sắp xếp theo nhãn trình độ
+        String query = "SELECT * FROM Topic WHERE isDefault = 1 OR userId = ? ORDER BY levelLabel ASC";
+        Cursor cursor = db.rawQuery(query, new String[]{currentUserId != null ? currentUserId : "SYSTEM"});
+
+        if (cursor.moveToFirst()) {
+            do {
+                // Lấy nhãn trình độ (Trình độ A, B, C...) để làm Key cho Map
+                String label = cursor.getString(cursor.getColumnIndexOrThrow("levelLabel"));
+                // Nếu dữ liệu cũ bị NULL hoặc trống, ép nó về chung phân vùng của User tự tạo
+                if (label == null || label.trim().isEmpty()) {
+                    label = "Chủ đề của bạn";
+                }
+
+                // Khởi tạo đối tượng Topic từ dữ liệu Cursor
+                Topic topic = new Topic(
+                        cursor.getString(cursor.getColumnIndexOrThrow("topicId")),
+                        cursor.getString(cursor.getColumnIndexOrThrow("topicName")),
+                        cursor.getInt(cursor.getColumnIndexOrThrow("isDefault")) == 1,
+                        cursor.getInt(cursor.getColumnIndexOrThrow("totalCards")),
+                        cursor.getString(cursor.getColumnIndexOrThrow("userId"))
+                );
+
+                // Nhóm vào Map
+                if (!groupedData.containsKey(label)) {
+                    groupedData.put(label, new ArrayList<>());
+                }
+                groupedData.get(label).add(topic);
+            } while (cursor.moveToNext());
+        }
+        cursor.close();
+        return groupedData;
+    }
 
     public int getDueCardsCount(String currentUserId, int dailyLimit){ //Truong
         SQLiteDatabase db = this.getReadableDatabase(); //Chỉ đọc
