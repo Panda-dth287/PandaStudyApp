@@ -264,8 +264,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     public long addUser(String uid, String username, String email){ //Hieu
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues v = new ContentValues();
-        v.put("userId", uid); v.put("username", username); v.put("email", email);
-        v.put("password", ""); v.put("lastSyncTime", 0); v.put("token", "");
+        v.put("userId", uid);
+        v.put("username", username);
+        v.put("email", email);
+        v.put("lastSyncTime", 0);
         return db.insert("User", null, v);
     }
 
