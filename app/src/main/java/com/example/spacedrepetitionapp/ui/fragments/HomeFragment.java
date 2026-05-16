@@ -3,10 +3,13 @@ package com.example.spacedrepetitionapp.ui.fragments;
 import android.app.AlertDialog;
 import android.content.ContentValues;
 import android.content.DialogInterface;
+import android.database.Cursor;
+import android.database.sqlite.SQLiteDatabase;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.Toast;
 
@@ -20,10 +23,12 @@ import com.bumptech.glide.Glide;
 import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.models.Topic;
+import com.example.spacedrepetitionapp.services.SyncService;
 import com.example.spacedrepetitionapp.ui.adapters.TopicAdapter;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,45 +39,143 @@ public class HomeFragment extends Fragment {
     private RecyclerView rvTopics;
     private TopicAdapter topicAdapter;
     private DatabaseHelper databaseHelper;
-    private ImageView ivHomePanda;
     private FloatingActionButton fabAddTopic;
+    private ImageView ivHomePanda;
 
-    @Nullable
-    @Override
-    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        View view = inflater.inflate(R.layout.fragment_home, container, false);
-        rvTopics = view.findViewById(R.id.rvTopics);
-        ivHomePanda = view.findViewById(R.id.ivHomePanda);
-        fabAddTopic = view.findViewById(R.id.fabAddTopic);
-
-        // Thiết lập LayoutManager phẳng cho RecyclerView chính
-        rvTopics.setLayoutManager(new LinearLayoutManager(getContext()));
-
-        fabAddTopic.setOnClickListener(v -> showAddTopicDialog());
-
-        initData();
-        return view;
+    public HomeFragment() {
     }
 
-    private void initData() {
-        databaseHelper = DatabaseHelper.getInstance(requireContext());
-        String currentUserId = FirebaseAuth.getInstance().getUid();
-        if (currentUserId == null) currentUserId = "SYSTEM";
+    @Override
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+        return inflater.inflate(R.layout.fragment_home, container, false);
+    }
 
-        // 1. Lấy dữ liệu đã nhóm từ Database
-        Map<String, List<Topic>> groupedTopics = databaseHelper.getTopicsGroupedByLevel(currentUserId);
+    @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        findViews(view);
+        initData();
+        addEvents();
+    }
 
-        // 2. Trộn Header và Topic vào một danh sách hiển thị
-        List<Object> displayList = new ArrayList<>();
-        for (Map.Entry<String, List<Topic>> entry : groupedTopics.entrySet()) {
-            displayList.add(entry.getKey()); // Thêm nhãn "Trình độ A (Cơ bản)"...
-            displayList.addAll(entry.getValue()); // Thêm các Topic thuộc trình độ đó
+    private void findViews(View view) {
+        rvTopics = view.findViewById(R.id.rvTopics);
+        rvTopics.setLayoutManager(new LinearLayoutManager(getContext()));
+        fabAddTopic = view.findViewById(R.id.fabAddTopic);
+        ivHomePanda = view.findViewById(R.id.ivHomePanda);
+    }
+
+    private void addEvents() {
+        fabAddTopic.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showAddTopicDialog();
+            }
+        });
+    }
+
+    private void showAddTopicDialog() { // Khôi phục nguyên vẹn giao diện custom và logic của Hiếu & Trường
+        LayoutInflater inflater = requireActivity().getLayoutInflater();
+        View dialogView = inflater.inflate(R.layout.dialog_add_topic, null);
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
+        builder.setView(dialogView);
+        AlertDialog dialog = builder.create();
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         }
 
-        // 3. Khởi tạo Adapter với danh sách đã trộn
+        TextInputEditText etTopicName = dialogView.findViewById(R.id.etTopicName);
+        Button btnCancel = dialogView.findViewById(R.id.btnCancelTopic);
+        Button btnSave = dialogView.findViewById(R.id.btnSaveTopic);
+
+        btnCancel.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                dialog.dismiss();
+            }
+        });
+
+        btnSave.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String rawTopicName = etTopicName.getText().toString().trim();
+                if (rawTopicName.isEmpty()) {
+                    etTopicName.setError("Vui lòng nhập tên chủ đề!");
+                    return;
+                }
+                String topicName = capitalizeEachWord(rawTopicName);
+
+                SQLiteDatabase temp_db = databaseHelper.getReadableDatabase();
+
+                Cursor checkCursor = temp_db.rawQuery(
+                        "SELECT 1 FROM Topic WHERE topicName = ? COLLATE NOCASE",
+                        new String[]{topicName}
+                );
+
+                if (checkCursor != null && checkCursor.getCount() > 0) {
+                    checkCursor.close();
+                    etTopicName.setError("Chủ đề này đã tồn tại!");
+                    Toast.makeText(getContext(), "Vui lòng chọn tên khác.", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (checkCursor != null) {
+                    checkCursor.close();
+                }
+
+                FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+                if (currentUser == null) {
+                    Toast.makeText(getContext(), "Lỗi: Bạn chưa đăng nhập!", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                String currentUserId = currentUser.getUid();
+                String newTopicId = UUID.randomUUID().toString();
+
+                SQLiteDatabase db = databaseHelper.getWritableDatabase();
+                ContentValues values = new ContentValues();
+                values.put("topicId", newTopicId);
+                values.put("topicName", topicName);
+                values.put("isDefault", 0);
+                values.put("totalCards", 0);
+                values.put("userId", currentUserId);
+                values.put("levelLabel", "Chủ đề của bạn"); // Đảm bảo gán nhãn để gom nhóm chuẩn
+
+                long result = db.insert("Topic", null, values);
+
+                if (result != -1) {
+                    SyncService.pushTopicRemote(currentUserId, newTopicId, topicName, 0);
+                    Toast.makeText(getContext(), "Đã tạo chủ đề: " + topicName, Toast.LENGTH_SHORT).show();
+                    dialog.dismiss();
+
+                    // Làm mới lại danh sách hiển thị sau khi thêm thành công
+                    initData();
+                } else {
+                    Toast.makeText(getContext(), "Có lỗi xảy ra khi lưu vào CSDL!", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+
+        dialog.show();
+    }
+
+    private void initData() { // Chỉ thay đổi cơ chế nạp dữ liệu nhóm sang List hiển thị
+        databaseHelper = DatabaseHelper.getInstance(requireContext());
+        String currentUserId = FirebaseAuth.getInstance().getUid();
+
+        // Lấy Map dữ liệu đã nhóm từ hàm mới của DatabaseHelper
+        Map<String, List<Topic>> groupedTopics = databaseHelper.getTopicsGroupedByLevel(currentUserId);
+
+        List<Object> displayList = new ArrayList<>();
+        for (Map.Entry<String, List<Topic>> entry : groupedTopics.entrySet()) {
+            displayList.add(entry.getKey()); // Thêm text Header trình độ
+            displayList.addAll(entry.getValue()); // Thêm danh sách các Topic tương ứng
+        }
+
+        // Đổ List Object vào Adapter lười "Tất cả trong một"
         topicAdapter = new TopicAdapter(displayList);
-        topicAdapter.setOnTopicLongClickListener((topicId, topicName, isDefault) -> {
-            handleTopicLongClick(topicId, topicName, isDefault, FirebaseAuth.getInstance().getUid());
+        topicAdapter.setOnTopicLongClickListener((topicId, topicNameAdapter, isDefault) -> {
+            handleTopicLongClick(topicId, topicNameAdapter, isDefault, currentUserId);
         });
 
         rvTopics.setAdapter(topicAdapter);
@@ -82,51 +185,45 @@ public class HomeFragment extends Fragment {
         }
     }
 
-    private void showAddTopicDialog() {
-        View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.dialog_add_topic, null);
-        TextInputEditText etTopicName = dialogView.findViewById(R.id.etTopicName);
-
-        new AlertDialog.Builder(getContext())
-                .setTitle("Thêm chủ đề mới")
-                .setView(dialogView)
-                .setPositiveButton("Thêm", (dialog, which) -> {
-                    String name = etTopicName.getText().toString().trim();
-                    if (!name.isEmpty()) {
-                        String currentUserId = FirebaseAuth.getInstance().getUid();
-                        ContentValues v = new ContentValues();
-                        v.put("topicId", UUID.randomUUID().toString());
-                        v.put("topicName", name);
-                        v.put("isDefault", 0);
-                        v.put("totalCards", 0);
-                        v.put("userId", currentUserId != null ? currentUserId : "SYSTEM");
-                        v.put("levelLabel", "Chủ đề của bạn"); // Nhãn cho các mục tự tạo
-
-                        databaseHelper.getWritableDatabase().insert("Topic", null, v);
-                        initData();
-                    }
-                })
-                .setNegativeButton("Hủy", null)
-                .show();
-    }
-
-    private void handleTopicLongClick(String topicId, String topicName, boolean isDefault, String currentUserId) {
+    private void handleTopicLongClick(String topicId, String topicName, boolean isDefault, String currentUserId) { // Khôi phục đầy đủ 2 option xóa ban đầu
         if (isDefault) {
-            Toast.makeText(getContext(), "Không thể chỉnh sửa chủ đề hệ thống", Toast.LENGTH_SHORT).show();
+            Toast.makeText(getContext(), "Không thể chỉnh sửa hoặc xóa chủ đề Hệ thống!", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        String[] options = {"Xóa chủ đề"};
+        CharSequence[] options = new CharSequence[]{"Xóa toàn bộ từ vựng", "Xóa chủ đề này"};
         new AlertDialog.Builder(getContext())
-                .setTitle(topicName)
-                .setItems(options, (dialog, which) -> {
-                    if (which == 0) {
-                        new AlertDialog.Builder(getContext())
-                                .setMessage("Bạn có chắc chắn muốn xóa chủ đề này?")
-                                .setPositiveButton("Xóa", (d, w) -> {
-                                    databaseHelper.deleteTopic(topicId, currentUserId != null ? currentUserId : "SYSTEM");
-                                    initData();
-                                })
-                                .setNegativeButton("Hủy", null).show();
+                .setTitle("Tùy chọn: " + topicName)
+                .setItems(options, new DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(DialogInterface dialog, int which) {
+                        if (which == 0) {
+                            new AlertDialog.Builder(getContext())
+                                    .setTitle("Cảnh báo")
+                                    .setMessage("Xóa toàn bộ từ vựng trong chủ đề này? Hành động không thể hoàn tác.")
+                                    .setPositiveButton("Xóa sạch", new DialogInterface.OnClickListener() {
+                                        @Override
+                                        public void onClick(DialogInterface d, int w) {
+                                            databaseHelper.deleteAllFlashcardsInTopic(topicId, currentUserId);
+                                            Toast.makeText(getContext(), "Đã xóa sạch từ vựng", Toast.LENGTH_SHORT).show();
+                                            initData();
+                                        }
+                                    })
+                                    .setNegativeButton("Hủy", null).show();
+                        } else if (which == 1) {
+                            new AlertDialog.Builder(getContext())
+                                    .setTitle("Cảnh báo")
+                                    .setMessage("Xóa hoàn toàn chủ đề này?")
+                                    .setPositiveButton("Xóa chủ đề", new DialogInterface.OnClickListener() {
+                                        @Override
+                                        public void onClick(DialogInterface d, int w) {
+                                            databaseHelper.deleteTopic(topicId, currentUserId);
+                                            Toast.makeText(getContext(), "Đã xóa chủ đề", Toast.LENGTH_SHORT).show();
+                                            initData();
+                                        }
+                                    })
+                                    .setNegativeButton("Hủy", null).show();
+                        }
                     }
                 }).show();
     }
@@ -135,5 +232,22 @@ public class HomeFragment extends Fragment {
     public void onResume() {
         super.onResume();
         initData();
+    }
+
+    private String capitalizeEachWord(String text) { // Khôi phục hàm viết hoa chữ cái đầu
+        if (text == null || text.isEmpty()) {
+            return text;
+        }
+        String[] words = text.split("\\s+");
+        StringBuilder capitalizedString = new StringBuilder();
+
+        for (String word : words) {
+            if (word.length() > 0) {
+                capitalizedString.append(word.substring(0, 1).toUpperCase())
+                        .append(word.substring(1).toLowerCase())
+                        .append(" ");
+            }
+        }
+        return capitalizedString.toString().trim();
     }
 }

@@ -163,7 +163,10 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             do {
                 // Lấy nhãn trình độ (Trình độ A, B, C...) để làm Key cho Map
                 String label = cursor.getString(cursor.getColumnIndexOrThrow("levelLabel"));
-                if (label == null) label = "Chủ đề khác";
+                // Nếu dữ liệu cũ bị NULL hoặc trống, ép nó về chung phân vùng của User tự tạo
+                if (label == null || label.trim().isEmpty()) {
+                    label = "Chủ đề của bạn";
+                }
 
                 // Khởi tạo đối tượng Topic từ dữ liệu Cursor
                 Topic topic = new Topic(
