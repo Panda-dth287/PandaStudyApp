@@ -447,4 +447,27 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             return count;
         }
     }
+
+    public List<String> getWrongMeanings(int limit, String correctMeaning){
+        List<String> wrongMeanings = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        String query = "select backMeaning from Flashcard where backMeaning != ? and backMeaning is not null and backMeaning != '' order by random() limit ?";
+        Cursor cursor = db.rawQuery(query, new String[]{correctMeaning, String.valueOf(limit)});
+
+        if(cursor.moveToFirst()){
+            do {
+                wrongMeanings.add(cursor.getString(0));
+            }while (cursor.moveToNext());
+        }
+        cursor.close();
+
+        //Trường hợp học quá ít từ mới không 3 đáp án sai thì thêm các đáp án nhiễu vào.
+        int count = 1;
+        while (wrongMeanings.size() < limit){
+            wrongMeanings.add("Đáp án nhiễu " + count);
+            ++count;
+        }
+        return wrongMeanings;
+    }
 }

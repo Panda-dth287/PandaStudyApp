@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.ui.activities.Hangman;
+import com.example.spacedrepetitionapp.ui.activities.Millionaire;
 
 public class GameAdapter extends RecyclerView.Adapter<GameAdapter.GameViewHolder>{
     private Cursor cursor;
@@ -55,7 +56,12 @@ public class GameAdapter extends RecyclerView.Adapter<GameAdapter.GameViewHolder
                     if(gameId.equals("g1")){
                         Intent intent = new Intent(v.getContext(), Hangman.class);
                         v.getContext().startActivity(intent);
-                    }else {
+                    }
+                    else if(gameId.equals("g2")){
+                        Intent intent = new Intent(v.getContext(), Millionaire.class);
+                        v.getContext().startActivity(intent);
+                    }
+                    else{
                         Toast.makeText(v.getContext(), "Trò chơi đang phát triển!", Toast.LENGTH_SHORT).show();
                     }
                 }
