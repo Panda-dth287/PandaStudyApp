@@ -210,7 +210,8 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
     }
 
     private void setupMultipleChoice(Flashcard card) {
-        List<String> options = getRandomWrongMeanings(card.getBackMeaning(), 3);//lấy 3 lựa chọn sai
+        //List<String> options = getRandomWrongMeanings(card.getBackMeaning(), 3);//lấy 3 lựa chọn sai
+        List<String> options = databaseHelper.getWrongMeanings(3, card.getBackMeaning());
         options.add(card.getBackMeaning());
         Collections.shuffle(options);
 

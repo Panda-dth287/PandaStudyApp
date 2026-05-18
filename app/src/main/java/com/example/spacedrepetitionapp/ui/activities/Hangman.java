@@ -3,6 +3,8 @@ package com.example.spacedrepetitionapp.ui.activities;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.database.Cursor;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.media.AudioAttributes;
 import android.media.SoundPool;
 import android.os.Bundle;
@@ -11,6 +13,7 @@ import android.view.View;
 import android.widget.Button;
 import android.widget.GridLayout;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -24,17 +27,19 @@ import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.models.Flashcard;
 import com.google.android.flexbox.FlexboxLayout;
+import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class Hangman extends AppCompatActivity {
-    private TextView tvHint, tvMistakes, tvWordDisplay;
+    private TextView tvHint;
     private ImageView btnBack, ivHangman;
-    private FlexboxLayout gridKeyboard;
+    private FlexboxLayout gridKeyboard, layoutWordDisplay;
+    private LinearLayout layoutLives;
 
-    private List<Flashcard>sessionWordsList = new ArrayList<>();
+    private List<Flashcard> sessionWordsList = new ArrayList<>();
     private int currentIndex = 0;
 
     private String currentWord = "";
@@ -42,7 +47,7 @@ public class Hangman extends AppCompatActivity {
     private int mistakes = 0;
     private static final int MAX_MISTAKES = 6;
 
-    private int []hangmanImages = {R.drawable.hangman_0, R.drawable.hangman_1, R.drawable.hangman_2, R.drawable.hangman_3, R.drawable.hangman_4, R.drawable.hangman_5, R.drawable.hangman_6};
+    private int[] hangmanImages = {R.drawable.hangman_0, R.drawable.hangman_1, R.drawable.hangman_2, R.drawable.hangman_3, R.drawable.hangman_4, R.drawable.hangman_5, R.drawable.hangman_6};
 
     private SoundPool soundPool;
     private int sfxWin, sfxLose, sfxWrong, sfxCorrect, sfxPluck;
@@ -63,16 +68,17 @@ public class Hangman extends AppCompatActivity {
         setupSoundPool();
         loadSessionWord();
     }
-    private void findViews(){
+
+    private void findViews() {
         tvHint = findViewById(R.id.tvHint);
-        tvMistakes = findViewById(R.id.tvMistakes);
-        tvWordDisplay = findViewById(R.id.tvWordDisplay);
+        layoutLives = findViewById(R.id.layoutLives);
+        layoutWordDisplay = findViewById(R.id.layoutWordDisplay);
         btnBack = findViewById(R.id.btnBack);
         ivHangman = findViewById(R.id.ivHangman);
         gridKeyboard = findViewById(R.id.gridKeyboard);
     }
 
-    private void addEvents(){
+    private void addEvents() {
         btnBack.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -81,7 +87,7 @@ public class Hangman extends AppCompatActivity {
         });
     }
 
-    private void setupSoundPool(){
+    private void setupSoundPool() {
         AudioAttributes audioAttributes = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
         soundPool = new SoundPool.Builder().setMaxStreams(5).setAudioAttributes(audioAttributes).build();
 
@@ -92,7 +98,7 @@ public class Hangman extends AppCompatActivity {
         sfxPluck = soundPool.load(this, R.raw.sfx_pop, 1);
     }
 
-    private void loadSessionWord(){
+    private void loadSessionWord() {
         String uid = FirebaseAuth.getInstance().getUid();
         DatabaseHelper db = DatabaseHelper.getInstance(this);
 
@@ -100,15 +106,15 @@ public class Hangman extends AppCompatActivity {
         Cursor cursor = db.getReadableDatabase().rawQuery(query, new String[]{uid});
 
         sessionWordsList.clear();
-        if(cursor!=null && cursor.moveToFirst()){
+        if (cursor != null && cursor.moveToFirst()) {
             do {
                 Flashcard flashcard = new Flashcard();
                 flashcard.setFrontWord(cursor.getString(cursor.getColumnIndexOrThrow("frontWord")));
                 flashcard.setBackMeaning(cursor.getString(cursor.getColumnIndexOrThrow("backMeaning")));
                 sessionWordsList.add(flashcard);
-            }while (cursor.moveToNext());
+            } while (cursor.moveToNext());
         }
-        if(sessionWordsList.isEmpty()){
+        if (sessionWordsList.isEmpty()) {
             Toast.makeText(this, "Bạn chưa học từ nào cả! Hãy làm quen với vài từ vựng mới trước khi chơi game nhé.", Toast.LENGTH_LONG).show();
             finish();
             return;
@@ -117,19 +123,19 @@ public class Hangman extends AppCompatActivity {
         startNewGame();
     }
 
-    private void startNewGame(){
-        if(currentIndex >= sessionWordsList.size()) return;
+    private void startNewGame() {
+        if (currentIndex >= sessionWordsList.size()) return;
         Flashcard flashcard = sessionWordsList.get(currentIndex);
         currentWord = flashcard.getFrontWord().toUpperCase().trim();
         String meaning = flashcard.getBackMeaning();
 
         mistakes = 0;
         ivHangman.setImageResource(hangmanImages[0]);
-        tvMistakes.setText("Lỗi: 0/" + MAX_MISTAKES);
-        tvHint.setText("Gợi ý: " + meaning);
+        updateHeartsDisplay();
+        tvHint.setText(meaning);
 
         displayWord = new char[currentWord.length()];
-        for(int i = 0; i < displayWord.length; i++){
+        for (int i = 0; i < displayWord.length; i++) {
             displayWord[i] = (currentWord.charAt(i) == ' ') ? ' ' : '_';
         }
 
@@ -140,8 +146,8 @@ public class Hangman extends AppCompatActivity {
 
         gridKeyboard.removeAllViews();
 
-        for(char i = 'A' ; i <= 'Z' ; i++){
-            Button btn = new Button(this);
+        for (char i = 'A'; i <= 'Z'; i++) {
+            MaterialButton btn = new MaterialButton(this);
 
             btn.setText(String.valueOf(i));
             btn.setTextSize(16f);
@@ -149,6 +155,9 @@ public class Hangman extends AppCompatActivity {
             btn.setPadding(0, 0, 0, 0);
             btn.setGravity(Gravity.CENTER);
             btn.setIncludeFontPadding(false);
+
+            btn.setCornerRadius((int) (8 * getResources().getDisplayMetrics().density)); // Bo góc 8dp
+            btn.setElevation(4 * getResources().getDisplayMetrics().density); // Bóng đổ 4dp
 
             btn.setBackgroundTintList(android.content.res.ColorStateList.valueOf(getResources().getColor(R.color.primary)));
             btn.setTextColor(getResources().getColor(R.color.background));
@@ -170,45 +179,102 @@ public class Hangman extends AppCompatActivity {
         }
     }
 
-    private void checkLetter(char guessChar){
+    private void checkLetter(char guessChar) {
         boolean isCorrect = false;
-        for(int i = 0; i< currentWord.length(); i++){
-            if(guessChar == currentWord.charAt(i)){
+        for (int i = 0; i < currentWord.length(); i++) {
+            if (guessChar == currentWord.charAt(i)) {
                 displayWord[i] = guessChar;
                 isCorrect = true;
             }
         }
 
-        if(isCorrect){
+        if (isCorrect) {
             updateWordDisplay();
             soundPool.play(sfxCorrect, 1, 1, 0, 0, 1);
 
-            if(String.valueOf(displayWord).equals(currentWord)){
-                showResultDialog("ĐÚNG RỒI!", "Bạn đã cứu thành công người yêu cũ của bạn!");
+            if (String.valueOf(displayWord).equals(currentWord)) {
+                showResultDialog("ĐÚNG RỒI!", "Bạn đã thành công giải cứu người yêu cũ của bạn!");
                 soundPool.play(sfxWin, 1, 1, 0, 0, 1);
             }
-        }else{
+        } else {
             mistakes++;
-            tvMistakes.setText("Lỗi: " + mistakes + "/" + MAX_MISTAKES);
+            updateHeartsDisplay();
             soundPool.play(sfxWrong, 1, 1, 0, 0, 1);
             ivHangman.setImageResource(hangmanImages[mistakes]);
             soundPool.play(sfxPluck, 1, 1, 0, 0, 1);
 
-            if(mistakes>=MAX_MISTAKES){
+            if (mistakes >= MAX_MISTAKES) {
                 showResultDialog("GAME OVER", "Rất tiếc! Từ đúng là: " + currentWord);
                 soundPool.play(sfxLose, 1, 1, 0, 0, 1);
             }
         }
     }
 
-    private void updateWordDisplay(){
-        StringBuilder sb = new StringBuilder();
-        for(char c : displayWord)
-            sb.append(c).append(" ");
-        tvWordDisplay.setText(sb.toString().trim());
+    private void updateWordDisplay() {
+        layoutWordDisplay.removeAllViews(); // Xóa các ô chữ cũ
+
+        int tileSize = (int) (36 * getResources().getDisplayMetrics().density); // Kích thước ô chữ 36dp
+        int margin = (int) (4 * getResources().getDisplayMetrics().density);
+
+        for (int i = 0; i < currentWord.length(); i++) {
+            TextView tile = new TextView(this);
+            tile.setTextSize(20f);
+            tile.setGravity(Gravity.CENTER);
+            tile.setTypeface(null, Typeface.BOLD);
+
+            FlexboxLayout.LayoutParams params = new FlexboxLayout.LayoutParams(tileSize, tileSize);
+            params.setMargins(margin, margin, margin, margin);
+            tile.setLayoutParams(params);
+
+            if (currentWord.charAt(i) == ' ')
+                tile.setVisibility(View.INVISIBLE);
+            else {
+                char currentChar = displayWord[i];
+                if (currentChar == '_'){
+                    //Nếu chữ chưa được đoán
+                    tile.setBackgroundResource(R.drawable.bg_tile);//Viền xám
+                    tile.setText("");
+                }else{
+                    // Chữ đã được đoán trúng -> viền xanh
+                    GradientDrawable gd = new GradientDrawable();
+                    gd.setColor(getResources().getColor(R.color.surface));
+                    gd.setCornerRadius(4 * getResources().getDisplayMetrics().density);
+                    gd.setStroke(6, getResources().getColor(R.color.primary)); // Viền xanh 6px
+                    tile.setBackground(gd);
+
+                    tile.setText(String.valueOf(currentChar));
+                    tile.setTextColor(getResources().getColor(R.color.primary));
+                }
+            }
+            layoutWordDisplay.addView(tile);
+        }
     }
 
-    private void showResultDialog(String title, String message){
+    private void updateHeartsDisplay() {
+        layoutLives.removeAllViews();
+        int heartSize = (int) (32 * getResources().getDisplayMetrics().density);
+        int margin = (int) (4 * getResources().getDisplayMetrics().density);
+
+        int remainingLives = MAX_MISTAKES - mistakes;
+
+        for (int i = 0; i < MAX_MISTAKES; i++) {
+            ImageView heart = new ImageView(this);
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(heartSize, heartSize);
+            params.setMargins(margin, 0, margin, 0);
+            heart.setLayoutParams(params);
+
+            if (i < remainingLives) {
+                // Trái tim còn đỏ
+                heart.setImageResource(R.drawable.ic_heart_full);
+            } else {
+                // Trái tim đã mất
+                heart.setImageResource(R.drawable.ic_heart_broke);
+            }
+            layoutLives.addView(heart);
+        }
+    }
+
+    private void showResultDialog(String title, String message) {
         for (int i = 0; i < gridKeyboard.getChildCount(); i++) {
             gridKeyboard.getChildAt(i).setEnabled(false);
         }
@@ -222,7 +288,7 @@ public class Hangman extends AppCompatActivity {
                 .setPositiveButton(temp, new DialogInterface.OnClickListener() {
                     @Override
                     public void onClick(DialogInterface dialog, int which) {
-                        if(isEnd)
+                        if (isEnd)
                             loadSessionWord();
                         else {
                             currentIndex++;
@@ -242,7 +308,7 @@ public class Hangman extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if(soundPool != null){
+        if (soundPool != null) {
             soundPool.release();
             soundPool = null;
         }
