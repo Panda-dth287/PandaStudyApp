@@ -131,67 +131,78 @@
             app:icon="@drawable/phone_in_talk" />
     </LinearLayout>
 
-    <GridLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:alignmentMode="alignBounds"
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:orientation="vertical">
 
-        android:columnCount="2"
-        android:rowCount="2">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:baselineAligned="false">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnAnswerA"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="64dp"
-            android:layout_columnWeight="1"
-            android:layout_margin="4dp"
-            android:text="A"
-            android:textColor="@color/on_surface"
-            app:cornerRadius="8dp"
-            app:strokeColor="@color/grey_500"
-            app:strokeWidth="2dp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAnswerA"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"  android:layout_weight="1"
+                    android:layout_margin="4dp"
+                    android:minHeight="64dp"
+                    android:text="A"
+                    android:textColor="@color/on_surface"
+                    app:cornerRadius="8dp"
+                    app:strokeColor="@color/grey_500"
+                    app:strokeWidth="2dp" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnAnswerB"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="64dp"
-            android:layout_columnWeight="1"
-            android:layout_margin="4dp"
-            android:text="B"
-            android:textColor="@color/on_surface"
-            app:cornerRadius="8dp"
-            app:strokeColor="@color/grey_500"
-            app:strokeWidth="2dp" />
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAnswerB"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"  android:layout_weight="1"
+                    android:layout_margin="4dp"
+                    android:minHeight="64dp"
+                    android:text="B"
+                    android:textColor="@color/on_surface"
+                    app:cornerRadius="8dp"
+                    app:strokeColor="@color/grey_500"
+                    app:strokeWidth="2dp" />
+            </LinearLayout>
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnAnswerC"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="64dp"
-            android:layout_columnWeight="1"
-            android:layout_margin="4dp"
-            android:text="C"
-            android:textColor="@color/on_surface"
-            app:cornerRadius="8dp"
-            app:strokeColor="@color/grey_500"
-            app:strokeWidth="2dp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:baselineAligned="false">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/btnAnswerD"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="64dp"
-            android:layout_columnWeight="1"
-            android:layout_margin="4dp"
-            android:text="D"
-            android:textColor="@color/on_surface"
-            app:cornerRadius="8dp"
-            app:strokeColor="@color/grey_500"
-            app:strokeWidth="2dp" />
-    </GridLayout>
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAnswerC"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"  android:layout_weight="1"
+                    android:layout_margin="4dp"
+                    android:minHeight="64dp"
+                    android:text="C"
+                    android:textColor="@color/on_surface"
+                    app:cornerRadius="8dp"
+                    app:strokeColor="@color/grey_500"
+                    app:strokeWidth="2dp" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnAnswerD"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"  android:layout_weight="1"
+                    android:layout_margin="4dp"
+                    android:minHeight="64dp"
+                    android:text="D"
+                    android:textColor="@color/on_surface"
+                    app:cornerRadius="8dp"
+                    app:strokeColor="@color/grey_500"
+                    app:strokeWidth="2dp" />
+            </LinearLayout>
+        </LinearLayout>
 
     </LinearLayout>
 </LinearLayout>
