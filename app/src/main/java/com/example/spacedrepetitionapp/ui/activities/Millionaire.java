@@ -172,6 +172,8 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
         isCallUsed = false;
         btnHelp5050.setEnabled(true);
         btnHelpCall.setEnabled(true);
+        btnHelp5050.setAlpha(1.0f); // Phục hồi độ sáng
+        btnHelpCall.setAlpha(1.0f); // Phục hồi độ sáng
 
         showQuestion();
     }
@@ -208,13 +210,15 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
             btn.setBackgroundTintList(ColorStateList.valueOf(android.graphics.Color.TRANSPARENT));
             btn.setEnabled(true);
         }
+        btnHelp5050.setEnabled(!is5050Used);
+        btnHelpCall.setEnabled(!isCallUsed);
     }
 
     private void handle5050() {
-        soundPool.play(sfxHelp, 1.0f, 1.0f, 0, 0, 1.0f);
-
         if(is5050Used)
             return;
+        soundPool.play(sfxHelp, 1.0f, 1.0f, 0, 0, 1.0f);
+
         is5050Used = true;
         btnHelp5050.setEnabled(false);
         btnHelp5050.setAlpha(0.5f);
@@ -225,15 +229,17 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
                 wrongButtons.add(btn);
         }
         Collections.shuffle(wrongButtons);
-        wrongButtons.get(0).setVisibility(View.INVISIBLE);
-        wrongButtons.get(1).setVisibility(View.INVISIBLE);
+        wrongButtons.get(0).setVisibility(View.GONE);
+        wrongButtons.get(0).setEnabled(false); // Khóa luôn cho chắc chắn
+        wrongButtons.get(1).setVisibility(View.GONE);
+        wrongButtons.get(1).setEnabled(false);
     }
 
     private void handleCall() {
-        soundPool.play(sfxHelp, 1.0f, 1.0f, 0, 0, 1.0f);
-
         if(isCallUsed)
             return;
+        soundPool.play(sfxHelp, 1.0f, 1.0f, 0, 0, 1.0f);
+
         isCallUsed = true;
         btnHelpCall.setEnabled(false);
         btnHelpCall.setAlpha(0.5f);
@@ -307,6 +313,9 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
             @Override
             public void run() {
                 showEndDialog("HẾT GIỜ!", "Thời gian suy nghĩ đã cạn.\nBạn nhận phần thưởng: " + tvPrize.getText().toString());
+                if (defeatPlayer != null) {
+                    defeatPlayer.start();
+                }
             }
         }, 3000);
     }
@@ -332,13 +341,12 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
                         currentIndex++;
                         showQuestion();
                     }else{
-                        showEndDialog("VÔ ĐỊCH !!", "Chúc mừng bạn đã vượt qua câu số 10 và ôm trọn tiền thưởng: " + PRIZE_POOL[9]);
+                        showEndDialog("VÔ ĐỊCH !!", "Chúc mừng bạn đã vượt qua câu số "+ String.valueOf(currentIndex+1) +" và ôm trọn tiền thưởng: " + PRIZE_POOL[currentIndex]);
                         if (bgmPlayer != null) {
                             bgmPlayer.pause();   // Tạm dừng nhạc nền kịch tính
                             bgmPlayer.seekTo(0);
                         }
                         if (victoryPlayer != null) {
-                            victoryPlayer.seekTo(0); // Đảm bảo nhạc chiến thắng luôn phát từ đầu
                             victoryPlayer.start();
                         }
                     }
@@ -360,7 +368,6 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
                         bgmPlayer.seekTo(0);
                     }
                     if (defeatPlayer != null) {
-                        defeatPlayer.seekTo(0); // Đảm bảo nhạc chiến thắng luôn phát từ đầu
                         defeatPlayer.start();
                     }
                 }
@@ -387,11 +394,6 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
                         if(bgmPlayer != null) {
                             bgmPlayer.start(); // Lúc này dùng start() vô tư vì nó chỉ đang bị pause
                         }
-
-                        btnHelp5050.setEnabled(true);
-                        btnHelpCall.setEnabled(true);
-                        btnHelp5050.setAlpha(1.0f);
-                        btnHelpCall.setAlpha(1.0f);
                     }
                 })
                 .setNegativeButton("Thoát", new DialogInterface.OnClickListener() {
@@ -416,6 +418,8 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
         for (MaterialButton btn : answerButtons) {
             btn.setEnabled(false);
         }
+        btnHelpCall.setEnabled(false);
+        btnHelp5050.setEnabled(false);
     }
 
     @Override
@@ -428,6 +432,16 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
             bgmPlayer.stop();
             bgmPlayer.release();
             bgmPlayer = null;
+        }
+        if (victoryPlayer != null) {
+            victoryPlayer.stop();
+            victoryPlayer.release();
+            victoryPlayer = null;
+        }
+        if (defeatPlayer != null) {
+            defeatPlayer.stop();
+            defeatPlayer.release();
+            defeatPlayer = null;
         }
         if (soundPool != null) {
             soundPool.release();
