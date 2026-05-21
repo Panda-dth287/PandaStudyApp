@@ -7,7 +7,9 @@ import android.widget.Toast;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.models.Flashcard;
 import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.SetOptions;
 
 import java.util.HashMap;
@@ -27,15 +29,17 @@ public class SyncService {
                 .collection("Topics").document(topicId).delete();
     }
 
-    public static void pushTopicRemote(String userId, String topicId, String topicName, int totalCards){
+    public static void pushTopicRemote(String userId, String topicId, String topicName, int totalCards, String levelLabel){
         Map<String, Object> data = new HashMap<>();
         data.put("topicName", topicName);
         data.put("totalCards", totalCards);
         data.put("isDefault", 0);
+        data.put("timestamp", FieldValue.serverTimestamp()); // Đã chuẩn bằng giờ Server
+        data.put("levelLabel", levelLabel);
 
         dbCloud.collection("Users").document(userId)
                 .collection("Topics").document(topicId)
-                .set(data, SetOptions.merge()); //Ghi de len du lieu, tranh xung dot
+                .set(data, SetOptions.merge());
     }
 
     public static void pushProgressRemote(String userId, Flashcard flashcard){
@@ -45,6 +49,7 @@ public class SyncService {
         data.put("level", flashcard.getLevel());
         data.put("nextReviewDate", flashcard.getNextReviewDate());
         data.put("status", flashcard.getStatus());
+        data.put("timestamp", FieldValue.serverTimestamp()); // Đã chuẩn bằng giờ Server
 
         if(flashcard.getCardId() != null && !flashcard.getCardId().startsWith("card_")){
             data.put("frontWord", flashcard.getFrontWord());
@@ -58,57 +63,106 @@ public class SyncService {
 
         dbCloud.collection("Users").document(userId)
                 .collection("UserProgress").document(flashcard.getCardId())
-                .set(data, SetOptions.merge()); //Ghi de len du lieu, tranh xung dot
+                .set(data, SetOptions.merge());
     }
 
     public static void pullAllDataFromCloud(String userId, Context context, Runnable onFinished){
         DatabaseHelper dbLocal = DatabaseHelper.getInstance(context);
-        dbCloud.collection("Users").document(userId)
-                .collection("Topics").get().addOnSuccessListener(queryDocumentSnapshots -> {
-                    for(DocumentSnapshot doc : queryDocumentSnapshots){
-                        if(doc.contains("totalCards")){
-                            dbLocal.inserTopicFromCloud(doc.getId(), doc.getString("topicName"),
-                                    doc.getLong("totalCards").intValue(), userId);
+        long lastSyncTime = dbLocal.getLastSyncTime(userId);
+
+        // 1. Tạo mảng 1 phần tử để giữ giá trị timestamp lớn nhất thực sự kéo về được
+        final long[] maxTimestampFetched = {lastSyncTime};
+
+        // 2. Chuyển đổi lastSyncTime sang java.util.Date để tương thích với ServerTimestamp của Firestore
+        java.util.Date lastSyncDate = new java.util.Date(lastSyncTime);
+
+        Query topicQuery = dbCloud.collection("Users").document(userId).collection("Topics");
+        if(lastSyncTime > 0){
+            topicQuery = topicQuery.whereGreaterThan("timestamp", lastSyncDate);
+        }
+
+        topicQuery.get().addOnSuccessListener(queryDocumentSnapshots -> {
+            boolean isTopicFromCache = queryDocumentSnapshots.getMetadata().isFromCache();
+            for(DocumentSnapshot doc : queryDocumentSnapshots){
+                // So sánh và lưu lại thời gian mới nhất từ Topic
+                if (doc.contains("timestamp") && doc.getTimestamp("timestamp") != null) {
+                    long docTimestamp = doc.getTimestamp("timestamp").toDate().getTime();
+                    if (docTimestamp > maxTimestampFetched[0]) {
+                        maxTimestampFetched[0] = docTimestamp;
+                    }
+                }
+
+                if(doc.contains("totalCards")){
+                    String levelLabel = doc.contains("levelLabel") ? doc.getString("levelLabel") : "Chủ đề của bạn";
+                    dbLocal.inserTopicFromCloud(doc.getId(), doc.getString("topicName"),
+                            doc.getLong("totalCards").intValue(), userId, levelLabel);
+                }
+            }
+
+            Query progressQuery = dbCloud.collection("Users").document(userId).collection("UserProgress");
+            if(lastSyncTime > 0){
+                progressQuery = progressQuery.whereGreaterThan("timestamp", lastSyncDate);
+            }
+            progressQuery.get().addOnSuccessListener(queryDocumentSnapshots1 -> {
+                boolean isProgressFromCache = queryDocumentSnapshots1.getMetadata().isFromCache();
+                boolean hasDataChanged = !queryDocumentSnapshots1.isEmpty() || !queryDocumentSnapshots.isEmpty();
+                for(DocumentSnapshot doc : queryDocumentSnapshots1){
+
+                    // So sánh và lưu lại thời gian mới nhất từ UserProgress
+                    if (doc.contains("timestamp") && doc.getTimestamp("timestamp") != null) {
+                        long docTimestamp = doc.getTimestamp("timestamp").toDate().getTime();
+                        if (docTimestamp > maxTimestampFetched[0]) {
+                            maxTimestampFetched[0] = docTimestamp;
                         }
                     }
 
-                    dbCloud.collection("Users").document(userId)
-                            .collection("UserProgress").get().addOnSuccessListener(queryDocumentSnapshots1 -> {
-                                for(DocumentSnapshot doc : queryDocumentSnapshots1){
-                                    String cardId = doc.getId();
-                                    Flashcard flashcard = new Flashcard();
-                                    flashcard.setCardId(cardId);
+                    String cardId = doc.getId();
+                    Flashcard flashcard = new Flashcard();
+                    flashcard.setCardId(cardId);
 
-                                    flashcard.setCorrectCount(doc.contains("correctCount") ? doc.getLong("correctCount").intValue() : 0);
-                                    flashcard.setInterval(doc.contains("interval") ? doc.getLong("interval").intValue() : 0);
-                                    flashcard.setLevel(doc.contains("level") ? doc.getLong("level").intValue() : 1);
-                                    flashcard.setNextReviewDate(doc.contains("nextReviewDate") ? doc.getLong("nextReviewDate") : 0);
-                                    flashcard.setStatus(doc.getString("status"));
+                    flashcard.setCorrectCount(doc.contains("correctCount") ? doc.getLong("correctCount").intValue() : 0);
+                    flashcard.setInterval(doc.contains("interval") ? doc.getLong("interval").intValue() : 0);
+                    flashcard.setLevel(doc.contains("level") ? doc.getLong("level").intValue() : 1);
+                    flashcard.setNextReviewDate(doc.contains("nextReviewDate") ? doc.getLong("nextReviewDate") : 0);
+                    flashcard.setStatus(doc.getString("status"));
 
-                                    if(!cardId.startsWith("card_")){
-                                        flashcard.setFrontWord(doc.getString("frontWord"));
-                                        flashcard.setWordType(doc.getString("wordType"));
-                                        flashcard.setBackMeaning(doc.getString("backMeaning"));
-                                        flashcard.setIpa(doc.getString("ipa"));
-                                        flashcard.setExample(doc.getString("example"));
-                                        flashcard.setTopicId(doc.getString("topicId"));
-                                        flashcard.setAudioUrl(doc.contains("audioUrl") ? doc.getString("audioUrl") : "");
+                    if(!cardId.startsWith("card_")){
+                        flashcard.setFrontWord(doc.getString("frontWord"));
+                        flashcard.setWordType(doc.getString("wordType"));
+                        flashcard.setBackMeaning(doc.getString("backMeaning"));
+                        flashcard.setIpa(doc.getString("ipa"));
+                        flashcard.setExample(doc.getString("example"));
+                        flashcard.setTopicId(doc.getString("topicId"));
+                        flashcard.setAudioUrl(doc.contains("audioUrl") ? doc.getString("audioUrl") : "");
 
-                                        dbLocal.insertFlashcardFromCloud(flashcard);
-                                    }
-                                    dbLocal.saveProgressFromCloud(flashcard, userId);
-                                }
-                                if(onFinished != null){
-                                    onFinished.run();
-                                }
-                                Toast.makeText(context, "Đồng bộ thành công!", Toast.LENGTH_SHORT).show();
-                            }).addOnFailureListener(e -> {
-                                Log.e("Sync", "Lỗi Pull: " + e.getMessage());
-                                if(onFinished != null) onFinished.run();
-                            });
-                }).addOnFailureListener(e -> {
-                    Log.e("Sync", "Lỗi Pull: " + e.getMessage());
-                    if(onFinished != null) onFinished.run();
-                });
+                        dbLocal.insertFlashcardFromCloud(flashcard);
+                    }
+                    dbLocal.saveProgressFromCloud(flashcard, userId);
+                }
+                dbLocal.recalculateAllTopicCards();
+                if(!isTopicFromCache && !isProgressFromCache){
+                    long safeSync = 0;
+                    if(maxTimestampFetched[0] > 10000){
+                        safeSync = maxTimestampFetched[0] - 10000;
+                    }
+                    dbLocal.updateLastSyncTime(userId, safeSync);
+                } else{
+                    Log.w("Sync", "Mạng chập chờn (Dùng Cache). Bỏ qua việc lưu mốc thời gian để tránh sót dữ liệu ở lần tải sau.");
+                }
+
+                if(onFinished != null){
+                    onFinished.run();
+                }
+                if(hasDataChanged && lastSyncTime > 0){
+                    Toast.makeText(context, "Đã cập nhật tiến trình mới!", Toast.LENGTH_SHORT).show();
+                }
+            }).addOnFailureListener(e -> {
+                Log.e("Sync", "Lỗi Pull Progress: " + e.getMessage());
+                if(onFinished != null) onFinished.run();
+            });
+        }).addOnFailureListener(e -> {
+            Log.e("Sync", "Lỗi Pull Topics: " + e.getMessage());
+            if(onFinished != null) onFinished.run();
+        });
     }
 }
