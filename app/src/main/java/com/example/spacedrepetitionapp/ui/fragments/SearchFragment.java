@@ -568,7 +568,7 @@ public class SearchFragment extends Fragment {
                         int newCount = c.getInt(0);
                         String tName = c.getString(1);
                         //lấy tên topic và tổng số từ mới sau khi cập nhật để chuẩn bị đồng bộ lên cloud
-                        SyncService.pushTopicRemote(currentUserId, targetTopicId, tName, newCount);
+                        SyncService.pushTopicRemote(currentUserId, targetTopicId, tName, newCount, "Chủ đề của bạn");
                     }
                     c.close();
                 } else {//Nếu câu lệnh thêm thất bại

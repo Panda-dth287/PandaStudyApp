@@ -18,6 +18,7 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.bumptech.glide.Glide;
 import com.example.spacedrepetitionapp.R;
@@ -41,6 +42,8 @@ public class HomeFragment extends Fragment {
     private DatabaseHelper databaseHelper;
     private FloatingActionButton fabAddTopic;
     private ImageView ivHomePanda;
+    private SwipeRefreshLayout swipeRefreshLayout;
+    private boolean isFirstSyncOnLaunch = true;
 
     public HomeFragment() {
     }
@@ -63,6 +66,7 @@ public class HomeFragment extends Fragment {
         rvTopics.setLayoutManager(new LinearLayoutManager(getContext()));
         fabAddTopic = view.findViewById(R.id.fabAddTopic);
         ivHomePanda = view.findViewById(R.id.ivHomePanda);
+        swipeRefreshLayout = view.findViewById(R.id.swipeRefreshLayout);
     }
 
     private void addEvents() {
@@ -70,6 +74,27 @@ public class HomeFragment extends Fragment {
             @Override
             public void onClick(View v) {
                 showAddTopicDialog();
+            }
+        });
+
+        swipeRefreshLayout.setOnRefreshListener(new SwipeRefreshLayout.OnRefreshListener() {
+            @Override
+            public void onRefresh() {
+                String currentUserId = FirebaseAuth.getInstance().getUid();
+                if(currentUserId != null){
+                    SyncService.pullAllDataFromCloud(currentUserId, requireContext(), new Runnable() {
+                        @Override
+                        public void run() {
+                            if(isAdded()){
+                                initData();
+                                swipeRefreshLayout.setRefreshing(false);
+                            }
+                        }
+                    });
+                }
+                else{
+                    swipeRefreshLayout.setRefreshing(false);
+                }
             }
         });
     }
@@ -144,7 +169,7 @@ public class HomeFragment extends Fragment {
                 long result = db.insert("Topic", null, values);
 
                 if (result != -1) {
-                    SyncService.pushTopicRemote(currentUserId, newTopicId, topicName, 0);
+                    SyncService.pushTopicRemote(currentUserId, newTopicId, topicName, 0, "Chủ đề của bạn");
                     Toast.makeText(getContext(), "Đã tạo chủ đề: " + topicName, Toast.LENGTH_SHORT).show();
                     dialog.dismiss();
 
@@ -232,6 +257,24 @@ public class HomeFragment extends Fragment {
     public void onResume() {
         super.onResume();
         initData();
+
+        String currentUserId = FirebaseAuth.getInstance().getUid();
+        if(currentUserId != null){
+            if(isFirstSyncOnLaunch){
+                SyncService.pullAllDataFromCloud(currentUserId, requireContext(), new Runnable() {
+                    @Override
+                    public void run() {
+                        if(isAdded()){
+                            initData();
+                            isFirstSyncOnLaunch = false;
+                        }
+                    }
+                });
+            }
+            else{
+                SyncService.pullAllDataFromCloud(currentUserId, requireContext(), null);
+            }
+        }
     }
 
     private String capitalizeEachWord(String text) { // Khôi phục hàm viết hoa chữ cái đầu

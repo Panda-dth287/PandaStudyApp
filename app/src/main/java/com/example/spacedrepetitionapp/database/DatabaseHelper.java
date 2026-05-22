@@ -293,12 +293,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             if (rows > 0) {
                 SyncService.deleteCardRemote(currentUserId, cardId); //đồng bộ hành động xóa lên cloud
                 db.execSQL("UPDATE Topic SET totalCards = MAX(0, totalCards - 1) WHERE topicId = ?", new String[]{topicId}); //cập nhật tổng số từ vào db
-                Cursor cursor = db.rawQuery("SELECT topicName, totalCards FROM Topic WHERE topicId = ?", new String[]{topicId});
+                    Cursor cursor = db.rawQuery("SELECT topicName, totalCards, levelLabel FROM Topic WHERE topicId = ?", new String[]{topicId});
                 if (cursor.moveToFirst()) {
                     String name = cursor.getString(0);
                     int count = cursor.getInt(1);
+                    String levelLabel = cursor.getString(2);
                     //Lấy dữ liệu topicName và totalCards trong db và cập nhật lên cloud
-                    SyncService.pushTopicRemote(currentUserId, topicId, name, count);
+                    SyncService.pushTopicRemote(currentUserId, topicId, name, count, levelLabel);
                 }
                 cursor.close();
             }
@@ -343,10 +344,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             db.delete("Flashcard", "topicId = ?", new String[]{topicId});
             db.execSQL("UPDATE Topic SET totalCards = 0 WHERE topicId = ?", new String[]{topicId});
             //xóa thẻ trong bảng Flashcard và đặt tổng số từ của topic về 0
-            Cursor topicCursor = db.rawQuery("SELECT topicName FROM Topic WHERE topicId = ?", new String[]{topicId});
+            Cursor topicCursor = db.rawQuery("SELECT topicName, levelLabel FROM Topic WHERE topicId = ?", new String[]{topicId});
             if (topicCursor.moveToFirst()) {
                 String topicName = topicCursor.getString(0);
-                SyncService.pushTopicRemote(currenUserId, topicId, topicName, 0);
+                String levelLabel = topicCursor.getString(1);
+                SyncService.pushTopicRemote(currenUserId, topicId, topicName, 0, levelLabel);
                 //cập nhật tổng từ = 0 lên cloud
             }
             topicCursor.close();
@@ -354,7 +356,30 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             return true;
         } catch (Exception e) { return false; } finally { db.endTransaction(); }
     }
-
+    // Hàm này quét toàn bộ bảng Topic và tự đếm số thẻ thực tế đang có trong bảng Flashcard
+    public void recalculateAllTopicCards() {
+        SQLiteDatabase db = this.getWritableDatabase();
+        String query = "UPDATE Topic SET totalCards = (" +
+                "SELECT COUNT(*) FROM Flashcard WHERE Flashcard.topicId = Topic.topicId" +
+                ")";
+        db.execSQL(query);
+    }
+    public long getLastSyncTime(String uid){ //Hieu
+        SQLiteDatabase db = this.getReadableDatabase();
+        long syncTime = 0;
+        Cursor cursor = db.rawQuery("SELECT lastSyncTime FROM User WHERE userId = ?", new String[]{uid});
+        if(cursor.moveToFirst()){
+            syncTime = cursor.getLong(0);
+        }
+        cursor.close();
+        return syncTime;
+    }
+    public void updateLastSyncTime(String uid, long newSyncTime){ //Hieu
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put("lastSyncTime", newSyncTime);
+        db.update("User", values, "userId = ?", new String[]{uid});
+    }
     public void saveProgressFromCloud(Flashcard flashcard, String userId){ //Hieu
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues v = new ContentValues();
@@ -384,7 +409,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.insertWithOnConflict("Flashcard", null, values, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
-    public void inserTopicFromCloud(String id, String name, int count, String userId){ //Hieu
+    public void inserTopicFromCloud(String id, String name, int count, String userId, String levelLabel){ //Hieu
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put("topicId", id);
@@ -392,6 +417,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put("totalCards", count);
         values.put("isDefault", 0);
         values.put("userId", userId);
+        values.put("levelLabel", levelLabel);
         db.insertWithOnConflict("Topic", null, values, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
