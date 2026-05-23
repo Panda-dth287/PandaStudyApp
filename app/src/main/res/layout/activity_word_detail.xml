@@ -30,5 +30,13 @@
         android:layout_marginTop="40dp"
         android:alpha="0.5"
         android:textStyle="italic" />
+    <ListView
+        android:id="@+id/lvWords"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_marginTop="16dp"
+        android:divider="#E2E8F0"
+        android:dividerHeight="1dp"
+        android:padding="8dp" />
 
 </LinearLayout>
