@@ -8,7 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.database.Cursor;
-import android.database.sqlite.SQLiteDatabase;
+
 import android.os.Build;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -20,6 +20,7 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
+import android.widget.RelativeLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -54,6 +55,7 @@ public class ProfileFragment extends Fragment {
     private LinearLayout llCustomLimitInput;
     private EditText etCustomLimit;
     private Button btnSaveCustomLimit;
+    private RelativeLayout layoutReminderContainer;
 
     private static final String PREF_NAME = "AppSettings";
     private static final String KEY_DAILY_LIMIT = "daily_limit";
@@ -86,6 +88,7 @@ public class ProfileFragment extends Fragment {
         llCustomLimitInput = view.findViewById(R.id.llCustomLimitInput);
         etCustomLimit = view.findViewById(R.id.etCustomLimit);
         btnSaveCustomLimit = view.findViewById(R.id.btnSaveCustomLimit);
+        layoutReminderContainer = view.findViewById(R.id.layoutReminderContainer);
     }
 
     public void addEvents() {
@@ -147,7 +150,7 @@ public class ProfileFragment extends Fragment {
             }
         });
 
-        tvReminderTime.setOnClickListener(new View.OnClickListener() { //Hieu
+        layoutReminderContainer.setOnClickListener(new View.OnClickListener() { //Hieu
             @Override
             public void onClick(View v) {
                 //Lay gio cu trong AppSetting ra de hien thi len dong ho

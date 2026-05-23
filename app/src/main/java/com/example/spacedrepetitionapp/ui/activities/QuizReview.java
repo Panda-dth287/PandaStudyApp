@@ -6,11 +6,13 @@ import android.content.res.ColorStateList;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.speech.tts.TextToSpeech;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
@@ -31,6 +33,7 @@ import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.algorithm.PSR;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.models.Flashcard;
+import com.example.spacedrepetitionapp.utils.KeyboardUtils;
 import com.google.firebase.auth.FirebaseAuth;
 
 import java.io.File;
@@ -238,7 +241,7 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         btnSubmitTyping.setOnClickListener(new View.OnClickListener() {//bắt sự kiện nút nộp
             @Override
             public void onClick(View v) {
-                hideKeyboard();
+                KeyboardUtils.hideKeyboard(QuizReview.this);
                 String userAnswer = etTypingAnswer.getText().toString().trim();
                 boolean isCorrect = userAnswer.equalsIgnoreCase(card.getFrontWord());
                 handleAnswer(isCorrect, btnSubmitTyping);//xử lý câu trả lời của người dùng
@@ -443,16 +446,6 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         btnSubmitTyping.setEnabled(false);
     }
 
-    private void hideKeyboard() {
-        View view = this.getCurrentFocus();
-        if (view != null) {
-            InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (imm != null) {
-                imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
-            }
-        }
-    }
-
     @Override
     public void onInit(int status) {
         if (status == TextToSpeech.SUCCESS) {
@@ -476,5 +469,20 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
             mediaPlayer = null;
         }
         super.onDestroy();
+    }
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if(ev.getAction() == MotionEvent.ACTION_DOWN){
+            View view = getCurrentFocus();
+            if(view instanceof EditText){
+                Rect outRect = new Rect();
+                view.getGlobalVisibleRect(outRect);
+                if(!outRect.contains((int) ev.getRawX(), (int) ev.getRawX())){
+                    KeyboardUtils.hideKeyboard(this);
+                    view.clearFocus();
+                }
+            }
+        }
+        return super.dispatchTouchEvent(ev);
     }
 }

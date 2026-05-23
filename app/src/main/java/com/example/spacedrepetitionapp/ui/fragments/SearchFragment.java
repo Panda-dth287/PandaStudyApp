@@ -1,5 +1,6 @@
 package com.example.spacedrepetitionapp.ui.fragments;
 
+import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.content.ContentValues;
 import android.content.Context;
@@ -46,6 +47,7 @@ import com.example.spacedrepetitionapp.api.DatamuseResponse;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.models.Flashcard;
 import com.example.spacedrepetitionapp.services.SyncService;
+import com.example.spacedrepetitionapp.utils.KeyboardUtils;
 import com.google.firebase.auth.FirebaseAuth;
 
 import org.json.JSONArray;
@@ -92,9 +94,14 @@ public class SearchFragment extends Fragment {
         return inflater.inflate(R.layout.fragment_search, container, false);
     }
 
+    @SuppressLint("ClickableViewAccessibility")
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+        view.setOnTouchListener((v, event) -> {
+            KeyboardUtils.hideKeyboard(getActivity());
+            return false;
+        });
 
         ViewCompat.setOnApplyWindowInsetsListener(view.findViewById(R.id.fragment_search), (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
@@ -137,7 +144,7 @@ public class SearchFragment extends Fragment {
                         lvSuggestions.setVisibility(View.GONE);
                         performSearch(query);
                         v.setText("");
-                        hideKeyboard();
+                        KeyboardUtils.hideKeyboard(getActivity());
                     }
                     return true;
                 }
@@ -191,7 +198,7 @@ public class SearchFragment extends Fragment {
                 lvSuggestions.setVisibility(View.GONE);//ẩn list view các gợi ý đi
                 performSearch(selectedWord);
                 etSearchWord.setText("");
-                hideKeyboard();
+                KeyboardUtils.hideKeyboard(getActivity());
             }
         });
     }
@@ -358,15 +365,7 @@ public class SearchFragment extends Fragment {
             }
         });
     }
-    private void hideKeyboard(){
-        View view = getActivity().getCurrentFocus(); //tìm nơi mà con trỏ đang nhấp nháy
-        if(view != null){
-            InputMethodManager imm = (InputMethodManager) getActivity().getSystemService(Context.INPUT_METHOD_SERVICE);//xin quyền điều khiên bàn phím
-            if(imm != null){//nếu được cấp quyền
-                imm.hideSoftInputFromWindow(view.getWindowToken(), 0); //ẩn bàn phím
-            }
-        }
-    }
+
     private void playAudio(String audioUrl) {
         try {
             if (mediaPlayer != null) {
