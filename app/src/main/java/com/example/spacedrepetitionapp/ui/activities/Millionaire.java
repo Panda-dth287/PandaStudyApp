@@ -13,6 +13,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -122,8 +123,6 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
 
     private void setupAudio() {
         bgmPlayer = MediaPlayer.create(this, R.raw.nhac_nen_millionaire);
-        victoryPlayer = MediaPlayer.create(this, R.raw.altp_winning);
-        defeatPlayer = MediaPlayer.create(this, R.raw.altp_losing);
 
         if (bgmPlayer != null) {
             bgmPlayer.setLooping(true);
@@ -205,7 +204,7 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
     }
 
     private void resetButtonStyles() {
-        for (MaterialButton btn : answerButtons){
+        for (MaterialButton btn : answerButtons) {
             btn.setTextColor(getResources().getColor(R.color.on_surface));
             btn.setBackgroundTintList(ColorStateList.valueOf(android.graphics.Color.TRANSPARENT));
             btn.setEnabled(true);
@@ -215,7 +214,7 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
     }
 
     private void handle5050() {
-        if(is5050Used)
+        if (is5050Used)
             return;
         soundPool.play(sfxHelp, 1.0f, 1.0f, 0, 0, 1.0f);
 
@@ -224,8 +223,8 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
         btnHelp5050.setAlpha(0.5f);
 
         List<MaterialButton> wrongButtons = new ArrayList<>();
-        for(MaterialButton btn : answerButtons){
-            if(!btn.getTag().toString().equals(correctAnsswer))
+        for (MaterialButton btn : answerButtons) {
+            if (!btn.getTag().toString().equals(correctAnsswer))
                 wrongButtons.add(btn);
         }
         Collections.shuffle(wrongButtons);
@@ -236,7 +235,7 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
     }
 
     private void handleCall() {
-        if(isCallUsed)
+        if (isCallUsed)
             return;
         soundPool.play(sfxHelp, 1.0f, 1.0f, 0, 0, 1.0f);
 
@@ -313,6 +312,7 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
             @Override
             public void run() {
                 showEndDialog("HẾT GIỜ!", "Thời gian suy nghĩ đã cạn.\nBạn nhận phần thưởng: " + tvPrize.getText().toString());
+                defeatPlayer = MediaPlayer.create(Millionaire.this, R.raw.altp_losing);
                 if (defeatPlayer != null) {
                     defeatPlayer.start();
                 }
@@ -337,22 +337,23 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
             new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
                 @Override
                 public void run() {
-                    if(currentIndex < quizWordsList.size()-1){
+                    if (currentIndex < quizWordsList.size() - 1) {
                         currentIndex++;
                         showQuestion();
-                    }else{
-                        showEndDialog("VÔ ĐỊCH !!", "Chúc mừng bạn đã vượt qua câu số "+ String.valueOf(currentIndex+1) +" và ôm trọn tiền thưởng: " + PRIZE_POOL[currentIndex]);
+                    } else {
+                        showEndDialog("VÔ ĐỊCH !!", "Chúc mừng bạn đã vượt qua câu số " + String.valueOf(currentIndex + 1) + " và ôm trọn tiền thưởng: " + PRIZE_POOL[currentIndex]);
                         if (bgmPlayer != null) {
                             bgmPlayer.pause();   // Tạm dừng nhạc nền kịch tính
                             bgmPlayer.seekTo(0);
                         }
+                        victoryPlayer = MediaPlayer.create(Millionaire.this, R.raw.altp_winning);
                         if (victoryPlayer != null) {
                             victoryPlayer.start();
                         }
                     }
                 }
             }, 1500);
-        }else{
+        } else {
             soundPool.play(sfxWrong, 1.0f, 1.0f, 0, 0, 1.0f);
             clickedButton.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(R.color.color_again)));
             clickedButton.setTextColor(getResources().getColor(R.color.white));
@@ -367,6 +368,7 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
                         bgmPlayer.pause();   // Tạm dừng nhạc nền kịch tính
                         bgmPlayer.seekTo(0);
                     }
+                    defeatPlayer = MediaPlayer.create(Millionaire.this, R.raw.altp_losing);
                     if (defeatPlayer != null) {
                         defeatPlayer.start();
                     }
@@ -375,37 +377,69 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
         }
     }
 
-    private void showEndDialog(String title, String message){
-        new AlertDialog.Builder(this).setTitle(title).setMessage(message).setCancelable(false)
-                .setPositiveButton("Chơi hiệp mới", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        loadSessionWords();
-                        if(victoryPlayer != null) {
-                            victoryPlayer.pause(); // Tạm dừng nhạc chiến thắng
-                            victoryPlayer.seekTo(0);
-                        }
+    private void showEndDialog(String title, String message) {
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_millionaire_end, null);
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setView(dialogView);
+        builder.setCancelable(false);
 
-                        if(defeatPlayer != null) {
-                            defeatPlayer.pause(); // Tạm dừng nhạc chiến thắng
-                            defeatPlayer.seekTo(0);
-                        }
+        AlertDialog alertDialog = builder.create();
+        if (alertDialog.getWindow() != null) {
+            alertDialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
 
-                        if(bgmPlayer != null) {
-                            bgmPlayer.start(); // Lúc này dùng start() vô tư vì nó chỉ đang bị pause
-                        }
-                    }
-                })
-                .setNegativeButton("Thoát", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        finish();
-                    }
-                })
-                .show();
+        TextView tvDialogTitle = dialogView.findViewById(R.id.tvDialogTitle), tvDialogMessage = dialogView.findViewById(R.id.tvDialogMessage);
+        MaterialButton btnPlayAgain = dialogView.findViewById(R.id.btnPlayAgain), btnExit = dialogView.findViewById(R.id.btnExit);
+        ImageView imgPandaResult = dialogView.findViewById(R.id.imgPandaResult);
+        LinearLayout layoutHeader = dialogView.findViewById(R.id.layoutHeader);
+
+        tvDialogTitle.setText(title);
+        tvDialogMessage.setText(message);
+
+        if (title.equals("GAME OVER") || title.equals("HẾT GIỜ!")) {
+            layoutHeader.setBackgroundResource(R.color.color_again);
+            btnPlayAgain.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(R.color.color_again)));
+            imgPandaResult.setImageResource(R.drawable.panda_sad);
+        } else {
+            layoutHeader.setBackgroundResource(R.color.primary);
+            btnPlayAgain.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(R.color.primary)));
+            imgPandaResult.setImageResource(R.drawable.panda_happy);
+        }
+
+        btnPlayAgain.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                alertDialog.dismiss();
+                loadSessionWords();
+
+                if (victoryPlayer != null) {
+                    victoryPlayer.release();
+                    victoryPlayer = null;
+                }
+
+                if (defeatPlayer != null) {
+                    defeatPlayer.release();
+                    defeatPlayer = null;
+                }
+
+                if (bgmPlayer != null) {
+                    bgmPlayer.start(); // Lúc này dùng start() vô tư vì nó chỉ đang bị pause
+                }
+
+            }
+        });
+        btnExit.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                alertDialog.dismiss();
+                finish();
+            }
+        });
+
+        alertDialog.show();
     }
 
-    private void highlightCorrectAnswer(){
+    private void highlightCorrectAnswer() {
         for (MaterialButton btn : answerButtons) {
             if (btn.getTag().equals(correctAnsswer)) {
                 btn.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(R.color.primary)));
