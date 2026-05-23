@@ -1,5 +1,6 @@
 package com.example.spacedrepetitionapp.ui.fragments;
 
+import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.content.ContentValues;
 import android.content.DialogInterface;
@@ -7,6 +8,7 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -26,6 +28,7 @@ import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.models.Topic;
 import com.example.spacedrepetitionapp.services.SyncService;
 import com.example.spacedrepetitionapp.ui.adapters.TopicAdapter;
+import com.example.spacedrepetitionapp.utils.KeyboardUtils;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.auth.FirebaseAuth;
@@ -114,6 +117,16 @@ public class HomeFragment extends Fragment {
         TextInputEditText etTopicName = dialogView.findViewById(R.id.etTopicName);
         Button btnCancel = dialogView.findViewById(R.id.btnCancelTopic);
         Button btnSave = dialogView.findViewById(R.id.btnSaveTopic);
+
+        dialogView.setOnTouchListener(new View.OnTouchListener() {
+            @SuppressLint("ClickableViewAccessibility")
+            @Override
+            public boolean onTouch(View v, MotionEvent event) {
+                KeyboardUtils.hideKeyboard(etTopicName, getContext());
+                etTopicName.clearFocus();
+                return false;
+            }
+        });
 
         btnCancel.setOnClickListener(new View.OnClickListener() {
             @Override

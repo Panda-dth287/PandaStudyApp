@@ -15,7 +15,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="24dp"
+            android:layout_marginBottom="16dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -63,7 +63,7 @@
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="32dp"
+            android:layout_marginBottom="16dp"
             app:cardBackgroundColor="@color/primary"
             app:cardCornerRadius="16dp"
             app:cardElevation="4dp">
@@ -204,9 +204,13 @@
             app:cardCornerRadius="12dp">
 
             <RelativeLayout
+                android:id="@+id/layoutReminderContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:padding="16dp">
+                android:padding="16dp"
+                android:background="?attr/selectableItemBackground"
+                android:clickable="true"
+                android:focusable="true">
 
                 <TextView
                     android:id="@+id/lblReminder"
@@ -237,12 +241,15 @@
 
         <Button
             android:id="@+id/btnLogout"
-            style="@style/Widget.MaterialComponents.Button.TextButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="Đăng xuất"
-            android:textColor="@color/color_again" />
+            android:layout_marginTop="2dp"
+            android:layout_marginBottom="24dp"
+            android:text="ĐĂNG XUẤT"
+            android:textColor="@color/white"
+            app:backgroundTint="@color/color_again"
+            app:cornerRadius="20dp"
+            android:textStyle="bold" />
 
     </LinearLayout>
 </ScrollView>
