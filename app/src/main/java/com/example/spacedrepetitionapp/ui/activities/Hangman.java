@@ -2,10 +2,12 @@ package com.example.spacedrepetitionapp.ui.activities;
 
 import android.app.AlertDialog;
 import android.content.DialogInterface;
+import android.content.res.ColorStateList;
 import android.database.Cursor;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.media.AudioAttributes;
+import android.media.MediaPlayer;
 import android.media.SoundPool;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -51,6 +53,7 @@ public class Hangman extends AppCompatActivity {
 
     private SoundPool soundPool;
     private int sfxWin, sfxLose, sfxWrong, sfxCorrect, sfxPluck;
+    private MediaPlayer bgm;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -65,7 +68,7 @@ public class Hangman extends AppCompatActivity {
 
         findViews();
         addEvents();
-        setupSoundPool();
+        setupAudio();
         loadSessionWord();
     }
 
@@ -87,7 +90,7 @@ public class Hangman extends AppCompatActivity {
         });
     }
 
-    private void setupSoundPool() {
+    private void setupAudio() {
         AudioAttributes audioAttributes = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
         soundPool = new SoundPool.Builder().setMaxStreams(5).setAudioAttributes(audioAttributes).build();
 
@@ -96,6 +99,12 @@ public class Hangman extends AppCompatActivity {
         sfxWrong = soundPool.load(this, R.raw.sfx_wrong, 1);
         sfxCorrect = soundPool.load(this, R.raw.sfx_correct, 1);
         sfxPluck = soundPool.load(this, R.raw.sfx_pop, 1);
+
+        bgm = MediaPlayer.create(this, R.raw.hangman_bgm);
+        if(bgm!=null){
+            bgm.setLooping(true);
+            bgm.start();
+        }
     }
 
     private void loadSessionWord() {
@@ -279,30 +288,98 @@ public class Hangman extends AppCompatActivity {
             gridKeyboard.getChildAt(i).setEnabled(false);
         }
 
+        boolean isWin = title.equals("ĐÚNG RỒI!");
         boolean isEnd = (currentIndex == sessionWordsList.size() - 1);
-        String temp = (isEnd) ? "Chơi hiệp mới" : "Kế tiếp";
-        new AlertDialog.Builder(this)
-                .setTitle(isEnd ? "HOÀN THÀNH HIỆP CHƠI!!" : title)
-                .setMessage(message + (isEnd ? "\n\nBạn đã xong 10 từ. Tiếp tục chứ?" : ""))
-                .setCancelable(false)
-                .setPositiveButton(temp, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        if (isEnd)
-                            loadSessionWord();
-                        else {
-                            currentIndex++;
-                            startNewGame();
-                        }
-                    }
-                })
-                .setNegativeButton("Quay lại", new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        finish();
-                    }
-                })
-                .show();
+
+        String btnPositiveText;
+        String finalTitle;
+        String finalMessage = message;
+
+        if(!isWin){
+            //Trường hợp trả lời sai
+            finalTitle = "GAME OVER";
+            btnPositiveText = "Chơi lại từ đầu";
+        }else{
+            //Trường hợp trả lời đúng
+            if(isEnd){
+                //Xong 10 câu
+                finalTitle = "HOÀN THÀNH HIỆP CHƠI!!";
+                finalMessage += "\nBạn đã xong 10 từ. Tiếp tục chứ?";
+                btnPositiveText = "Chơi hiệp mới";
+            }else {
+                //Chưa xong 10 câu
+                finalTitle = "ĐÚNG RỒI!";
+                btnPositiveText = "Câu kế tiếp";
+            }
+        }
+
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_hangman_end, null);
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setView(dialogView);
+        builder.setCancelable(false);
+
+        AlertDialog alertDialog = builder.create();
+        if(alertDialog.getWindow() != null){
+            alertDialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        LinearLayout layoutHeader = dialogView.findViewById(R.id.layoutHeader);
+        TextView tvDialogTitle = dialogView.findViewById(R.id.tvDialogTitle);
+        ImageView imgPandaResult = dialogView.findViewById(R.id.imgPandaResult);
+        TextView tvDialogMessage = dialogView.findViewById(R.id.tvDialogMessage);
+        MaterialButton btnExit = dialogView.findViewById(R.id.btnExit);
+        MaterialButton btnNext = dialogView.findViewById(R.id.btnNext);
+
+        tvDialogTitle.setText(finalTitle);
+        tvDialogMessage.setText(finalMessage);
+        btnNext.setText(btnPositiveText);
+
+        if (!isWin) {
+            // Thua: Header đỏ, Gấu buồn
+            layoutHeader.setBackgroundResource(R.color.color_again);
+            imgPandaResult.setImageResource(R.drawable.panda_sad);
+            btnNext.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(R.color.color_again)));
+
+        } else if (isEnd) {
+            // Thắng + Vượt qua câu 10: Header Xanh, Gấu vui
+            layoutHeader.setBackgroundResource(R.color.primary);
+            imgPandaResult.setImageResource(R.drawable.panda_happy);
+            btnNext.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(R.color.primary)));
+
+        } else {
+            // Thắng câu lẻ: Header xanh dương
+            layoutHeader.setBackgroundResource(R.color.color_good);
+            imgPandaResult.setImageResource(R.drawable.panda_like);
+            btnNext.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(R.color.color_good)));
+        }
+
+        btnNext.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                alertDialog.dismiss();
+                if (!isWin) {
+                    // NẾU THUA -> Gọi loadSessionWord() để làm mới từ câu 1
+                    loadSessionWord();
+                } else if (isEnd) {
+                    // NẾU THẮNG + HẾT 10 CẦU -> Tải 10 câu mới
+                    loadSessionWord();
+                } else {
+                    // NẾU THẮNG + CHƯA HẾT -> Chuyển câu tiếp theo
+                    currentIndex++;
+                    startNewGame();
+                }
+            }
+        });
+
+        btnExit.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                alertDialog.dismiss();
+                finish();
+            }
+        });
+
+        alertDialog.show();
     }
 
     @Override
@@ -311,6 +388,11 @@ public class Hangman extends AppCompatActivity {
         if (soundPool != null) {
             soundPool.release();
             soundPool = null;
+        }
+        if(bgm != null){
+            bgm.stop();
+            bgm.release();
+            bgm = null;
         }
     }
 }
