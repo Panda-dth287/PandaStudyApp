@@ -29,6 +29,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     private static final int db_version = 5;
     private Context mContext;
     private static DatabaseHelper instance;
+
     //Tao 1 doi tuong duy nhat ket noi voi DB
     //Dung synchronized de dam bao an toan khi nhieu luong cung truy cap DB mot luc
     public static synchronized DatabaseHelper getInstance(Context context){ //Hieu
@@ -78,6 +79,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.execSQL("DROP TABLE IF EXISTS User");
         onCreate(db);
     }
+
     private String loadJSONFromAsset(String fileName){ //Hieu
         StringBuilder content = new StringBuilder();
         try(InputStream is = mContext.getAssets().open(fileName)){
@@ -88,69 +90,71 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         } catch (IOException ex) { ex.printStackTrace(); }
         return null;
     }
+
     private void seedData(SQLiteDatabase db) { //Hieu
         String[] levels = {"b", "i", "a"};
         for (String lv: levels){
-           try{
-               String label = "";
-               if(lv.equals("b")){
-                   label = "Trình độ A (Cơ bản)";
-               }
-               else if(lv.equals("i")){
-                   label = "Trình độ B (Trung cấp)";
-               }
-               else label = "Trình độ C (Cao cấp)";
+            try{
+                String label = "";
+                if(lv.equals("b")){
+                    label = "Trình độ A (Cơ bản)";
+                }
+                else if(lv.equals("i")){
+                    label = "Trình độ B (Trung cấp)";
+                }
+                else label = "Trình độ C (Cao cấp)";
 
-               String topicJSON = loadJSONFromAsset("topics_" + lv + ".json");
-               if(topicJSON != null){
-                   JSONArray topics = new JSONArray(topicJSON);
-                   for (int i = 0; i < topics.length(); i++) {
-                       JSONObject obj = topics.getJSONObject(i);
-                       ContentValues v = new ContentValues();
-                       v.put("topicId", obj.getString("topicId"));
-                       v.put("topicName", obj.getString("topicName"));
-                       v.put("isDefault", obj.getBoolean("isDefault") ? 1 : 0);
-                       v.put("totalCards", obj.getInt("totalCards"));
-                       v.put("userId", obj.getString("userId"));
-                       v.put("levelLabel", label);
-                       db.insert("Topic", null, v);
-                   }
-               }
+                String topicJSON = loadJSONFromAsset("topics_" + lv + ".json");
+                if(topicJSON != null){
+                    JSONArray topics = new JSONArray(topicJSON);
+                    for (int i = 0; i < topics.length(); i++) {
+                        JSONObject obj = topics.getJSONObject(i);
+                        ContentValues v = new ContentValues();
+                        v.put("topicId", obj.getString("topicId"));
+                        v.put("topicName", obj.getString("topicName"));
+                        v.put("isDefault", obj.getBoolean("isDefault") ? 1 : 0);
+                        v.put("totalCards", obj.getInt("totalCards"));
+                        v.put("userId", obj.getString("userId"));
+                        v.put("levelLabel", label);
+                        db.insert("Topic", null, v);
+                    }
+                }
 
-               String flashcardJSON = loadJSONFromAsset("flashcards_" + lv + ".json");
-               if(flashcardJSON != null){
-                   JSONArray cards = new JSONArray(flashcardJSON);
-                   for (int i = 0; i < cards.length(); i++) {
-                       JSONObject obj = cards.getJSONObject(i);
+                String flashcardJSON = loadJSONFromAsset("flashcards_" + lv + ".json");
+                if(flashcardJSON != null){
+                    JSONArray cards = new JSONArray(flashcardJSON);
+                    for (int i = 0; i < cards.length(); i++) {
+                        JSONObject obj = cards.getJSONObject(i);
 
-                       ContentValues cardValues = new ContentValues();
-                       cardValues.put("cardId", obj.getString("cardId"));
-                       cardValues.put("frontWord", obj.getString("frontWord"));
-                       cardValues.put("backMeaning", obj.getString("backMeaning"));
-                       cardValues.put("ipa", obj.getString("ipa"));
-                       cardValues.put("wordType", obj.getString("wordType"));
-                       cardValues.put("example", obj.getString("example"));
-                       cardValues.put("topicId", obj.getString("topicId"));
-                       cardValues.put("audioUrl", obj.has("audioUrl") ? obj.getString("audioUrl") : "");
-                       db.insert("Flashcard", null, cardValues);
+                        ContentValues cardValues = new ContentValues();
+                        cardValues.put("cardId", obj.getString("cardId"));
+                        cardValues.put("frontWord", obj.getString("frontWord"));
+                        cardValues.put("backMeaning", obj.getString("backMeaning"));
+                        cardValues.put("ipa", obj.getString("ipa"));
+                        cardValues.put("wordType", obj.getString("wordType"));
+                        cardValues.put("example", obj.getString("example"));
+                        cardValues.put("topicId", obj.getString("topicId"));
+                        cardValues.put("audioUrl", obj.has("audioUrl") ? obj.getString("audioUrl") : "");
+                        db.insert("Flashcard", null, cardValues);
 
-                       ContentValues progressValues = new ContentValues();
-                       progressValues.put("userId", "SYSTEM");
-                       progressValues.put("cardId", obj.getString("cardId"));
-                       progressValues.put("nextReviewDate", obj.getLong("nextReviewDate"));
-                       progressValues.put("correctCount", obj.getInt("correctCount"));
-                       progressValues.put("level", obj.getInt("level"));
-                       progressValues.put("interval", obj.getInt("interval"));
-                       progressValues.put("status", obj.getString("status"));
-                       progressValues.put("isSynced", obj.getInt("isSynced"));
-                       db.insert("UserProgress", null, progressValues);
-                   }
-               }
-           } catch (Exception e) {
-               e.printStackTrace();
-           }
+                        ContentValues progressValues = new ContentValues();
+                        progressValues.put("userId", "SYSTEM");
+                        progressValues.put("cardId", obj.getString("cardId"));
+                        progressValues.put("nextReviewDate", obj.getLong("nextReviewDate"));
+                        progressValues.put("correctCount", obj.getInt("correctCount"));
+                        progressValues.put("level", obj.getInt("level"));
+                        progressValues.put("interval", obj.getInt("interval"));
+                        progressValues.put("status", obj.getString("status"));
+                        progressValues.put("isSynced", obj.getInt("isSynced"));
+                        db.insert("UserProgress", null, progressValues);
+                    }
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
         }
     }
+
     public Map<String, List<Topic>> getTopicsGroupedByLevel(String currentUserId) { // Hieu
         Map<String, List<Topic>> groupedData = new LinkedHashMap<>();
         SQLiteDatabase db = this.getReadableDatabase();
@@ -293,7 +297,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             if (rows > 0) {
                 SyncService.deleteCardRemote(currentUserId, cardId); //đồng bộ hành động xóa lên cloud
                 db.execSQL("UPDATE Topic SET totalCards = MAX(0, totalCards - 1) WHERE topicId = ?", new String[]{topicId}); //cập nhật tổng số từ vào db
-                    Cursor cursor = db.rawQuery("SELECT topicName, totalCards, levelLabel FROM Topic WHERE topicId = ?", new String[]{topicId});
+                Cursor cursor = db.rawQuery("SELECT topicName, totalCards, levelLabel FROM Topic WHERE topicId = ?", new String[]{topicId});
                 if (cursor.moveToFirst()) {
                     String name = cursor.getString(0);
                     int count = cursor.getInt(1);
@@ -356,6 +360,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             return true;
         } catch (Exception e) { return false; } finally { db.endTransaction(); }
     }
+
     // Hàm này quét toàn bộ bảng Topic và tự đếm số thẻ thực tế đang có trong bảng Flashcard
     public void recalculateAllTopicCards() {
         SQLiteDatabase db = this.getWritableDatabase();
@@ -364,6 +369,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 ")";
         db.execSQL(query);
     }
+
     public long getLastSyncTime(String uid){ //Hieu
         SQLiteDatabase db = this.getReadableDatabase();
         long syncTime = 0;
@@ -374,12 +380,14 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         cursor.close();
         return syncTime;
     }
+
     public void updateLastSyncTime(String uid, long newSyncTime){ //Hieu
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put("lastSyncTime", newSyncTime);
         db.update("User", values, "userId = ?", new String[]{uid});
     }
+
     public void saveProgressFromCloud(Flashcard flashcard, String userId){ //Hieu
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues v = new ContentValues();
@@ -472,6 +480,40 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             cursor.close();
             return count;
         }
+    }
+
+    public List<String> getWordsByLevel(String currentUserId, int levelValue) { // Hung
+        List<String> wordList = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+        String query;
+        Cursor cursor;
+
+        if (levelValue == 0) {
+            query = "SELECT F.frontWord FROM Flashcard F " +
+                    "JOIN Topic T ON F.topicId = T.topicId " +
+                    "LEFT JOIN UserProgress P ON F.cardId = P.cardId AND P.userId = ? " +
+                    "WHERE (T.userId = ? OR T.userId = 'SYSTEM') " +
+                    "AND (P.cardId IS NULL OR P.status = 'New' OR P.level = 0)";
+            cursor = db.rawQuery(query, new String[]{currentUserId, currentUserId});
+        } else if (levelValue >= 1 && levelValue <= 4) {
+            query = "SELECT F.frontWord FROM UserProgress P " +
+                    "JOIN Flashcard F ON P.cardId = F.cardId " +
+                    "WHERE P.userId = ? AND P.level = ? AND P.status = 'Learning'";
+            cursor = db.rawQuery(query, new String[]{currentUserId, String.valueOf(levelValue)});
+        } else {
+            query = "SELECT F.frontWord FROM UserProgress P " +
+                    "JOIN Flashcard F ON P.cardId = F.cardId " +
+                    "WHERE P.userId = ? AND P.level >= 5";
+            cursor = db.rawQuery(query, new String[]{currentUserId});
+        }
+
+        if (cursor.moveToFirst()) {
+            do {
+                wordList.add(cursor.getString(0)); // Lấy mặt chữ (frontWord) thêm vào mảng
+            } while (cursor.moveToNext());
+        }
+        cursor.close();
+        return wordList;
     }
 
     public List<String> getWrongMeanings(int limit, String correctMeaning){
