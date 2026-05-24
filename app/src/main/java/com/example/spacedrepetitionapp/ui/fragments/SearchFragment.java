@@ -20,6 +20,7 @@ import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
+import android.widget.AutoCompleteTextView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -48,6 +49,7 @@ import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.models.Flashcard;
 import com.example.spacedrepetitionapp.services.SyncService;
 import com.example.spacedrepetitionapp.utils.KeyboardUtils;
+import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
 
 import org.json.JSONArray;
@@ -156,6 +158,34 @@ public class SearchFragment extends Fragment {
             @Override
             public void onClick(View v) {
                 if (cvSearchResult.getVisibility() == View.VISIBLE) {
+                    String currentWord = tvResultWord.getText().toString().trim();
+                    DatabaseHelper dbHelper = DatabaseHelper.getInstance(requireContext());
+                    String currentUserId = FirebaseAuth.getInstance().getUid();
+                    String existingTopicName = dbHelper.getTopicNameIfWordExists(currentWord, currentUserId);//lấy được tên của topic chứa từ cần thêm nếu đã tồn tại, còn không thì trả về null
+
+                    if (existingTopicName != null) {//nếu từ đã được lưu vào 1 topic nào đó:
+                        View dialogView = getLayoutInflater().inflate(R.layout.dialog_word_exists, null);
+                        AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
+                        builder.setView(dialogView);
+                        AlertDialog alertDialog = builder.create();
+
+                        if(alertDialog.getWindow() != null)
+                            alertDialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+
+                        TextView tvExistMessage = dialogView.findViewById(R.id.tvExistMessage);
+                        MaterialButton btnUnderstand = dialogView.findViewById(R.id.btnUnderstand);
+
+                        tvExistMessage.setText("Từ '" + currentWord + "' đã có trong chủ đề:\n\n\"" + existingTopicName + "\"\n\nVui lòng không thêm trùng lặp để đảm bảo hiệu quả học tập.");
+                        btnUnderstand.setOnClickListener(new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                alertDialog.dismiss();
+                            }
+                        });
+
+                        alertDialog.show();
+                        return;
+                    }
                     showSaveOptionDialog();
                 }
             }
@@ -381,36 +411,49 @@ public class SearchFragment extends Fragment {
     }
 
     private void showSaveOptionDialog() {
-        String[] options = {"Lưu vào chủ đề của tôi", "Lưu vào danh sách ôn tập nhanh"};
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_save_option, null);
+        AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
+        builder.setCancelable(false);
+        builder.setView(dialogView);
+        AlertDialog alertDialog = builder.create();
 
-        new AlertDialog.Builder(getContext())
-                .setTitle("Bạn muốn lưu từ vựng này vào đâu?")
-                .setItems(options, (dialog, which) -> {
-                    if (which == 0) {
-                        // Truyền false: Chỉ lưu vào Topic (chưa học ngay)
-                        showAddToTopicDialog(false);
-                    } else {
-                        // Truyền true: Bắt buộc chọn Topic VÀ đưa vào danh sách ôn tập
-                        showAddToTopicDialog(true);
-                    }
-                })
-                .show();
+        if(alertDialog.getWindow() != null)
+            alertDialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+
+        MaterialButton btnSaveToTopicOnly = dialogView.findViewById(R.id.btnSaveToTopicOnly);
+        MaterialButton btnSaveAndReview = dialogView.findViewById(R.id.btnSaveAndReview);
+        Button btnCancelSaveOption = dialogView.findViewById(R.id.btnCancelSaveOption);
+
+        btnSaveToTopicOnly.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                alertDialog.dismiss();
+                showAddToTopicDialog(false);
+            }
+        });
+
+        btnSaveAndReview.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                alertDialog.dismiss();
+                showAddToTopicDialog(true);
+            }
+        });
+
+        btnCancelSaveOption.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                alertDialog.dismiss();
+            }
+        });
+
+        alertDialog.show();
     }
 
     private void showAddToTopicDialog(boolean isForReview) {
         String currentWord = tvResultWord.getText().toString().trim();
         DatabaseHelper dbHelper = DatabaseHelper.getInstance(requireContext());
         String currentUserId = FirebaseAuth.getInstance().getUid();
-        String existingTopicName = dbHelper.getTopicNameIfWordExists(currentWord, currentUserId);//lấy được tên của topic chứa từ cần thêm nếu đã tồn tại, còn không thì trả về null
-
-        if (existingTopicName != null) {//nếu từ đã được lưu vào 1 topic nào đó:
-            new AlertDialog.Builder(getContext()).setTitle("Từ đã tồn tại").
-                    setMessage("Từ '" + currentWord + "' đã có trong chủ đề: " + existingTopicName +
-                            ". Vui lòng không thêm trùng lặp để đảm bảo hiệu quả học tập.").
-                    setPositiveButton("ĐÃ HIỂU", null).show();
-            //Hển thị hộp thoại báo từ đã được lưu với nút đã hiểu không có chức năng gì ngoài để tắt hộp thoại
-            return;
-        }
 
         String currentIpaText = tvResultIPA.getText().toString();
         String currentExample = tvResultExample.getText().toString();
@@ -439,7 +482,7 @@ public class SearchFragment extends Fragment {
         TextView tvDialogWordPreview = dialogView.findViewById(R.id.tvDialogWordPreview);
         LinearLayout llHasTopics = dialogView.findViewById(R.id.llHasTopics);
         TextView tvNoTopicsWarning = dialogView.findViewById(R.id.tvNoTopicsWarning);
-        Spinner spinnerTopics = dialogView.findViewById(R.id.spinnerTopics);
+        AutoCompleteTextView spinnerTopics = dialogView.findViewById(R.id.spinnerTopics);
         Button btnCancelAdd = dialogView.findViewById(R.id.btnCancelAdd);
         Button btnSaveWord = dialogView.findViewById(R.id.btnSaveWord);
 
@@ -473,9 +516,13 @@ public class SearchFragment extends Fragment {
         } else {//có topic do ngừi dùng tạo thì hiển thị menu dropdown và truyền dữ liệu danh sách các TopicItem vào
             llHasTopics.setVisibility(View.VISIBLE);
             tvNoTopicsWarning.setVisibility(View.GONE);
-            ArrayAdapter<TopicItem> adapter = new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_item, topicList);
-            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+            ArrayAdapter<TopicItem> adapter = new ArrayAdapter<>(requireContext(), R.layout.item_add_to_topic_dropdown, topicList);
             spinnerTopics.setAdapter(adapter);
+
+            if (!topicList.isEmpty()) {
+                spinnerTopics.setText(topicList.get(0).name, false);
+                // Tham số false giúp menu pop-up không bị xổ xuống ngay khi vừa gán text
+            }
         }
 
         //Bấn hủy thì dimiss cái hộp thoại đi
@@ -490,7 +537,21 @@ public class SearchFragment extends Fragment {
         btnSaveWord.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                TopicItem selectedTopic = (TopicItem) spinnerTopics.getSelectedItem();
+                String selectedTopicName = spinnerTopics.getText().toString();
+                TopicItem selectedTopic = null;
+
+                for(TopicItem i : topicList){
+                    if(i.name.equals(selectedTopicName))
+                    {
+                        selectedTopic = i;
+                        break;
+                    }
+                }
+                if (selectedTopic == null) {
+                    Toast.makeText(getContext(), "Vui lòng chọn một chủ đề hợp lệ", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
                 String targetTopicId = selectedTopic.id;
 
                 //tách phiên âm và từ loại ra và lưu vào 2 biến riêng.

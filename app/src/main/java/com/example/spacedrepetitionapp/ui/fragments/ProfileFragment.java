@@ -36,6 +36,7 @@ import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.services.NotificationReceiver;
 import com.example.spacedrepetitionapp.ui.activities.DangNhap;
 import com.example.spacedrepetitionapp.ui.activities.QuizReview;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
@@ -101,19 +102,41 @@ public class ProfileFragment extends Fragment {
         });
 
         btnLogout.setOnClickListener(v -> { //Hieu
-            new AlertDialog.Builder(getContext()).setTitle("Đăng xuất").
-                    setMessage("Bạn có chắc chắn muốn đăng xuất không?").
-                    setPositiveButton("Có", (dialog, which) -> {
-                        FirebaseAuth.getInstance().signOut();
+            View dialogView = getLayoutInflater().inflate(R.layout.dialog_logout, null);
+            AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
+            builder.setView(dialogView);
+            builder.setCancelable(false);
 
-                        Intent intent = new Intent(getActivity(), com.example.spacedrepetitionapp.ui.activities.DangNhap.class);
-                        startActivity(intent);
-                        if(getActivity() != null){
-                            getActivity().finish();
-                        }
-                    }).setNegativeButton("Không", (dialog, which) -> {
-                        dialog.dismiss();
-                    }).show();
+            AlertDialog alertDialog = builder.create();
+            if (alertDialog.getWindow() != null) {
+                alertDialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            }
+
+            MaterialButton btnCancelLogout = dialogView.findViewById(R.id.btnCancelLogout);
+            MaterialButton btnConfirmLogout = dialogView.findViewById(R.id.btnConfirmLogout);
+
+            btnCancelLogout.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    alertDialog.dismiss();
+                }
+            });
+
+            btnConfirmLogout.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    alertDialog.dismiss();
+
+                    FirebaseAuth.getInstance().signOut();
+                    Intent intent = new Intent(getActivity(), com.example.spacedrepetitionapp.ui.activities.DangNhap.class);
+                    startActivity(intent);
+                    if(getActivity() != null){
+                        getActivity().finish();
+                    }
+                }
+            });
+
+            alertDialog.show();
         });
 
         rgDailyLimit.setOnCheckedChangeListener(new RadioGroup.OnCheckedChangeListener() {

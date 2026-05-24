@@ -6,6 +6,7 @@ import android.database.Cursor;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
@@ -21,6 +22,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.ui.adapters.WordAdapter;
+import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
 
 public class WordList extends AppCompatActivity {
@@ -80,23 +82,47 @@ public class WordList extends AppCompatActivity {
                 return;
             }
 
-            new AlertDialog.Builder(WordList.this) //tạo hộp thoại thông báo
-                    .setTitle("Xóa từ vựng")
-                    .setMessage("Bạn có chắc chắn muốn xóa từ '" + wordEng + "' khỏi chủ đề này không?")
-                    .setPositiveButton("Xóa", new DialogInterface.OnClickListener() {//Bắt sự kiện nếu ấn nút Xóa
-                        @Override
-                        public void onClick(DialogInterface dialog, int which) {
-                            boolean isDeleted = databaseHelper.deleteFlashcard(cardId, topicId, currentUserId);//Lưu kết quả của câu lệnh xóa vào biến
-                            if (isDeleted) {
-                                Toast.makeText(WordList.this, "Đã xóa từ: " + wordEng, Toast.LENGTH_SHORT).show();
-                                initData();
-                            } else {
-                                Toast.makeText(WordList.this, "Lỗi khi xóa từ", Toast.LENGTH_SHORT).show();
-                            }
-                        }
-                    })
-                    .setNegativeButton("Hủy", null)//HỦy thì thôi , lượn
-                    .show();
+            View dialogView = getLayoutInflater().inflate(R.layout.dialog_delete_word, null);
+            AlertDialog.Builder builder = new AlertDialog.Builder(this);
+            builder.setView(dialogView);
+            builder.setCancelable(false);
+
+            AlertDialog alertDialog = builder.create();
+            if(alertDialog.getWindow() != null){
+                alertDialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            }
+
+            TextView tvDeleteMessage = dialogView.findViewById(R.id.tvDeleteMessage);
+            TextView tvDeleteTitle = dialogView.findViewById(R.id.tvDeleteTitle);
+            MaterialButton btnCancelDelete = dialogView.findViewById(R.id.btnCancelDelete);
+            MaterialButton btnConfirmDelete = dialogView.findViewById(R.id.btnConfirmDelete);
+
+            tvDeleteMessage.setText("Bạn có chắc chắn muốn xóa từ '" + wordEng + "' khỏi chủ đề này không?");
+            tvDeleteTitle.setText("Xóa từ vựng");
+
+            btnCancelDelete.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    alertDialog.dismiss();
+                }
+            });
+
+            btnConfirmDelete.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    alertDialog.dismiss();
+
+                    boolean isDeleted = databaseHelper.deleteFlashcard(cardId, topicId, currentUserId);
+                    if (isDeleted) {
+                        Toast.makeText(WordList.this, "Đã xóa từ: " + wordEng, Toast.LENGTH_SHORT).show();
+                        initData(); // Tải lại danh sách
+                    } else {
+                        Toast.makeText(WordList.this, "Lỗi khi xóa từ", Toast.LENGTH_SHORT).show();
+                    }
+                }
+            });
+
+            alertDialog.show();
         });
 
         rvWords.setAdapter(wordAdapter);

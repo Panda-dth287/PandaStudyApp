@@ -13,6 +13,7 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.ImageView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -29,6 +30,7 @@ import com.example.spacedrepetitionapp.models.Topic;
 import com.example.spacedrepetitionapp.services.SyncService;
 import com.example.spacedrepetitionapp.ui.adapters.TopicAdapter;
 import com.example.spacedrepetitionapp.utils.KeyboardUtils;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.auth.FirebaseAuth;
@@ -229,41 +231,96 @@ public class HomeFragment extends Fragment {
             return;
         }
 
-        CharSequence[] options = new CharSequence[]{"Xóa toàn bộ từ vựng", "Xóa chủ đề này"};
-        new AlertDialog.Builder(getContext())
-                .setTitle("Tùy chọn: " + topicName)
-                .setItems(options, new DialogInterface.OnClickListener() {
-                    @Override
-                    public void onClick(DialogInterface dialog, int which) {
-                        if (which == 0) {
-                            new AlertDialog.Builder(getContext())
-                                    .setTitle("Cảnh báo")
-                                    .setMessage("Xóa toàn bộ từ vựng trong chủ đề này? Hành động không thể hoàn tác.")
-                                    .setPositiveButton("Xóa sạch", new DialogInterface.OnClickListener() {
-                                        @Override
-                                        public void onClick(DialogInterface d, int w) {
-                                            databaseHelper.deleteAllFlashcardsInTopic(topicId, currentUserId);
-                                            Toast.makeText(getContext(), "Đã xóa sạch từ vựng", Toast.LENGTH_SHORT).show();
-                                            initData();
-                                        }
-                                    })
-                                    .setNegativeButton("Hủy", null).show();
-                        } else if (which == 1) {
-                            new AlertDialog.Builder(getContext())
-                                    .setTitle("Cảnh báo")
-                                    .setMessage("Xóa hoàn toàn chủ đề này?")
-                                    .setPositiveButton("Xóa chủ đề", new DialogInterface.OnClickListener() {
-                                        @Override
-                                        public void onClick(DialogInterface d, int w) {
-                                            databaseHelper.deleteTopic(topicId, currentUserId);
-                                            Toast.makeText(getContext(), "Đã xóa chủ đề", Toast.LENGTH_SHORT).show();
-                                            initData();
-                                        }
-                                    })
-                                    .setNegativeButton("Hủy", null).show();
-                        }
-                    }
-                }).show();
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_topic_long_click_options, null);
+        AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
+        builder.setView(dialogView);
+        builder.setCancelable(false);
+
+        AlertDialog alertDialog = builder.create();
+        if(alertDialog.getWindow() != null){
+            alertDialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        TextView tvOptionsMessage = dialogView.findViewById(R.id.tvOptionsMessage);
+        MaterialButton btnClearWords = dialogView.findViewById(R.id.btnClearWords);
+        MaterialButton btnDeleteTopic = dialogView.findViewById(R.id.btnDeleteTopic);
+        Button btnCancelOptions = dialogView.findViewById(R.id.btnCancelOptions);
+
+        tvOptionsMessage.setText("Bạn muốn thực hiện thao tác nào với chủ đề:\n\"" + topicName + "\"?");
+
+        btnCancelOptions.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                alertDialog.dismiss();
+            }
+        });
+
+        btnClearWords.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                alertDialog.dismiss();
+                showConfrimDeleteDialog(topicId, topicName, currentUserId, false);
+            }
+        });
+
+        btnDeleteTopic.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                alertDialog.dismiss();
+                showConfrimDeleteDialog(topicId, topicName, currentUserId, true);
+            }
+        });
+
+        alertDialog.show();
+    }
+
+    private void showConfrimDeleteDialog(String topicId, String topicName, String currentUserId, boolean isDeleteTopic){
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_delete_word, null);
+        AlertDialog.Builder builder = new AlertDialog.Builder(getContext());
+        builder.setView(dialogView);
+        builder.setCancelable(false);
+
+        AlertDialog alertDialog = builder.create();
+        if(alertDialog.getWindow() != null){
+            alertDialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        TextView tvDeleteMessage = dialogView.findViewById(R.id.tvDeleteMessage);
+        TextView tvDeleteTitle = dialogView.findViewById(R.id.tvDeleteTitle);
+        MaterialButton btnCancelDelete = dialogView.findViewById(R.id.btnCancelDelete);
+        MaterialButton btnConfirmDelete = dialogView.findViewById(R.id.btnConfirmDelete);
+
+        if (isDeleteTopic) {
+            tvDeleteTitle.setText("Xóa Chủ Đề");
+            tvDeleteMessage.setText("Bạn có chắc chắn muốn xóa hoàn toàn chủ đề\n\"" + topicName + "\"\nTất cả từ vựng bên trong cũng sẽ bị mất và không thể hoàn tác!");
+        } else {
+            tvDeleteTitle.setText("Xóa Từ Vựng");
+            tvDeleteMessage.setText("Bạn có chắc chắn muốn xóa SẠCH toàn bộ từ vựng trong chủ đề\n\"" + topicName + "\"?\nHành động này không thể hoàn tác!");
+        }
+
+        btnCancelDelete.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                alertDialog.dismiss();
+            }
+        });
+
+        btnConfirmDelete.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                alertDialog.dismiss();
+                if (isDeleteTopic) {
+                    databaseHelper.deleteTopic(topicId, currentUserId);
+                    Toast.makeText(getContext(), "Đã xóa chủ đề: " + topicName, Toast.LENGTH_SHORT).show();
+                } else {
+                    databaseHelper.deleteAllFlashcardsInTopic(topicId, currentUserId);
+                    Toast.makeText(getContext(), "Đã xóa sạch từ vựng trong: " + topicName, Toast.LENGTH_SHORT).show();
+                }
+                initData(); // Refresh giao diện
+            }
+        });
+
+        alertDialog.show();
     }
 
     @Override
