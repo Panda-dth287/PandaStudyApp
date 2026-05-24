@@ -13,6 +13,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.MenuItem;
+import android.view.View;
 
 import androidx.activity.EdgeToEdge;
 import androidx.annotation.NonNull;
@@ -32,6 +33,7 @@ import com.example.spacedrepetitionapp.ui.fragments.ProfileFragment;
 import com.example.spacedrepetitionapp.ui.fragments.SearchFragment;
 import com.example.spacedrepetitionapp.ui.fragments.ThongKeFragment;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.navigation.NavigationBarView;
 import com.google.firebase.auth.FirebaseAuth;
 
@@ -136,14 +138,37 @@ public class MainActivity extends AppCompatActivity {
             //Check xem User da cap quyen dat bao thuc chinh xac chua?
             if(am!=null && !am.canScheduleExactAlarms()){
                 //Hien hop thoai thong bao
-                new AlertDialog.Builder(this).setTitle("Thiết lập thông báo học tập").
-                        setMessage("Để app nhắc học đúng giờ, hãy gạt nút 'Cho phép' ở trang tiếp theo nhé!").
-                        setCancelable(false).setPositiveButton("Đi thôi", ((dialog, which) -> {
-                            //Khi User dong y, dan thang den trang cai dat cua App
-                            Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
-                            intent.setData(Uri.parse("package:" + getPackageName()));
-                            startActivity(intent);
-                        })).setNegativeButton("Để sau", null).show();
+                View dialogView = getLayoutInflater().inflate(R.layout.dialog_permission_alarm, null);
+                AlertDialog.Builder builder = new AlertDialog.Builder(this);
+                builder.setView(dialogView);
+                builder.setCancelable(false);
+
+                AlertDialog alertDialog = builder.create();
+                if(alertDialog.getWindow() != null){
+                    alertDialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+                }
+
+                MaterialButton btnLater = dialogView.findViewById(R.id.btnLater);
+                MaterialButton btnGoToSettings = dialogView.findViewById(R.id.btnGoToSettings);
+
+                btnLater.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        alertDialog.dismiss();
+                    }
+                });
+
+                btnGoToSettings.setOnClickListener(new View.OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        alertDialog.dismiss();
+                        Intent intent = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+                        intent.setData(Uri.parse("package:" + getPackageName()));
+                        startActivity(intent);
+                    }
+                });
+
+                alertDialog.show();
             }
         }
     }
