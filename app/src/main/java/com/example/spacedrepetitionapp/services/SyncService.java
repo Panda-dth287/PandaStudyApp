@@ -2,6 +2,7 @@ package com.example.spacedrepetitionapp.services;
 
 import android.app.Activity;
 import android.content.Context;
+import android.database.sqlite.SQLiteDatabase;
 import android.util.Log;
 import android.view.View;
 import android.widget.Toast;
@@ -15,6 +16,8 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.Query;
 import com.google.firebase.firestore.SetOptions;
 
+import java.util.Calendar;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -22,14 +25,33 @@ public class SyncService {
     private static final FirebaseFirestore dbCloud = FirebaseFirestore.getInstance();
 
     public static void deleteCardRemote(String userId, String cardId){
+        Map<String, Object> data = new HashMap<>();
+        data.put("isDeleted", true);
+        data.put("timestamp", FieldValue.serverTimestamp());
+
+        Calendar cal = Calendar.getInstance();
+        cal.add(Calendar.DAY_OF_YEAR, 30);
+        data.put("expireAt", cal.getTime());
+
         dbCloud.collection("Users").document(userId)
                 .collection("UserProgress").document(cardId)
-                .delete().addOnFailureListener(e -> Log.e("Sync", "Lỗi xóa thẻ trên Cloud: " + e.getMessage()));
+                .set(data, SetOptions.merge())
+                .addOnFailureListener(e -> Log.e("Sync", "Lỗi xóa thẻ trên Cloud: " + e.getMessage()));
     }
 
     public static void deleteTopicRemote(String userId, String topicId){
+        Map<String, Object> data = new HashMap<>();
+        data.put("isDeleted", true);
+        data.put("timestamp", FieldValue.serverTimestamp());
+        data.put("totalCards", 0);
+
+        Calendar cal = Calendar.getInstance();
+        cal.add(Calendar.DAY_OF_YEAR, 30);
+        data.put("expireAt", cal.getTime());
+
         dbCloud.collection("Users").document(userId)
-                .collection("Topics").document(topicId).delete();
+                .collection("Topics").document(topicId)
+                .set(data, SetOptions.merge());
     }
 
     public static void pushTopicRemote(String userId, String topicId, String topicName, int totalCards, String levelLabel){
@@ -77,7 +99,7 @@ public class SyncService {
         final long[] maxTimestampFetched = {lastSyncTime};
 
         // 2. Chuyển đổi lastSyncTime sang java.util.Date để tương thích với ServerTimestamp của Firestore
-        java.util.Date lastSyncDate = new java.util.Date(lastSyncTime);
+        Date lastSyncDate = new Date(lastSyncTime);
 
         Query topicQuery = dbCloud.collection("Users").document(userId).collection("Topics");
         if(lastSyncTime > 0){
@@ -94,7 +116,14 @@ public class SyncService {
                         maxTimestampFetched[0] = docTimestamp;
                     }
                 }
-
+                // === CHÈN THÊM ĐOẠN NÀY ĐỂ XỬ LÝ XÓA TOPIC CỤC BỘ ===
+                Boolean isDeleted = doc.getBoolean("isDeleted");
+                if (isDeleted != null && isDeleted) {
+                    SQLiteDatabase db = dbLocal.getWritableDatabase();
+                    db.delete("Topic", "topicId = ?", new String[]{doc.getId()});
+                    continue; // Bỏ qua đoạn xử lý đắp dữ liệu inserTopicFromCloud ở dưới
+                }
+                // =====================================================
                 if(doc.contains("totalCards")){
                     String levelLabel = doc.contains("levelLabel") ? doc.getString("levelLabel") : "Chủ đề của bạn";
                     dbLocal.inserTopicFromCloud(doc.getId(), doc.getString("topicName"),
@@ -118,7 +147,15 @@ public class SyncService {
                             maxTimestampFetched[0] = docTimestamp;
                         }
                     }
-
+                    // === CHÈN THÊM ĐOẠN NÀY ĐỂ XỬ LÝ XÓA TỪ VỰNG CỤC BỘ ===
+                    Boolean isDeleted = doc.getBoolean("isDeleted");
+                    if (isDeleted != null && isDeleted) {
+                        SQLiteDatabase db = dbLocal.getWritableDatabase();
+                        db.delete("UserProgress", "cardId = ?", new String[]{doc.getId()});
+                        db.delete("Flashcard", "cardId = ?", new String[]{doc.getId()});
+                        continue; // Bỏ qua toàn bộ logic khởi tạo và ghi đè Flashcard ở dưới
+                    }
+                    // =======================================================
                     String cardId = doc.getId();
                     Flashcard flashcard = new Flashcard();
                     flashcard.setCardId(cardId);
