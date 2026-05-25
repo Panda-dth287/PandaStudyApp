@@ -10,6 +10,8 @@ import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.media.SoundPool;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -28,6 +30,7 @@ import androidx.core.view.WindowInsetsCompat;
 import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.models.Flashcard;
+import com.example.spacedrepetitionapp.utils.PandaSnackbar;
 import com.google.android.flexbox.FlexboxLayout;
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
@@ -124,7 +127,6 @@ public class Hangman extends AppCompatActivity {
             } while (cursor.moveToNext());
         }
         if (sessionWordsList.isEmpty()) {
-            Toast.makeText(this, "Bạn chưa học từ nào cả! Hãy làm quen với vài từ vựng mới trước khi chơi game nhé.", Toast.LENGTH_LONG).show();
             finish();
             return;
         }

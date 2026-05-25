@@ -30,6 +30,7 @@ import com.example.spacedrepetitionapp.models.Topic;
 import com.example.spacedrepetitionapp.services.SyncService;
 import com.example.spacedrepetitionapp.ui.adapters.TopicAdapter;
 import com.example.spacedrepetitionapp.utils.KeyboardUtils;
+import com.example.spacedrepetitionapp.utils.PandaSnackbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import com.google.android.material.textfield.TextInputEditText;
@@ -157,7 +158,6 @@ public class HomeFragment extends Fragment {
                 if (checkCursor != null && checkCursor.getCount() > 0) {
                     checkCursor.close();
                     etTopicName.setError("Chủ đề này đã tồn tại!");
-                    Toast.makeText(getContext(), "Vui lòng chọn tên khác.", Toast.LENGTH_SHORT).show();
                     return;
                 }
                 if (checkCursor != null) {
@@ -166,7 +166,8 @@ public class HomeFragment extends Fragment {
 
                 FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
                 if (currentUser == null) {
-                    Toast.makeText(getContext(), "Lỗi: Bạn chưa đăng nhập!", Toast.LENGTH_SHORT).show();
+                    //Toast.makeText(getContext(), "Lỗi: Bạn chưa đăng nhập!", Toast.LENGTH_SHORT).show();
+                    PandaSnackbar.show(requireActivity().findViewById(android.R.id.content), "Lỗi: Bạn chưa đăng nhập!", PandaSnackbar.Type.ERROR);
                     return;
                 }
                 String currentUserId = currentUser.getUid();
@@ -185,13 +186,15 @@ public class HomeFragment extends Fragment {
 
                 if (result != -1) {
                     SyncService.pushTopicRemote(currentUserId, newTopicId, topicName, 0, "Chủ đề của bạn");
-                    Toast.makeText(getContext(), "Đã tạo chủ đề: " + topicName, Toast.LENGTH_SHORT).show();
+                    //Toast.makeText(getContext(), "Đã tạo chủ đề: " + topicName, Toast.LENGTH_SHORT).show();
+                    PandaSnackbar.show(requireActivity().findViewById(android.R.id.content), "Đã tạo chủ đề: " + topicName, PandaSnackbar.Type.SUCCESS);
                     dialog.dismiss();
 
                     // Làm mới lại danh sách hiển thị sau khi thêm thành công
                     initData();
                 } else {
-                    Toast.makeText(getContext(), "Có lỗi xảy ra khi lưu vào CSDL!", Toast.LENGTH_SHORT).show();
+                    //Toast.makeText(getContext(), "Có lỗi xảy ra khi lưu vào CSDL!", Toast.LENGTH_SHORT).show();
+                    PandaSnackbar.show(requireActivity().findViewById(android.R.id.content), "Có lỗi xảy ra khi lưu vào CSDL!", PandaSnackbar.Type.SUCCESS);
                 }
             }
         });
@@ -227,7 +230,8 @@ public class HomeFragment extends Fragment {
 
     private void handleTopicLongClick(String topicId, String topicName, boolean isDefault, String currentUserId) { // Khôi phục đầy đủ 2 option xóa ban đầu
         if (isDefault) {
-            Toast.makeText(getContext(), "Không thể chỉnh sửa hoặc xóa chủ đề Hệ thống!", Toast.LENGTH_SHORT).show();
+            //Toast.makeText(getContext(), "Không thể chỉnh sửa hoặc xóa chủ đề Hệ thống!", Toast.LENGTH_SHORT).show();
+            PandaSnackbar.show(requireActivity().findViewById(android.R.id.content), "Không thể chỉnh sửa hoặc xóa chủ đề Hệ thống!", PandaSnackbar.Type.SUCCESS);
             return;
         }
 
@@ -311,10 +315,12 @@ public class HomeFragment extends Fragment {
                 alertDialog.dismiss();
                 if (isDeleteTopic) {
                     databaseHelper.deleteTopic(topicId, currentUserId);
-                    Toast.makeText(getContext(), "Đã xóa chủ đề: " + topicName, Toast.LENGTH_SHORT).show();
+                    //Toast.makeText(getContext(), "Đã xóa chủ đề: " + topicName, Toast.LENGTH_SHORT).show();
+                    PandaSnackbar.show(requireActivity().findViewById(android.R.id.content), "Đã xóa chủ đề: " + topicName, PandaSnackbar.Type.SUCCESS);
                 } else {
                     databaseHelper.deleteAllFlashcardsInTopic(topicId, currentUserId);
-                    Toast.makeText(getContext(), "Đã xóa sạch từ vựng trong: " + topicName, Toast.LENGTH_SHORT).show();
+                    //Toast.makeText(getContext(), "Đã xóa sạch từ vựng trong: " + topicName, Toast.LENGTH_SHORT).show();
+                    PandaSnackbar.show(requireActivity().findViewById(android.R.id.content), "Đã xóa sạch từ vựng trong: " + topicName, PandaSnackbar.Type.SUCCESS);
                 }
                 initData(); // Refresh giao diện
             }

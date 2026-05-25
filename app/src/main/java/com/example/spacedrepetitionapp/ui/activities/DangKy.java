@@ -21,6 +21,7 @@ import androidx.core.view.WindowInsetsCompat;
 import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.utils.KeyboardUtils;
+import com.example.spacedrepetitionapp.utils.PandaSnackbar;
 import com.google.android.gms.tasks.OnCompleteListener;
 import com.google.android.gms.tasks.Task;
 import com.google.android.material.textfield.TextInputEditText;
@@ -91,13 +92,17 @@ public class DangKy extends AppCompatActivity {
         String password = etRegPassword.getText().toString().trim();
         String confirm = etRegConfirm.getText().toString().trim();
 
+        View rootView = findViewById(android.R.id.content);
+
         if (username.isEmpty() || email.isEmpty() || password.isEmpty()) {
-            Toast.makeText(DangKy.this, "Vui lòng nhập đầy đủ thông tin!", Toast.LENGTH_SHORT).show();
+            //Toast.makeText(DangKy.this, "Vui lòng nhập đầy đủ thông tin!", Toast.LENGTH_SHORT).show();
+            PandaSnackbar.show(rootView, "Vui lòng nhập đầy đủ thông tin!", PandaSnackbar.Type.ERROR);
             return;
         }
 
         if (!password.equals(confirm)) {
-            Toast.makeText(DangKy.this, "Mật khẩu không khớp!", Toast.LENGTH_SHORT).show();
+            //Toast.makeText(DangKy.this, "Mật khẩu không khớp!", Toast.LENGTH_SHORT).show();
+            PandaSnackbar.show(rootView, "Mật khẩu không khớp!", PandaSnackbar.Type.ERROR);
             return;
         }
 
@@ -114,15 +119,23 @@ public class DangKy extends AppCompatActivity {
                         userMap.put("email", email);
                         FirebaseFirestore.getInstance().collection("Users").document(uid).set(userMap);
 
-                        Toast.makeText(DangKy.this, "Đăng ký thành công!", Toast.LENGTH_SHORT).show();
+
+                        //Toast.makeText(DangKy.this, "Đăng ký thành công!", Toast.LENGTH_SHORT).show();
+                        View rootView = findViewById(android.R.id.content);
+                        PandaSnackbar.show(rootView, "Đăng ký thành công!", PandaSnackbar.Type.SUCCESS);
+
                         startActivity(new Intent(DangKy.this, DangNhap.class));
                         finish();
                     } else {
-                        Toast.makeText(DangKy.this, "Lỗi khi lưu dữ liệu vào máy!", Toast.LENGTH_SHORT).show();
+                        //Toast.makeText(DangKy.this, "Lỗi khi lưu dữ liệu vào máy!", Toast.LENGTH_SHORT).show();
+                        View rootView = findViewById(android.R.id.content);
+                        PandaSnackbar.show(rootView, "Lỗi khi lưu dữ liệu vào máy!", PandaSnackbar.Type.ERROR);
                     }
                 } else {
                     String error = task.getException() != null ? task.getException().getMessage() : "Lỗi không xác định!";
-                    Toast.makeText(DangKy.this, "Lỗi: " + error, Toast.LENGTH_LONG).show();
+                    //Toast.makeText(DangKy.this, "Lỗi: " + error, Toast.LENGTH_LONG).show();
+                    View rootView = findViewById(android.R.id.content);
+                    PandaSnackbar.show(rootView, "Lỗi: " + error, PandaSnackbar.Type.ERROR);
                 }
             }
         });

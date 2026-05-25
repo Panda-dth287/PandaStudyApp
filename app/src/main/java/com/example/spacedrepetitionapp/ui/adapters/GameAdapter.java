@@ -12,8 +12,11 @@ import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.spacedrepetitionapp.R;
+import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.ui.activities.Hangman;
 import com.example.spacedrepetitionapp.ui.activities.Millionaire;
+import com.example.spacedrepetitionapp.utils.PandaSnackbar;
+import com.google.firebase.auth.FirebaseAuth;
 
 public class GameAdapter extends RecyclerView.Adapter<GameAdapter.GameViewHolder>{
     private Cursor cursor;
@@ -53,16 +56,34 @@ public class GameAdapter extends RecyclerView.Adapter<GameAdapter.GameViewHolder
                 if (cursor != null && cursor.moveToPosition(position)){
                     String gameId = cursor.getString(cursor.getColumnIndexOrThrow("gameId"));
 
-                    if(gameId.equals("g1")){
-                        Intent intent = new Intent(v.getContext(), Hangman.class);
-                        v.getContext().startActivity(intent);
-                    }
-                    else if(gameId.equals("g2")){
-                        Intent intent = new Intent(v.getContext(), Millionaire.class);
-                        v.getContext().startActivity(intent);
+                    if(gameId.equals("g1") || gameId.equals("g2")){
+                        String uid = FirebaseAuth.getInstance().getUid();
+                        DatabaseHelper db = DatabaseHelper.getInstance(v.getContext());
+
+                        String query = "select count(*) from UserProgress where userId = ? and status != 'New'";
+                        Cursor countCursor = db.getReadableDatabase().rawQuery(query, new String[]{uid});
+
+                        int count = 0;
+                        if(countCursor != null && countCursor.moveToFirst()){
+                            count = countCursor.getInt(0);
+                            countCursor.close();
+                        }
+                        if(count == 0){
+                            PandaSnackbar.show(v, "Bạn cần tích lũy học vài từ vựng trước khi chơi game nhé!", PandaSnackbar.Type.INFO);
+                            return;
+                        }
+
+                        if(gameId.equals("g1")){
+                            Intent intent = new Intent(v.getContext(), Hangman.class);
+                            v.getContext().startActivity(intent);
+                        }
+                        else if(gameId.equals("g2")){
+                            Intent intent = new Intent(v.getContext(), Millionaire.class);
+                            v.getContext().startActivity(intent);
+                        }
                     }
                     else{
-                        Toast.makeText(v.getContext(), "Trò chơi đang phát triển!", Toast.LENGTH_SHORT).show();
+                        PandaSnackbar.show(v, "Trò chơi đang phát triển!", PandaSnackbar.Type.INFO);
                     }
                 }
             }

@@ -7,6 +7,7 @@ import android.database.Cursor;
 import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.speech.tts.TextToSpeech;
 import android.view.View;
 import android.widget.Button;
@@ -27,6 +28,7 @@ import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.algorithm.PSR;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.models.Flashcard;
+import com.example.spacedrepetitionapp.utils.PandaSnackbar;
 import com.google.firebase.auth.FirebaseAuth;
 
 import java.io.File;
@@ -127,15 +129,23 @@ public class Study extends AppCompatActivity implements TextToSpeech.OnInitListe
         if (!flashcardList.isEmpty()) {
             showCard(0);//Hiển thị thẻ đầu tiên lên màn hình.
         } else {
-            Toast.makeText(this, "Chủ đề này chưa có từ vựng!", Toast.LENGTH_SHORT).show();
             finish();
         }
     }
 
     private void showCard(int index) {
         if (index >= flashcardList.size()) {
-            Toast.makeText(this, "Bạn đã hoàn thành phiên học chủ đề này!", Toast.LENGTH_LONG).show();
-            finish();//kết thúc activity
+            //Toast.makeText(this, "Bạn đã hoàn thành phiên học chủ đề này!", Toast.LENGTH_LONG).show();
+            View rootView = findViewById(android.R.id.content);
+            PandaSnackbar.show(rootView, "Bạn đã hoàn thành phiên học chủ đề này!", PandaSnackbar.Type.SUCCESS);
+
+            // Dùng Handler để hoãn lệnh finish lại 2.5 giây
+            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    finish(); // Đóng màn hình mượt mà sau khi người dùng đọc xong
+                }
+            }, 2500);
             return;
         }
 
@@ -168,8 +178,9 @@ public class Study extends AppCompatActivity implements TextToSpeech.OnInitListe
         long currentTime = System.currentTimeMillis();//lấy thời gian hiện tại, tính bằng mili giây
 
         if (quality == 1 && currentTime < currentCard.getNextReviewDate()) {//tránh trường hợp người dùng spam đ lên level của từ
-            Toast.makeText(this, "Từ này bạn đã học hôm nay rồi! Hãy chuyển sang từ tiếp theo nhé.",
-                    Toast.LENGTH_SHORT).show();
+            //Toast.makeText(this, "Từ này bạn đã học hôm nay rồi! Hãy chuyển sang từ tiếp theo nhé.",Toast.LENGTH_SHORT).show();
+            View rootView = findViewById(android.R.id.content);
+            PandaSnackbar.showInShortTime(rootView, "Từ này bạn đã học hôm nay rồi! Hãy chuyển sang từ tiếp theo nhé.", PandaSnackbar.Type.INFO);
             new Handler().postDelayed(() -> {//tạo 1 luồng phụ chạy bất đông bộ khối lệnh sau 1,5s
                 currentIndex++;
                 showCard(currentIndex);//Hiển thị thẻ kế tiếp

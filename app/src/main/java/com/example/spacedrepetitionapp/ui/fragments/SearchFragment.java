@@ -49,6 +49,7 @@ import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.models.Flashcard;
 import com.example.spacedrepetitionapp.services.SyncService;
 import com.example.spacedrepetitionapp.utils.KeyboardUtils;
+import com.example.spacedrepetitionapp.utils.PandaSnackbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
 
@@ -376,11 +377,13 @@ public class SearchFragment extends Fragment {
                         });
 
                     } catch (Exception e) {
-                        Toast.makeText(getContext(), "Lỗi khi đọc dữ liệu từ vựng", Toast.LENGTH_SHORT).show();
+                        //Toast.makeText(getContext(), "Lỗi khi đọc dữ liệu từ vựng", Toast.LENGTH_SHORT).show();
+                        PandaSnackbar.show(requireActivity().findViewById(android.R.id.content), "Lỗi khi đọc dữ liệu từ vựng", PandaSnackbar.Type.ERROR);
                     }
                 } else {//Nếu phản hồi của api free dictionary rỗng
                     progressBarSearch.setVisibility(View.GONE);
-                    Toast.makeText(getContext(), "Từ vựng này hơi hiếm hoặc chưa có dữ liệu định nghĩa trong hệ thống.", Toast.LENGTH_SHORT).show();
+                    //Toast.makeText(getContext(), "Từ vựng này hơi hiếm hoặc chưa có dữ liệu định nghĩa trong hệ thống.", Toast.LENGTH_SHORT).show();
+                    PandaSnackbar.show(requireActivity().findViewById(android.R.id.content), "Từ vựng này hơi hiếm hoặc chưa có dữ liệu định nghĩa trong hệ thống.", PandaSnackbar.Type.INFO);
                     llEmptyState.setVisibility(View.VISIBLE); //Hiển thị giao diện trống
                     cvSearchResult.setVisibility(View.GONE);
                 }
@@ -390,7 +393,8 @@ public class SearchFragment extends Fragment {
             @Override
             public void onFailure(Call<List<FreeDictResponse>> call, Throwable t) {
                 progressBarSearch.setVisibility(View.GONE);
-                Toast.makeText(getContext(), "Lỗi mạng: Không thể kết nối", Toast.LENGTH_SHORT).show();
+                //Toast.makeText(getContext(), "Lỗi mạng: Không thể kết nối", Toast.LENGTH_SHORT).show();
+                PandaSnackbar.show(requireActivity().findViewById(android.R.id.content), "Lỗi mạng: Không thể kết nối", PandaSnackbar.Type.ERROR);
                 llEmptyState.setVisibility(View.VISIBLE);
             }
         });
@@ -406,7 +410,8 @@ public class SearchFragment extends Fragment {
             mediaPlayer.prepareAsync();//Tải audio ở luồng phụ, tránh làm đơ màn hình
             mediaPlayer.setOnPreparedListener(mp -> mp.start()); //Tải xong thì phát nhạc luôn (do người dùng đã ấn nút phát audio rồi)
         } catch (Exception e) {
-            Toast.makeText(getContext(), "Không thể phát âm thanh lúc này", Toast.LENGTH_SHORT).show();
+            //Toast.makeText(getContext(), "Không thể phát âm thanh lúc này", Toast.LENGTH_SHORT).show();
+            PandaSnackbar.show(requireActivity().findViewById(android.R.id.content), "Không thể phát âm thanh lúc này", PandaSnackbar.Type.ERROR);
         }
     }
 
@@ -548,7 +553,8 @@ public class SearchFragment extends Fragment {
                     }
                 }
                 if (selectedTopic == null) {
-                    Toast.makeText(getContext(), "Vui lòng chọn một chủ đề hợp lệ", Toast.LENGTH_SHORT).show();
+                    //Toast.makeText(getContext(), "Vui lòng chọn một chủ đề hợp lệ", Toast.LENGTH_SHORT).show();
+                    PandaSnackbar.show(requireActivity().findViewById(android.R.id.content), "Vui lòng chọn một chủ đề hợp lệ", PandaSnackbar.Type.INFO);
                     return;
                 }
 
@@ -607,7 +613,7 @@ public class SearchFragment extends Fragment {
                         newCardModel.setLevel(1);
                         newCardModel.setStatus("Learning"); // Trạng thái: Đang học
 
-                        Toast.makeText(getContext(), "Đã lưu từ mới vào topic " + selectedTopic.name + " và danh sách ôn tập.", Toast.LENGTH_LONG).show();
+                        PandaSnackbar.show(requireView(), "Đã lưu từ mới vào topic " + selectedTopic.name + " và danh sách ôn tập.", PandaSnackbar.Type.SUCCESS);
                     } else {
                         // Lưu bình thường chờ người dùng tự bấm vào học sau
                         newCardModel.setNextReviewDate(0);
@@ -616,7 +622,7 @@ public class SearchFragment extends Fragment {
                         newCardModel.setLevel(1);
                         newCardModel.setStatus("New"); // Trạng thái: Từ mới
 
-                        Toast.makeText(getContext(), "Đã lưu vào: " + selectedTopic.name, Toast.LENGTH_SHORT).show();
+                        PandaSnackbar.show(requireView(), "Đã lưu vào: " + selectedTopic.name, PandaSnackbar.Type.SUCCESS);
                     }
 
                     dbHelper.saveOrUpdateProgress(newCardModel, currentUserId);//lưu thẻ mới vào bảng UserProgress và đẩy dữ liệu lên cloud
@@ -632,7 +638,8 @@ public class SearchFragment extends Fragment {
                     }
                     c.close();
                 } else {//Nếu câu lệnh thêm thất bại
-                    Toast.makeText(getContext(), "Lỗi khi lưu nội dung từ vựng!", Toast.LENGTH_SHORT).show();
+                    //Toast.makeText(getContext(), "Lỗi khi lưu nội dung từ vựng!", Toast.LENGTH_SHORT).show();
+                    PandaSnackbar.show(requireActivity().findViewById(android.R.id.content), "Lỗi khi lưu nội dung từ vựng!", PandaSnackbar.Type.ERROR);
                 }
                 dialog.dismiss();//xong tất cả thao tác thì dimiss cái gioa diện Thêm từ vo topic
             }
