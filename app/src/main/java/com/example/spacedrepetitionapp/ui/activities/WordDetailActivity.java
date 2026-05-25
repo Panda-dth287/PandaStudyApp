@@ -24,6 +24,9 @@ public class WordDetailActivity extends AppCompatActivity {
         TextView tvTotalInLevel = findViewById(R.id.tvTotalInLevel);
         ListView lvWords = findViewById(R.id.lvWords); // Đảm bảo file XML đã có ListView này
 
+        android.widget.ImageView btnBack = findViewById(R.id.btnBack);
+        btnBack.setOnClickListener(v -> finish());
+
         // 2. Lấy dữ liệu được truyền sang từ Intent của ThongKeFragment
         String title = getIntent().getStringExtra("LEVEL_TITLE");
         int count = getIntent().getIntExtra("LEVEL_COUNT", 0);

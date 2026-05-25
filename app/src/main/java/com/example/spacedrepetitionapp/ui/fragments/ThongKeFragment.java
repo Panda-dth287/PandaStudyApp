@@ -89,30 +89,28 @@ public class ThongKeFragment extends Fragment {
         // CẬP NHẬT: Truyền thêm giá trị số của Level vào tham số thứ 2
 
         // Sự kiện Click cho Level 1
-        View.OnClickListener clickLv1 = v -> openDetailActivity("Level 1 (Chưa nhớ)", 1, countLv1);
+        View.OnClickListener clickLv1 = v -> openDetailActivity("Level 1", 1, countLv1);
         tvLv1Count.setOnClickListener(clickLv1);
         pbLv1.setOnClickListener(clickLv1);
 
         // Sự kiện Click cho Level 2
-        View.OnClickListener clickLv2 = v -> openDetailActivity("Level 2 (Tạm nhớ)", 2, countLv2);
+        View.OnClickListener clickLv2 = v -> openDetailActivity("Level 2", 2, countLv2);
         tvLv2Count.setOnClickListener(clickLv2);
         pbLv2.setOnClickListener(clickLv2);
 
         // Sự kiện Click cho Level 3
-        View.OnClickListener clickLv3 = v -> openDetailActivity("Level 3 (Nhớ khá)", 3, countLv3);
+        View.OnClickListener clickLv3 = v -> openDetailActivity("Level 3", 3, countLv3);
         tvLv3Count.setOnClickListener(clickLv3);
         pbLv3.setOnClickListener(clickLv3);
 
         // Sự kiện Click cho Level 4
-        View.OnClickListener clickLv4 = v -> openDetailActivity("Level 4 (Nhớ tốt)", 4, countLv4);
+        View.OnClickListener clickLv4 = v -> openDetailActivity("Level 4", 4, countLv4);
         tvLv4Count.setOnClickListener(clickLv4);
         pbLv4.setOnClickListener(clickLv4);
 
         // Sự kiện Click cho thẻ Master (Level 5)
-        tvTotalMaster.setOnClickListener(v -> openDetailActivity("Master (Đã thuộc)", 5, countMaster));
+        tvTotalMaster.setOnClickListener(v -> openDetailActivity("Master", 5, countMaster));
 
-        // Bấm vào Tổng số từ đã học thì hiện List tất cả đang học (truyền -1 để nhận diện)
-        tvTotalWords.setOnClickListener(v -> openDetailActivity("Đang học (Lv1 -> Lv4)", -1, countLv1 + countLv2 + countLv3 + countLv4));
     }
 
     private void loadStatistics() {
