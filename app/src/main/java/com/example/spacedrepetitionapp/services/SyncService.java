@@ -62,6 +62,9 @@ public class SyncService {
         data.put("timestamp", FieldValue.serverTimestamp()); // Đã chuẩn bằng giờ Server
         data.put("levelLabel", levelLabel);
 
+        data.put("isDeleted", false);
+        data.put("expireAt", FieldValue.delete());
+
         dbCloud.collection("Users").document(userId)
                 .collection("Topics").document(topicId)
                 .set(data, SetOptions.merge());
@@ -75,6 +78,9 @@ public class SyncService {
         data.put("nextReviewDate", flashcard.getNextReviewDate());
         data.put("status", flashcard.getStatus());
         data.put("timestamp", FieldValue.serverTimestamp()); // Đã chuẩn bằng giờ Server
+
+        data.put("isDeleted", false);
+        data.put("expireAt", FieldValue.delete());
 
         if(flashcard.getCardId() != null && !flashcard.getCardId().startsWith("card_")){
             data.put("frontWord", flashcard.getFrontWord());
