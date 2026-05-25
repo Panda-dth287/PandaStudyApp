@@ -161,7 +161,6 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
             cursor.close();
         }
         if (quizWordsList.isEmpty()) {
-            Toast.makeText(this, "Bạn cần tích lũy học vài từ vựng trước khi chơi!", Toast.LENGTH_LONG).show();
             finish();
             return;
         }

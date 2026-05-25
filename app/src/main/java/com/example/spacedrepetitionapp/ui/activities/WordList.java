@@ -22,6 +22,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.ui.adapters.WordAdapter;
+import com.example.spacedrepetitionapp.utils.PandaSnackbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.firebase.auth.FirebaseAuth;
 
@@ -78,7 +79,9 @@ public class WordList extends AppCompatActivity {
 
         wordAdapter.setOnWordLongClickListener((cardId, wordEng) -> {
             if (isDefault == 1) {
-                Toast.makeText(WordList.this, "Không thể xóa từ vựng thuộc Chủ đề Hệ thống!", Toast.LENGTH_SHORT).show();
+                //Toast.makeText(WordList.this, "Không thể xóa từ vựng thuộc Chủ đề Hệ thống!", Toast.LENGTH_SHORT).show();
+                View rootView = findViewById(android.R.id.content);
+                PandaSnackbar.show(rootView, "Không thể xóa từ vựng thuộc Chủ đề Hệ thống!", PandaSnackbar.Type.ERROR);
                 return;
             }
 
@@ -114,10 +117,14 @@ public class WordList extends AppCompatActivity {
 
                     boolean isDeleted = databaseHelper.deleteFlashcard(cardId, topicId, currentUserId);
                     if (isDeleted) {
-                        Toast.makeText(WordList.this, "Đã xóa từ: " + wordEng, Toast.LENGTH_SHORT).show();
+                        //Toast.makeText(WordList.this, "Đã xóa từ: " + wordEng, Toast.LENGTH_SHORT).show();
+                        View rootView = findViewById(android.R.id.content);
+                        PandaSnackbar.show(rootView, "Đã xóa từ: " + wordEng, PandaSnackbar.Type.SUCCESS);
                         initData(); // Tải lại danh sách
                     } else {
-                        Toast.makeText(WordList.this, "Lỗi khi xóa từ", Toast.LENGTH_SHORT).show();
+                        //Toast.makeText(WordList.this, "Lỗi khi xóa từ", Toast.LENGTH_SHORT).show();
+                        View rootView = findViewById(android.R.id.content);
+                        PandaSnackbar.show(rootView, "Lỗi khi xóa từ" + wordEng, PandaSnackbar.Type.ERROR);
                     }
                 }
             });
@@ -139,6 +146,12 @@ public class WordList extends AppCompatActivity {
         btnStudyNow.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                if (wordAdapter.getItemCount() == 0) {
+                    View rootView = findViewById(android.R.id.content);
+                    PandaSnackbar.show(rootView, "Chủ đề này chưa có từ vựng! Hãy thêm từ mới trước nhé.", PandaSnackbar.Type.INFO);
+                    return; // Chặn lại, không mở màn hình Study
+                }
+
                 Intent intent = new Intent(WordList.this, Study.class);
                 //Nhét thêm topicId, topicName cho giao diện Study dùng
                 intent.putExtra("topicId", topicId);

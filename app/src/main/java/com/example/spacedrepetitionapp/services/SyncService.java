@@ -1,11 +1,14 @@
 package com.example.spacedrepetitionapp.services;
 
+import android.app.Activity;
 import android.content.Context;
 import android.util.Log;
+import android.view.View;
 import android.widget.Toast;
 
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.models.Flashcard;
+import com.example.spacedrepetitionapp.utils.PandaSnackbar;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -154,7 +157,23 @@ public class SyncService {
                     onFinished.run();
                 }
                 if(hasDataChanged && lastSyncTime > 0){
-                    Toast.makeText(context, "Đã cập nhật tiến trình mới!", Toast.LENGTH_SHORT).show();
+                    // 1. Kiểm tra xem Context truyền vào có phải là Activity không
+                    if (context instanceof Activity) {
+                        // 2. Ép kiểu Context thành Activity
+                        Activity activity = (Activity) context;
+
+                        // 3. Lấy ra View gốc của Activity đó
+                        View rootView = activity.findViewById(android.R.id.content);
+
+                        // 4. Hiển thị Snackbar lên View gốc
+                        if (rootView != null) {
+                            PandaSnackbar.show(rootView, "Đã đồng bộ tiến trình học mới!", PandaSnackbar.Type.SUCCESS);
+                        }
+                    } else {
+                        // 5. Giải pháp dự phòng: Nếu không phải Activity thì fallback về Toast
+                        // (Thường gặp nếu Service chạy ngầm khi đóng App)
+                        Toast.makeText(context, "Đã đồng bộ tiến trình học mới!", Toast.LENGTH_SHORT).show();
+                    }
                 }
             }).addOnFailureListener(e -> {
                 Log.e("Sync", "Lỗi Pull Progress: " + e.getMessage());

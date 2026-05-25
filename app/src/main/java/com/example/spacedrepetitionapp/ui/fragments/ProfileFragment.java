@@ -36,6 +36,7 @@ import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.services.NotificationReceiver;
 import com.example.spacedrepetitionapp.ui.activities.DangNhap;
 import com.example.spacedrepetitionapp.ui.activities.QuizReview;
+import com.example.spacedrepetitionapp.utils.PandaSnackbar;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.switchmaterial.SwitchMaterial;
 import com.google.firebase.auth.FirebaseAuth;
@@ -96,8 +97,39 @@ public class ProfileFragment extends Fragment {
         btnReviewAll.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent intent = new Intent(getActivity(), QuizReview.class);
-                startActivity(intent);
+                FirebaseUser fbu = FirebaseAuth.getInstance().getCurrentUser();
+                if (fbu != null) {
+                    SharedPreferences prefs = getContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+                    int dailyLimit = prefs.getInt(KEY_DAILY_LIMIT, 50);
+
+                    // 1. Tính toán lại giới hạn y hệt như bên QuizReview
+                    String todayDate = new SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(new Date());
+                    String lastReviewDate = prefs.getString("last_review_date", "");
+                    int reviewedToday = prefs.getInt("reviewed_today_count", 0);
+
+                    if (!todayDate.equals(lastReviewDate)) {
+                        reviewedToday = 0;
+                    }
+
+                    int remainingLimit = dailyLimit - reviewedToday;
+
+                    // KIỂM TRA 1: Đã hết chỉ tiêu ôn tập
+                    if (remainingLimit <= 0) {
+                        PandaSnackbar.show(v, "Bạn đã hoàn thành mục tiêu hôm nay rồi!", PandaSnackbar.Type.SUCCESS);
+                        return; // Chặn lại, không mở Activity
+                    }
+
+                    // KIỂM TRA 2: Không có từ nào đến hạn cần ôn
+                    int count = DatabaseHelper.getInstance(getContext()).getDueCardsCount(fbu.getUid(), remainingLimit);
+                    if (count == 0) {
+                        PandaSnackbar.show(v, "Hôm nay bạn không có từ nào cần ôn tập!", PandaSnackbar.Type.INFO);
+                        return; // Chặn lại, không mở Activity
+                    }
+
+                    // NẾU VƯỢT QUA 2 BÀI KIỂM TRA -> Mở màn hình ôn tập mượt mà
+                    Intent intent = new Intent(getActivity(), QuizReview.class);
+                    startActivity(intent);
+                }
             }
         });
 
@@ -164,10 +196,12 @@ public class ProfileFragment extends Fragment {
                     int newLimit = Integer.parseInt(input);
                     if (newLimit > 0) {
                         saveDailyLimit(newLimit);
-                        Toast.makeText(getContext(), "Đã lưu giới hạn: " + newLimit + " từ", Toast.LENGTH_SHORT).show();
+                        //Toast.makeText(getContext(), "Đã lưu giới hạn: " + newLimit + " từ", Toast.LENGTH_SHORT).show();
+                        PandaSnackbar.show(requireActivity().findViewById(android.R.id.content), "Đã lưu giới hạn: " + newLimit + " từ", PandaSnackbar.Type.SUCCESS);
                         etCustomLimit.clearFocus();
                     } else {
-                        Toast.makeText(getContext(), "Số lượng phải lớn hơn 0", Toast.LENGTH_SHORT).show();
+                        //Toast.makeText(getContext(), "Số lượng phải lớn hơn 0", Toast.LENGTH_SHORT).show();
+                        PandaSnackbar.show(requireActivity().findViewById(android.R.id.content), "Số lượng phải lớn hơn 0", PandaSnackbar.Type.ERROR);
                     }
                 }
             }
@@ -204,10 +238,12 @@ public class ProfileFragment extends Fragment {
                     int h = pref.getInt(KEY_REMINDER_HOUR, 20);
                     int m = pref.getInt(KEY_REMINDER_MINUTE, 0);
                     scheduleNotification(h, m);//Lay du lieu trong AppSetting.xml ra va gan vao ham
-                    Toast.makeText(getContext(), "Đã bật nhắc nhở học tập", Toast.LENGTH_SHORT).show();
+                    //Toast.makeText(getContext(), "Đã bật nhắc nhở học tập", Toast.LENGTH_SHORT).show();
+                    PandaSnackbar.show(requireActivity().findViewById(android.R.id.content), "Đã bật nhắc nhở học tập", PandaSnackbar.Type.INFO);
                 } else {
                     cancelNotification();
-                    Toast.makeText(getContext(), "Đã tắt nhắc nhở", Toast.LENGTH_SHORT).show();
+                    //Toast.makeText(getContext(), "Đã tắt nhắc nhở", Toast.LENGTH_SHORT).show();
+                    PandaSnackbar.show(requireActivity().findViewById(android.R.id.content), "Đã tắt nhắc nhở học tập", PandaSnackbar.Type.INFO);
                 }
             }
         });

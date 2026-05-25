@@ -34,6 +34,7 @@ import com.example.spacedrepetitionapp.algorithm.PSR;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.models.Flashcard;
 import com.example.spacedrepetitionapp.utils.KeyboardUtils;
+import com.example.spacedrepetitionapp.utils.PandaSnackbar;
 import com.google.firebase.auth.FirebaseAuth;
 
 import java.io.File;
@@ -131,7 +132,9 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         int remainingLimit = dailyLimit - reviewedToday;
 
         if (remainingLimit <= 0) {
-            Toast.makeText(this, "Bạn đã hoàn thành mục tiêu hôm nay rồi!", Toast.LENGTH_SHORT).show();
+            //Toast.makeText(this, "Bạn đã hoàn thành mục tiêu hôm nay rồi!", Toast.LENGTH_SHORT).show();
+            View rootView = findViewById(android.R.id.content);
+            PandaSnackbar.show(rootView, "Bạn đã hoàn thành mục tiêu hôm nay rồi!", PandaSnackbar.Type.INFO);
             finish();
             return;
         }
@@ -167,8 +170,15 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         }
 
         if (questionList.isEmpty()) {
-            Toast.makeText(this, "Hôm nay bạn không có từ nào cần ôn tập!", Toast.LENGTH_SHORT).show();
-            finish();
+            //Toast.makeText(this, "Hôm nay bạn không có từ nào cần ôn tập!", Toast.LENGTH_SHORT).show();
+            View rootView = findViewById(android.R.id.content);
+            PandaSnackbar.show(rootView, "Hôm nay bạn không có từ nào cần ôn tập!", PandaSnackbar.Type.INFO);
+            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    finish();
+                }
+            }, 2500);
             return;
         }
 
@@ -308,7 +318,9 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
     }
 
     private void finishQuizSession() {
-        Toast.makeText(this, "Đang lưu kết quả...", Toast.LENGTH_SHORT).show();
+        //Toast.makeText(this, "Đang lưu kết quả...", Toast.LENGTH_SHORT).show();
+        View rootView = findViewById(android.R.id.content);
+        PandaSnackbar.show(rootView, "Đang lưu kết quả...", PandaSnackbar.Type.INFO);
 
         for (Flashcard card : originalDueCards) {
             boolean isPassed = cardPassFailMap.get(card.getCardId());
@@ -337,7 +349,8 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
                 .putInt("reviewed_today_count", reviewedToday)
                 .apply();
 
-        Toast.makeText(this, "Tuyệt vời! Bạn đã hoàn thành phiên ôn tập.", Toast.LENGTH_LONG).show();
+        //Toast.makeText(this, "Tuyệt vời! Bạn đã hoàn thành phiên ôn tập.", Toast.LENGTH_LONG).show();
+        PandaSnackbar.show(rootView, "Tuyệt vời! Bạn đã hoàn thành phiên ôn tập.", PandaSnackbar.Type.INFO);
         finish();
     }
 
@@ -451,7 +464,9 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         if (status == TextToSpeech.SUCCESS) {
             int result = tts.setLanguage(Locale.US);
             if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                Toast.makeText(this, "Điện thoại không hỗ trợ gói giọng nói tiếng Anh!", Toast.LENGTH_SHORT).show();
+                //Toast.makeText(this, "Điện thoại không hỗ trợ gói giọng nói tiếng Anh!", Toast.LENGTH_SHORT).show();
+                View rootView = findViewById(android.R.id.content);
+                PandaSnackbar.show(rootView, "Điện thoại không hỗ trợ gói giọng nói tiếng Anh!", PandaSnackbar.Type.ERROR);
             } else {
                 isTtsReady = true;
             }
