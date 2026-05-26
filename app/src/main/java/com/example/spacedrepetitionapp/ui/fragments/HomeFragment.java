@@ -49,7 +49,7 @@ public class HomeFragment extends Fragment {
     private FloatingActionButton fabAddTopic;
     private ImageView ivHomePanda;
     private SwipeRefreshLayout swipeRefreshLayout;
-    private boolean isFirstSyncOnLaunch = true;
+    public static boolean isFirstSyncOnLaunch = true;
 
     public HomeFragment() {
     }
@@ -88,7 +88,7 @@ public class HomeFragment extends Fragment {
             public void onRefresh() {
                 String currentUserId = FirebaseAuth.getInstance().getUid();
                 if(currentUserId != null){
-                    SyncService.pullAllDataFromCloud(currentUserId, requireContext(), new Runnable() {
+                    SyncService.pullAllDataFromCloud(currentUserId, requireContext(), true, new Runnable() {
                         @Override
                         public void run() {
                             if(isAdded()){
@@ -337,7 +337,7 @@ public class HomeFragment extends Fragment {
         String currentUserId = FirebaseAuth.getInstance().getUid();
         if(currentUserId != null){
             if(isFirstSyncOnLaunch){
-                SyncService.pullAllDataFromCloud(currentUserId, requireContext(), new Runnable() {
+                SyncService.pullAllDataFromCloud(currentUserId, requireContext(), true, new Runnable() {
                     @Override
                     public void run() {
                         if(isAdded()){
@@ -348,7 +348,7 @@ public class HomeFragment extends Fragment {
                 });
             }
             else{
-                SyncService.pullAllDataFromCloud(currentUserId, requireContext(), null);
+                SyncService.pullAllDataFromCloud(currentUserId, requireContext(), false, null);
             }
         }
     }

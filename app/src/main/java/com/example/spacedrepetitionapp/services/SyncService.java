@@ -98,7 +98,7 @@ public class SyncService {
                 .set(data, SetOptions.merge());
     }
 
-    public static void pullAllDataFromCloud(String userId, Context context, Runnable onFinished){
+    public static void pullAllDataFromCloud(String userId, Context context, boolean showNotification, Runnable onFinished){
         DatabaseHelper dbLocal = DatabaseHelper.getInstance(context);
         long lastSyncTime = dbLocal.getLastSyncTime(userId);
 
@@ -223,7 +223,7 @@ public class SyncService {
                 if(onFinished != null){
                     onFinished.run();
                 }
-                if(hasDataChanged && lastSyncTime > 0){
+                if(showNotification && hasDataChanged && lastSyncTime > 0){
                     // 1. Kiểm tra xem Context truyền vào có phải là Activity không
                     if (context instanceof Activity) {
                         // 2. Ép kiểu Context thành Activity

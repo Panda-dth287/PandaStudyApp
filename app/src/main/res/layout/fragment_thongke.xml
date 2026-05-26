@@ -128,11 +128,15 @@
                     android:background="#E2E8F0" />
 
                 <LinearLayout
+                    android:id="@+id/layoutMasterBtn"
                     android:layout_width="0dp"
                     android:layout_weight="1"
                     android:layout_height="wrap_content"
                     android:orientation="vertical"
-                    android:gravity="center">
+                    android:gravity="center"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="?android:attr/selectableItemBackground">
                     <TextView
                         android:id="@+id/tvTotalMaster"
                         android:layout_width="wrap_content"
@@ -160,36 +164,72 @@
             android:textStyle="bold"
             android:layout_marginBottom="16dp" />
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginBottom="16dp">
+        <LinearLayout
+            android:id="@+id/layoutLv1"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginBottom="16dp"
+            android:padding="8dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?android:attr/selectableItemBackground">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
                 <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Level 1 (Chưa nhớ)" android:textColor="@color/color_again" android:textStyle="bold"/>
                 <TextView android:id="@+id/tvLv1Count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0 từ" android:textColor="@color/grey_700"/>
             </LinearLayout>
-            <ProgressBar android:id="@+id/pbLv1" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="8dp" android:layout_marginTop="8dp" android:progressTint="@color/color_again" android:progressBackgroundTint="@color/grey_200" android:max="100"/>
+            <ProgressBar android:id="@+id/pbLv1" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="16dp" android:layout_marginTop="8dp" android:progressTint="@color/color_again" android:progressBackgroundTint="@color/grey_200" android:max="100"/>
         </LinearLayout>
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginBottom="16dp">
+        <LinearLayout
+            android:id="@+id/layoutLv2"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginBottom="16dp"
+            android:padding="8dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?android:attr/selectableItemBackground">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
                 <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Level 2 (Tạm nhớ)" android:textColor="@color/color_hard" android:textStyle="bold"/>
                 <TextView android:id="@+id/tvLv2Count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0 từ" android:textColor="@color/grey_700"/>
             </LinearLayout>
-            <ProgressBar android:id="@+id/pbLv2" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="8dp" android:layout_marginTop="8dp" android:progressTint="@color/color_hard" android:progressBackgroundTint="@color/grey_200" android:max="100"/>
+            <ProgressBar android:id="@+id/pbLv2" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="16dp" android:layout_marginTop="8dp" android:progressTint="@color/color_hard" android:progressBackgroundTint="@color/grey_200" android:max="100"/>
         </LinearLayout>
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginBottom="16dp">
+        <LinearLayout
+            android:id="@+id/layoutLv3"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginBottom="16dp"
+            android:padding="8dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?android:attr/selectableItemBackground">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
                 <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Level 3 (Nhớ khá)" android:textColor="@color/secondary" android:textStyle="bold"/>
                 <TextView android:id="@+id/tvLv3Count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0 từ" android:textColor="@color/grey_700"/>
             </LinearLayout>
-            <ProgressBar android:id="@+id/pbLv3" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="8dp" android:layout_marginTop="8dp" android:progressTint="@color/secondary" android:progressBackgroundTint="@color/grey_200" android:max="100"/>
+            <ProgressBar android:id="@+id/pbLv3" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="16dp" android:layout_marginTop="8dp" android:progressTint="@color/secondary" android:progressBackgroundTint="@color/grey_200" android:max="100"/>
         </LinearLayout>
 
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginBottom="16dp">
+        <LinearLayout
+            android:id="@+id/layoutLv4"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginBottom="16dp"
+            android:padding="8dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?android:attr/selectableItemBackground">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
                 <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="Level 4 (Nhớ tốt)" android:textColor="@color/color_easy" android:textStyle="bold"/>
                 <TextView android:id="@+id/tvLv4Count" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0 từ" android:textColor="@color/grey_700"/>
             </LinearLayout>
-            <ProgressBar android:id="@+id/pbLv4" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="8dp" android:layout_marginTop="8dp" android:progressTint="@color/color_easy" android:progressBackgroundTint="@color/grey_200" android:max="100"/>
+            <ProgressBar android:id="@+id/pbLv4" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="16dp" android:layout_marginTop="8dp" android:progressTint="@color/color_easy" android:progressBackgroundTint="@color/grey_200" android:max="100"/>
         </LinearLayout>
 
     </LinearLayout>

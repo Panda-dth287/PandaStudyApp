@@ -5,6 +5,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 
@@ -26,6 +27,7 @@ public class ThongKeFragment extends Fragment {
     private TextView tvUsername, tvTotalAll, tvTotalWords, tvTotalMaster;
     private TextView tvLv1Count, tvLv2Count, tvLv3Count, tvLv4Count;
     private ProgressBar pbLv1, pbLv2, pbLv3, pbLv4;
+    private LinearLayout layoutLv1, layoutLv2, layoutLv3, layoutLv4, layoutMasterBtn;
     private View view;
 
     // Biến lưu trữ số lượng để truyền sang màn hình chi tiết
@@ -83,34 +85,29 @@ public class ThongKeFragment extends Fragment {
         pbLv2 = view.findViewById(R.id.pbLv2);
         pbLv3 = view.findViewById(R.id.pbLv3);
         pbLv4 = view.findViewById(R.id.pbLv4);
+
+        layoutLv1 = view.findViewById(R.id.layoutLv1);
+        layoutLv2 = view.findViewById(R.id.layoutLv2);
+        layoutLv3 = view.findViewById(R.id.layoutLv3);
+        layoutLv4 = view.findViewById(R.id.layoutLv4);
+        layoutMasterBtn = view.findViewById(R.id.layoutMasterBtn);
     }
 
     private void addEvents() {
-        // CẬP NHẬT: Truyền thêm giá trị số của Level vào tham số thứ 2
+        // Gắn sự kiện click vào nguyên khối Layout Level 1
+        layoutLv1.setOnClickListener(v -> openDetailActivity("Level 1", 1, countLv1));
 
-        // Sự kiện Click cho Level 1
-        View.OnClickListener clickLv1 = v -> openDetailActivity("Level 1", 1, countLv1);
-        tvLv1Count.setOnClickListener(clickLv1);
-        pbLv1.setOnClickListener(clickLv1);
+        // Gắn sự kiện click vào nguyên khối Layout Level 2
+        layoutLv2.setOnClickListener(v -> openDetailActivity("Level 2", 2, countLv2));
 
-        // Sự kiện Click cho Level 2
-        View.OnClickListener clickLv2 = v -> openDetailActivity("Level 2", 2, countLv2);
-        tvLv2Count.setOnClickListener(clickLv2);
-        pbLv2.setOnClickListener(clickLv2);
+        // Gắn sự kiện click vào nguyên khối Layout Level 3
+        layoutLv3.setOnClickListener(v -> openDetailActivity("Level 3", 3, countLv3));
 
-        // Sự kiện Click cho Level 3
-        View.OnClickListener clickLv3 = v -> openDetailActivity("Level 3", 3, countLv3);
-        tvLv3Count.setOnClickListener(clickLv3);
-        pbLv3.setOnClickListener(clickLv3);
+        // Gắn sự kiện click vào nguyên khối Layout Level 4
+        layoutLv4.setOnClickListener(v -> openDetailActivity("Level 4", 4, countLv4));
 
-        // Sự kiện Click cho Level 4
-        View.OnClickListener clickLv4 = v -> openDetailActivity("Level 4", 4, countLv4);
-        tvLv4Count.setOnClickListener(clickLv4);
-        pbLv4.setOnClickListener(clickLv4);
-
-        // Sự kiện Click cho thẻ Master (Level 5)
-        tvTotalMaster.setOnClickListener(v -> openDetailActivity("Master", 5, countMaster));
-
+        // Gắn sự kiện click vào nguyên cái ô vuông Master (Gồm cả chữ Master và số từ)
+        layoutMasterBtn.setOnClickListener(v -> openDetailActivity("Master", 5, countMaster));
     }
 
     private void loadStatistics() {
