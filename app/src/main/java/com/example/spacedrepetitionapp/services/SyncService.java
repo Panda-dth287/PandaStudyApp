@@ -223,25 +223,26 @@ public class SyncService {
                 if(onFinished != null){
                     onFinished.run();
                 }
-                if(hasDataChanged && lastSyncTime > 0){
-                    // 1. Kiểm tra xem Context truyền vào có phải là Activity không
-                    if (context instanceof Activity) {
-                        // 2. Ép kiểu Context thành Activity
-                        Activity activity = (Activity) context;
-
-                        // 3. Lấy ra View gốc của Activity đó
-                        View rootView = activity.findViewById(android.R.id.content);
-
-                        // 4. Hiển thị Snackbar lên View gốc
-                        if (rootView != null) {
-                            PandaSnackbar.show(rootView, "Đã đồng bộ tiến trình học mới!", PandaSnackbar.Type.SUCCESS);
-                        }
-                    } else {
-                        // 5. Giải pháp dự phòng: Nếu không phải Activity thì fallback về Toast
-                        // (Thường gặp nếu Service chạy ngầm khi đóng App)
-                        Toast.makeText(context, "Đã đồng bộ tiến trình học mới!", Toast.LENGTH_SHORT).show();
-                    }
-                }
+                //Tắt chức năng thông báo mỗi lần đồng bộ
+//                if(hasDataChanged && lastSyncTime > 0){
+//                    // 1. Kiểm tra xem Context truyền vào có phải là Activity không
+//                    if (context instanceof Activity) {
+//                        // 2. Ép kiểu Context thành Activity
+//                        Activity activity = (Activity) context;
+//
+//                        // 3. Lấy ra View gốc của Activity đó
+//                        View rootView = activity.findViewById(android.R.id.content);
+//
+//                        // 4. Hiển thị Snackbar lên View gốc
+//                        if (rootView != null) {
+//                            PandaSnackbar.show(rootView, "Đã đồng bộ tiến trình học mới!", PandaSnackbar.Type.SUCCESS);
+//                        }
+//                    } else {
+//                        // 5. Giải pháp dự phòng: Nếu không phải Activity thì fallback về Toast
+//                        // (Thường gặp nếu Service chạy ngầm khi đóng App)
+//                        Toast.makeText(context, "Đã đồng bộ tiến trình học mới!", Toast.LENGTH_SHORT).show();
+//                    }
+//                }
             }).addOnFailureListener(e -> {
                 Log.e("Sync", "Lỗi Pull Progress: " + e.getMessage());
                 if(onFinished != null) onFinished.run();
