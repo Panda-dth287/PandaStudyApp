@@ -3,13 +3,13 @@ package com.example.spacedrepetitionapp.ui.fragments;
 import android.annotation.SuppressLint;
 import android.app.AlertDialog;
 import android.content.ContentValues;
-import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.media.MediaPlayer;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.speech.tts.TextToSpeech;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.KeyEvent;
@@ -17,7 +17,6 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
-import android.view.inputmethod.InputMethodManager;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
@@ -27,9 +26,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.ProgressBar;
-import android.widget.Spinner;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -63,6 +60,7 @@ import java.net.URL;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 
 import okhttp3.ResponseBody;
@@ -88,6 +86,8 @@ public class SearchFragment extends Fragment {
     private List<String> suggestionList = new ArrayList<>();
     private Handler debounceHandler = new Handler(Looper.getMainLooper());
     private Runnable debounceRunnable;
+    private TextToSpeech tts;
+    private boolean isTtsReady = false;
 
     public SearchFragment() {
     }
@@ -110,6 +110,15 @@ public class SearchFragment extends Fragment {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
             return insets;
+        });
+
+        tts = new TextToSpeech(requireContext(), status -> {
+            if(status == TextToSpeech.SUCCESS){
+                int result = tts.setLanguage(Locale.US);
+                if(result != TextToSpeech.LANG_MISSING_DATA && result != TextToSpeech.LANG_NOT_SUPPORTED){
+                    isTtsReady = true;
+                }
+            }
         });
 
         findViews(view);
@@ -301,20 +310,24 @@ public class SearchFragment extends Fragment {
                             }
                         }
 
-                        currentAudioUrl = audioUrl;
-                        final String finalAudioUrl = audioUrl;
-                        //Có đường dẫn đến audio mới cho hiển thị nút cái loa, không thì ẩn
-                        if (!finalAudioUrl.isEmpty()) {
-                            btnPlayAudio.setVisibility(View.VISIBLE);
-                            btnPlayAudio.setOnClickListener(new View.OnClickListener() {
-                                @Override
-                                public void onClick(View v) {
-                                    playAudio(finalAudioUrl);
-                                }
-                            });
-                        } else {
-                            btnPlayAudio.setVisibility(View.GONE);
+                        // --- 1. LOGIC PHÒNG THỦ: NẾU API THIẾU AUDIO THÌ DÙNG YOUDAO ---
+                        if (audioUrl == null || audioUrl.trim().isEmpty()) {
+                            // Dùng Uri.encode bọc từ vựng lại để xử lý hoàn hảo dấu cách hoặc gạch ngang
+                            String encodedWord = android.net.Uri.encode(word.trim());
+                            audioUrl = "https://dict.youdao.com/dictvoice?audio=" + encodedWord + "&type=2";
                         }
+
+                        currentAudioUrl = audioUrl; // Lát nữa lưu DB sẽ ăn link này
+                        final String finalAudioUrl = audioUrl;
+
+                        // --- 2. ÉP HIỆN LOA VÀ TRUYỀN TỪ VỰNG CHO TTS ---
+                        btnPlayAudio.setVisibility(View.VISIBLE);
+                        btnPlayAudio.setOnClickListener(new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                playAudio(finalAudioUrl, word); // Bổ sung truyền biến 'word' vào đây
+                            }
+                        });
 
                         final String finalWordType = wordType;
                         final String finalExample = example;
@@ -400,17 +413,36 @@ public class SearchFragment extends Fragment {
         });
     }
 
-    private void playAudio(String audioUrl) {
+    // Đã đổi tham số nhận vào để đón biến 'word'
+    private void playAudio(String audioUrl, String word) {
         try {
             if (mediaPlayer != null) {
-                mediaPlayer.release();//xóa bỏ bộ phát nhạc cũ đi để không bị đè audio cũ vào lần phát này
+                mediaPlayer.release();
             }
             mediaPlayer = new MediaPlayer();
-            mediaPlayer.setDataSource(audioUrl);
-            mediaPlayer.prepareAsync();//Tải audio ở luồng phụ, tránh làm đơ màn hình
-            mediaPlayer.setOnPreparedListener(mp -> mp.start()); //Tải xong thì phát nhạc luôn (do người dùng đã ấn nút phát audio rồi)
+
+            // Đổi http thành https cho an toàn
+            String secureUrl = audioUrl.replace("http://", "https://");
+            mediaPlayer.setDataSource(secureUrl);
+
+            // Lớp phòng thủ cuối cùng: Bắt lỗi mạng/URL chết -> Chuyển sang đọc TTS
+            mediaPlayer.setOnErrorListener((mp, what, extra) -> {
+                fallbackToTTS(word);
+                return true;
+            });
+
+            mediaPlayer.prepareAsync();
+            mediaPlayer.setOnPreparedListener(mp -> mp.start());
         } catch (Exception e) {
-            //Toast.makeText(getContext(), "Không thể phát âm thanh lúc này", Toast.LENGTH_SHORT).show();
+            fallbackToTTS(word); // Lỗi phần cứng cũng rẽ nhánh sang TTS
+        }
+    }
+
+    // Hàm phụ trợ gọi chị Google đọc
+    private void fallbackToTTS(String word) {
+        if (isTtsReady && word != null) {
+            tts.speak(word, TextToSpeech.QUEUE_FLUSH, null, null);
+        } else {
             PandaSnackbar.show(requireActivity().findViewById(android.R.id.content), "Không thể phát âm thanh lúc này", PandaSnackbar.Type.ERROR);
         }
     }
@@ -598,6 +630,7 @@ public class SearchFragment extends Fragment {
                     newCardModel.setExample(currentExample);
                     newCardModel.setTopicId(targetTopicId);
                     newCardModel.setWordType(wordType);
+                    newCardModel.setAudioUrl(currentAudioUrl); // <--- BỔ SUNG DÒNG NÀY LÀ XONG
 
                     // rẽ nhánh phân chia thông số cho chức năng thêm luôn vòa danh sách ôn tập hoặc chỉ thêm vaào topic
                     if (isForReview) {
@@ -714,6 +747,10 @@ public class SearchFragment extends Fragment {
         if (mediaPlayer != null) {
             mediaPlayer.release();
             mediaPlayer = null;
+        }
+        if (tts != null) {
+            tts.stop();
+            tts.shutdown();
         }
     }
 
