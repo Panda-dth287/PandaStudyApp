@@ -21,6 +21,7 @@ import androidx.core.view.WindowInsetsCompat;
 import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
 import com.example.spacedrepetitionapp.services.SyncService;
+import com.example.spacedrepetitionapp.ui.fragments.HomeFragment;
 import com.example.spacedrepetitionapp.utils.KeyboardUtils;
 import com.example.spacedrepetitionapp.utils.PandaSnackbar;
 import com.google.android.material.textfield.TextInputEditText;
@@ -123,7 +124,8 @@ public class DangNhap extends AppCompatActivity {
         //Toast.makeText(DangNhap.this, "Đang đồng bộ dữ liệu học tập...", Toast.LENGTH_SHORT).show();
         View rootView = findViewById(android.R.id.content);
         PandaSnackbar.show(rootView, "Đang đồng bộ dữ liệu học tập...", PandaSnackbar.Type.INFO);
-        SyncService.pullAllDataFromCloud(userId, DangNhap.this, () -> {
+        HomeFragment.isFirstSyncOnLaunch = true;
+        SyncService.pullAllDataFromCloud(userId, DangNhap.this, false, () -> {
             //Toast.makeText(DangNhap.this, "Chào mừng bạn trở lại!", Toast.LENGTH_SHORT).show();
             PandaSnackbar.show(rootView, "Chào mừng bạn trở lại!", PandaSnackbar.Type.INFO);
             Intent intent = new Intent(DangNhap.this, MainActivity.class);
