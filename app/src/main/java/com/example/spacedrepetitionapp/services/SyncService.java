@@ -2,6 +2,7 @@ package com.example.spacedrepetitionapp.services;
 
 import android.app.Activity;
 import android.content.Context;
+import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.util.Log;
 import android.view.View;
@@ -122,12 +123,35 @@ public class SyncService {
                         maxTimestampFetched[0] = docTimestamp;
                     }
                 }
-                // === CHÈN THÊM ĐOẠN NÀY ĐỂ XỬ LÝ XÓA TOPIC CỤC BỘ ===
+                // === CƠ CHẾ DỌN RÁC TRIỆT ĐỂ (LOCAL + CLOUD) ===
                 Boolean isDeleted = doc.getBoolean("isDeleted");
                 if (isDeleted != null && isDeleted) {
                     SQLiteDatabase db = dbLocal.getWritableDatabase();
-                    db.delete("Topic", "topicId = ?", new String[]{doc.getId()});
-                    continue; // Bỏ qua đoạn xử lý đắp dữ liệu inserTopicFromCloud ở dưới
+                    String deletedTopicId = doc.getId();
+
+                    // 1. Quét tìm tất cả các thẻ Flashcard "mồ côi" thuộc Topic bị xóa này
+                    Cursor cursor = db.rawQuery("SELECT cardId FROM Flashcard WHERE topicId = ?", new String[]{deletedTopicId});
+                    if (cursor.moveToFirst()) {
+                        do {
+                            String orphanedCardId = cursor.getString(0);
+
+                            // 2. Bắn lệnh lên Cloud: Đổi cờ isDeleted = true và gắn mốc 30 ngày tự hủy cho thẻ
+                            deleteCardRemote(userId, orphanedCardId);
+
+                            // 3. Xóa đồng bộ ở cả 2 bảng Local cho từ vựng này
+                            db.delete("UserProgress", "cardId = ?", new String[]{orphanedCardId});
+                            db.delete("Flashcard", "cardId = ?", new String[]{orphanedCardId}); // Đưa vào trong vòng lặp
+
+                        } while (cursor.moveToNext());
+                    }
+                    if (cursor != null) {
+                        cursor.close();
+                    }
+
+                    // 4. Cuối cùng, xóa cái "vỏ" Topic
+                    db.delete("Topic", "topicId = ?", new String[]{deletedTopicId});
+
+                    continue; // Bỏ qua đoạn đắp dữ liệu insertTopicFromCloud bên dưới
                 }
                 // =====================================================
                 if(doc.contains("totalCards")){
