@@ -7,7 +7,9 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Color;
 import android.graphics.Rect;
+import android.media.AudioAttributes;
 import android.media.MediaPlayer;
+import android.media.SoundPool;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -64,6 +66,8 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
     private DatabaseHelper databaseHelper;
     private String currentUserId;
     private MediaPlayer mediaPlayer;
+    private SoundPool soundPool;
+    private int sfxWrong, sfxCorrect;
 
     private List<Flashcard> originalDueCards = new ArrayList<>();//ds từ vựng
     private List<QuizQuestion> questionList = new ArrayList<>();//ds cau hỏi
@@ -100,6 +104,7 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
 
         findViews();
         loadAndShuffleQuestions();
+        setupSoundEffect();
     }
 
     private void findViews() {
@@ -117,6 +122,14 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         etTypingAnswer = findViewById(R.id.etTypingAnswer);
         tvCorrectAnswerHint = findViewById(R.id.tvCorrectAnswerHint);
         btnSubmitTyping = findViewById(R.id.btnSubmitTyping);
+    }
+
+    private void setupSoundEffect(){
+        AudioAttributes audioAttributes = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+        soundPool = new SoundPool.Builder().setMaxStreams(5).setAudioAttributes(audioAttributes).build();
+
+        sfxCorrect = soundPool.load(this, R.raw.sfx_correct, 1);
+        sfxWrong = soundPool.load(this, R.raw.sfx_wrong, 1);
     }
 
     private void loadAndShuffleQuestions() {
@@ -286,9 +299,11 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         Flashcard currentCard = questionList.get(currentIndex).card;
 
         if (isCorrect) {
+            soundPool.play(sfxCorrect, 1.0f, 1.0f, 0, 0, 1.0f);
             clickedButton.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(R.color.color_easy)));//nếu đúng thì đổi màu của lựa chọn hoặc cảu nút nộp thành màu xanh, chữ trắng
             clickedButton.setTextColor(Color.WHITE);
         } else {
+            soundPool.play(sfxWrong, 1.0f, 1.0f, 0, 0, 1.0f);
             clickedButton.setBackgroundTintList(ColorStateList.valueOf(getResources().getColor(R.color.color_again)));//sai thì nền thành màu đỏ.
             clickedButton.setTextColor(Color.WHITE);
             cardPassFailMap.put(currentCard.getCardId(), false);
@@ -318,10 +333,6 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
     }
 
     private void finishQuizSession() {
-        //Toast.makeText(this, "Đang lưu kết quả...", Toast.LENGTH_SHORT).show();
-        View rootView = findViewById(android.R.id.content);
-        PandaSnackbar.show(rootView, "Đang lưu kết quả...", PandaSnackbar.Type.INFO);
-
         for (Flashcard card : originalDueCards) {
             boolean isPassed = cardPassFailMap.get(card.getCardId());
             int quality = isPassed ? 1 : 0;
@@ -350,8 +361,14 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
                 .apply();
 
         //Toast.makeText(this, "Tuyệt vời! Bạn đã hoàn thành phiên ôn tập.", Toast.LENGTH_LONG).show();
+        View rootView = findViewById(android.R.id.content);
         PandaSnackbar.show(rootView, "Tuyệt vời! Bạn đã hoàn thành phiên ôn tập.", PandaSnackbar.Type.INFO);
-        finish();
+        new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                finish(); // Đóng Activity mượt mà sau khi đọc xong
+            }
+        }, 2500);
     }
 
     private void speakWord(Flashcard card) {
@@ -482,6 +499,10 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         if (mediaPlayer != null) {
             mediaPlayer.release();
             mediaPlayer = null;
+        }
+        if(soundPool != null){
+            soundPool.release();
+            soundPool = null;
         }
         super.onDestroy();
     }

@@ -12,9 +12,9 @@
         android:layout_height="wrap_content"
         android:background="@color/surface"
         android:elevation="4dp"
+        android:paddingHorizontal="16dp"
         android:paddingTop="12dp"
-        android:paddingBottom="16dp"
-        android:paddingHorizontal="16dp">
+        android:paddingBottom="16dp">
 
         <EditText
             android:id="@+id/etSearchWord"
@@ -37,9 +37,9 @@
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="16dp"
         android:background="@color/surface"
-        android:elevation="6dp"
         android:divider="@color/grey_200"
         android:dividerHeight="1dp"
+        android:elevation="6dp"
         android:visibility="gone" />
 
     <ProgressBar
@@ -48,29 +48,143 @@
         android:layout_height="wrap_content"
         android:layout_gravity="center"
         android:layout_marginTop="32dp"
-        android:visibility="gone"
-        android:indeterminateTint="@color/primary" />
+        android:indeterminateTint="@color/primary"
+        android:visibility="gone" />
 
     <LinearLayout
         android:id="@+id/llEmptyState"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:gravity="center"
+        android:gravity="center_horizontal"
         android:orientation="vertical"
         android:visibility="visible">
 
-        <ImageView
-            android:layout_width="100dp"
-            android:layout_height="100dp"
-            android:src="@android:drawable/ic_menu_search"
-            app:tint="@color/grey_200" />
-
-        <TextView
-            android:layout_width="wrap_content"
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="Tra cứu để mở rộng vốn từ của bạn"
-            android:textColor="@color/grey_700" />
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="80dp">
+
+            <LinearLayout
+                android:id="@+id/boxSpeech"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="50dp"
+                android:layout_marginTop="30dp"
+                android:background="@drawable/bg_rounded_surface"
+                android:elevation="2dp"
+                android:paddingStart="70dp"
+                android:paddingTop="16dp"
+                android:paddingEnd="16dp"
+                android:paddingBottom="16dp"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:lineSpacingExtra="4dp"
+                    android:text="Dễ dàng tra cứu từ chưa biết và lưu lại từ vựng vào Chủ đề của bạn"
+                    android:textColor="@color/on_surface"
+                    android:textSize="16sp" />
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/ivMascot"
+                android:layout_width="110dp"
+                android:layout_height="110dp"
+                android:elevation="4dp"
+                android:src="@drawable/panda_search"
+                app:layout_constraintBottom_toBottomOf="@+id/boxSpeech"
+                app:layout_constraintStart_toStartOf="parent" />
+        </androidx.constraintlayout.widget.ConstraintLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:layout_marginHorizontal="16dp"
+            android:background="@drawable/bg_rounded_surface"
+            android:elevation="2dp"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Bước 1:  Nhập từ vựng vào ô tìm kiếm"
+                android:textColor="@color/on_surface"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginVertical="16dp"
+                android:background="@color/grey_200" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Bước 2:  Nhấn nút "
+                    android:textColor="@color/on_surface"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:backgroundTint="@color/secondary"
+                    android:paddingHorizontal="12dp"
+                    android:text="Lưu"
+                    android:textColor="@color/white"
+                    android:enabled="false"
+                    android:textSize="10sp"
+                    app:cornerRadius="16dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:text=" và chọn:"
+                    android:textColor="@color/on_surface"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:layout_marginStart="24dp"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="🎯 Lưu vào Chủ đề: Cất từ vào kho để dành học sau."
+                    android:textColor="@color/grey_700"
+                    android:textSize="14sp"
+                    android:lineSpacingExtra="4dp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="🚀 Lưu và Ôn tập ngay: Đưa từ thẳng vào danh sách cần học vào ngày mai!"
+                    android:textColor="@color/grey_700"
+                    android:textSize="14sp"
+                    android:lineSpacingExtra="4dp" />
+            </LinearLayout>
+
+        </LinearLayout>
     </LinearLayout>
 
     <androidx.core.widget.NestedScrollView
@@ -97,12 +211,12 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="8dp"
+                    android:ellipsize="none"
+                    android:maxLines="3"
                     android:text="school"
                     android:textColor="@color/primary"
                     android:textSize="24sp"
                     android:textStyle="bold"
-                    android:maxLines="3"
-                    android:ellipsize="none"
                     app:layout_constraintEnd_toStartOf="@+id/btnPlayAudio"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toTopOf="parent" />
@@ -116,20 +230,20 @@
                     android:clickable="true"
                     android:focusable="true"
                     android:src="@drawable/ic_loudspeaker"
-                    app:tint="@color/primary"
+                    app:layout_constraintBottom_toBottomOf="@+id/tvResultWord"
                     app:layout_constraintEnd_toStartOf="@+id/btnAddToTopic"
                     app:layout_constraintTop_toTopOf="@+id/tvResultWord"
-                    app:layout_constraintBottom_toBottomOf="@+id/tvResultWord"
-                    app:layout_constraintVertical_bias="0.1" />
+                    app:layout_constraintVertical_bias="0.1"
+                    app:tint="@color/primary" />
 
                 <Button
                     android:id="@+id/btnAddToTopic"
                     android:layout_width="wrap_content"
                     android:layout_height="36dp"
                     android:backgroundTint="@color/secondary"
+                    android:paddingHorizontal="12dp"
                     android:text="Lưu"
                     android:textSize="10sp"
-                    android:paddingHorizontal="12dp"
                     app:cornerRadius="20dp"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintTop_toTopOf="@+id/tvResultWord" />
@@ -169,10 +283,10 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
-                    android:text="Trường học; nơi giáo dục học sinh."
                     android:lineSpacingExtra="6dp"
-                    android:textSize="16sp"
+                    android:text="Trường học; nơi giáo dục học sinh."
                     android:textColor="@color/on_surface"
+                    android:textSize="16sp"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@+id/lblMeaning" />
@@ -193,11 +307,11 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="4dp"
+                    android:lineSpacingExtra="6dp"
                     android:text="The kids are at school."
                     android:textColor="@color/grey_700"
-                    android:textStyle="italic"
-                    android:lineSpacingExtra="6dp"
                     android:textSize="16sp"
+                    android:textStyle="italic"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@+id/lblExample" />
