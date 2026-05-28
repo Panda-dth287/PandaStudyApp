@@ -42,7 +42,7 @@ import java.util.List;
 public class Study extends AppCompatActivity implements TextToSpeech.OnInitListener{
 
     private ProgressBar pbStudyProgress;
-    private TextView tvProgressText, tvStudyWord, tvStudyExample, tvStudyIPA, tvStudyMeaning, tvFlipHint;
+    private TextView tvProgressText, tvStudyWord, tvStudyExample, tvStudyIPA, tvStudyMeaning, tvFlipHint, tvFlipHintBack;
     private CardView cvFlashcard;
     private LinearLayout layoutFront, layoutBack, llActionButtons;
     private Button btnKnown, btnUnknown;
@@ -54,6 +54,7 @@ public class Study extends AppCompatActivity implements TextToSpeech.OnInitListe
     private List<Flashcard> flashcardList = new ArrayList<>();
     private int currentIndex = 0;
     private boolean isFront = true;
+    private ImageView ivPandaThinking, ivPandaWaiting;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -87,11 +88,15 @@ public class Study extends AppCompatActivity implements TextToSpeech.OnInitListe
         tvStudyMeaning = findViewById(R.id.tvStudyMeaning);
 
         tvFlipHint = findViewById(R.id.tvFlipHint);
+        tvFlipHintBack = findViewById(R.id.tvFlipHintBack);
         btnKnown = findViewById(R.id.btnKnown);
         btnUnknown = findViewById(R.id.btnUnknown);
 
         btnStudyAudio = findViewById(R.id.btnStudyAudio);
         tts = new android.speech.tts.TextToSpeech(this, this);
+
+        ivPandaThinking = findViewById(R.id.ivPandaThinking);
+        ivPandaWaiting = findViewById(R.id.ivPandaWaiting);
     }
 
     private void loadFlashcards() {
@@ -162,8 +167,13 @@ public class Study extends AppCompatActivity implements TextToSpeech.OnInitListe
         layoutFront.setVisibility(View.VISIBLE);
         layoutBack.setVisibility(View.INVISIBLE);
 
+        ivPandaThinking.setVisibility(View.VISIBLE);
+        ivPandaWaiting.setVisibility(View.GONE);
+        ivPandaWaiting.setImageResource(R.drawable.panda_waiting);
+
         llActionButtons.setVisibility(View.GONE);
         tvFlipHint.setVisibility(View.VISIBLE);
+        tvFlipHintBack.setVisibility(View.GONE);
 
         int progress = (int) (((index + 1) / (float) flashcardList.size()) * 100);//TÍnh toán % để gán vào thanh progress
         pbStudyProgress.setProgress(progress);
@@ -200,17 +210,26 @@ public class Study extends AppCompatActivity implements TextToSpeech.OnInitListe
         btnUnknown.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                handleUserAssessment(0);
+                // 1. Đổi sang ảnh gấu buồn khi bấm Chưa biết
+                ivPandaWaiting.setImageResource(R.drawable.panda_sad_study);
+
+                // 2. Delay 1 giây cho người dùng nhìn biểu cảm rồi mới chạy logic chuyển từ
+                new Handler(Looper.getMainLooper()).postDelayed(() -> handleUserAssessment(0), 1000);
             }
         });
 
         btnKnown.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                handleUserAssessment(1);
+                // 1. Đổi sang ảnh gấu vui mừng khi thuộc từ
+                ivPandaWaiting.setImageResource(R.drawable.panda_happy_study);
+
+                // 2. Delay 1 giây rồi mới gọi hàm chuyển từ tiếp theo
+                new Handler(Looper.getMainLooper()).postDelayed(() -> handleUserAssessment(1), 1000);
             }
         });
 
+        // Giữ nguyên sự kiện click cvFlashcard và btnStudyAudio ở dưới...
         cvFlashcard.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -227,26 +246,39 @@ public class Study extends AppCompatActivity implements TextToSpeech.OnInitListe
     }
 
     private void flipCardAnimation() {
-        //khởi tạo đối tượng ObjectAnimator giúp tạo hiệu ứng xoay thẻ, thực chất là bóp độ ngang từ 100% về 0%
         ObjectAnimator flipOut = ObjectAnimator.ofFloat(cvFlashcard, "scaleX", 1f, 0f);
         flipOut.setDuration(300);
 
-        //khởi tạo đối tượng ObjectAnimator giúp tạo hiệu ứng xoay thẻ, thực chất là bóp độ ngang từ 0% về 100%
         ObjectAnimator flipIn = ObjectAnimator.ofFloat(cvFlashcard, "scaleX", 0f, 1f);
         flipIn.setDuration(300);
 
         flipOut.addListener(new AnimatorListenerAdapter() {
             @Override
-            public void onAnimationEnd(Animator animation) {//đăng ký sự kiện, sau khi chạy xong animation của flipOut thì mới chạy khối lệnh này.
+            public void onAnimationEnd(Animator animation) {
                 if (isFront) {
                     layoutFront.setVisibility(View.INVISIBLE);
                     layoutBack.setVisibility(View.VISIBLE);
-                    tvFlipHint.setVisibility(View.GONE);
                     llActionButtons.setVisibility(View.VISIBLE);
+
+                    // Ẩn chữ mặt trước, hiện chữ mặt sau
+                    tvFlipHint.setVisibility(View.GONE);
+                    tvFlipHintBack.setVisibility(View.VISIBLE);
+
+                    // Hoán đổi trạng thái gấu
+                    ivPandaThinking.setVisibility(View.GONE);
+                    ivPandaWaiting.setVisibility(View.VISIBLE);
                 } else {
                     layoutFront.setVisibility(View.VISIBLE);
                     layoutBack.setVisibility(View.INVISIBLE);
+                    llActionButtons.setVisibility(View.GONE);
+
+                    // Hiện lại chữ mặt trước, ẩn chữ mặt sau
                     tvFlipHint.setVisibility(View.VISIBLE);
+                    tvFlipHintBack.setVisibility(View.GONE);
+
+                    // Quay lại trạng thái gấu nghĩ
+                    ivPandaThinking.setVisibility(View.VISIBLE);
+                    ivPandaWaiting.setVisibility(View.GONE);
                 }
                 isFront = !isFront;
                 flipIn.start();
