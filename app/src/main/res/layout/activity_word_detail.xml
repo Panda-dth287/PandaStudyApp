@@ -16,6 +16,15 @@
         android:layout_height="match_parent"
         android:background="#1A000000" />
 
+    <ImageView
+        android:id="@+id/ivStardust"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:src="@drawable/img_stardust"
+        android:alpha="0.4"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/rootLayout"
         android:layout_width="match_parent"

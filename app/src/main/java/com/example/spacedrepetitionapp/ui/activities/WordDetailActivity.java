@@ -1,9 +1,11 @@
 package com.example.spacedrepetitionapp.ui.activities;
 
+import android.animation.ObjectAnimator;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.View;
+import android.view.animation.LinearInterpolator;
 import android.widget.ArrayAdapter;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -34,6 +36,7 @@ public class WordDetailActivity extends AppCompatActivity {
         LinearLayout rootLayout = findViewById(R.id.rootLayout);
         ImageView ivBackground = findViewById(R.id.ivBackground);
         View viewOverlay = findViewById(R.id.viewOverlay);
+        ImageView ivStardust = findViewById(R.id.ivStardust);
 
         CardView cvWordList = findViewById(R.id.cvWordList);
         TextView tvLevelTitle = findViewById(R.id.tvLevelTitle);
@@ -73,14 +76,16 @@ public class WordDetailActivity extends AppCompatActivity {
                 gradientColors = new int[]{Color.parseColor("#FFF1F2"), Color.parseColor("#fd818f")};
                 break;
             case 5: // Level Master: BẬT NỀN ĐỘNG RỒNG THẦN TOÀN MÀN HÌNH
+                gradientColors = new int[]{Color.parseColor("#0F172A"), Color.parseColor("#312E81")};
                 isDarkTheme = true;
-                viewOverlay.setVisibility(View.VISIBLE); // Bật lớp phủ tối để nổi bật chữ phát sáng
+                ivStardust.setVisibility(View.VISIBLE);
 
-                // Gọi Glide load ảnh GIF trực tiếp vào ivBackground nằm dưới cùng
-                com.bumptech.glide.Glide.with(this)
-                        .asGif()
-                        .load(R.drawable.dragon) // Đảm bảo đã bỏ file dragon.gif vào res/drawable
-                        .into(ivBackground);
+                ObjectAnimator rotation = ObjectAnimator.ofFloat(ivStardust, "rotation", 0f, 360f);
+                rotation.setDuration(180000);
+                rotation.setRepeatCount(ObjectAnimator.INFINITE);
+                rotation.setInterpolator(new LinearInterpolator());
+                rotation.start();
+
                 break;
             default:
                 gradientColors = new int[]{Color.parseColor("#FFFFFF"), Color.parseColor("#E2E8F0")};
