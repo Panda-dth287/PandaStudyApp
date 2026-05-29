@@ -13,6 +13,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -31,7 +32,7 @@ import com.google.firebase.firestore.FirebaseFirestore;
 public class DangNhap extends AppCompatActivity {
     private TextInputEditText etLoginEmail, etLoginPassword;
     private Button btnLoginSubmit;
-    private TextView tvGoToRegister;
+    private TextView tvGoToRegister, tvQuenPass;
     private FirebaseAuth mAuth;
 
     @Override
@@ -63,6 +64,7 @@ public class DangNhap extends AppCompatActivity {
         etLoginPassword = findViewById(R.id.etLoginPassword);
         btnLoginSubmit = findViewById(R.id.btnLoginSubmit);
         tvGoToRegister = findViewById(R.id.tvGoToRegister);
+        tvQuenPass = findViewById(R.id.tvQuenPass);
     }
 
     private void addEvents() {
@@ -79,6 +81,12 @@ public class DangNhap extends AppCompatActivity {
             public void onClick(View v) {
                 Intent intent = new Intent(DangNhap.this, DangKy.class);
                 startActivity(intent);
+            }
+        });
+        tvQuenPass.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showForgotPass();
             }
         });
     }
@@ -119,7 +127,42 @@ public class DangNhap extends AppCompatActivity {
             }
         });
     }
+    private void showForgotPass(){
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        View view = getLayoutInflater().inflate(R.layout.dialog_forgot_password, null);
+        builder.setView(view);
 
+        TextInputEditText etForgotEmail = view.findViewById(R.id.etForgotEmail);
+        builder.setPositiveButton("Gửi Email", null);
+        builder.setNegativeButton("Hủy", ((dialog, which) -> dialog.dismiss()));
+
+        AlertDialog dialog = builder.create();
+        dialog.show();
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                String email = etForgotEmail.getText().toString().trim();
+                if(email.isEmpty()){
+                    etForgotEmail.setError("Vui lòng nhập Email!");
+                    return;
+                }
+                mAuth.sendPasswordResetEmail(email).addOnCompleteListener(task -> {
+                    if(task.isSuccessful()){
+                        dialog.dismiss();
+                        View rootView = findViewById(R.id.dangnhap_activity);
+                        PandaSnackbar.show(rootView, "Liên kết đặt lại mật khẩu đã được gửi vào Email của bạn!",
+                                PandaSnackbar.Type.INFO);
+                    }
+                    else{
+                        String errorMsg = task.getException() != null ? task.getException().
+                                getMessage() : "Đã xảy ra lỗi không xác định";
+                        etForgotEmail.setError("Lỗi: " + errorMsg);
+                    }
+                });
+            }
+        });
+    }
     private void finishLogin(String userId) {
         //Toast.makeText(DangNhap.this, "Đang đồng bộ dữ liệu học tập...", Toast.LENGTH_SHORT).show();
         View rootView = findViewById(android.R.id.content);
@@ -141,7 +184,7 @@ public class DangNhap extends AppCompatActivity {
             if(view instanceof EditText){
                 Rect outRect = new Rect();
                 view.getGlobalVisibleRect(outRect);
-                if(!outRect.contains((int) ev.getRawX(), (int) ev.getRawX())){
+                if(!outRect.contains((int) ev.getRawX(), (int) ev.getRawY())){
                     KeyboardUtils.hideKeyboard(this);
                     view.clearFocus();
                 }
