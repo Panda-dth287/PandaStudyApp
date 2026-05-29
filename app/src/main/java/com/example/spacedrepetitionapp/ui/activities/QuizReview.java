@@ -1,5 +1,6 @@
 package com.example.spacedrepetitionapp.ui.activities;
 
+import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
@@ -7,6 +8,8 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.drawable.AnimationDrawable;
+import android.graphics.drawable.Drawable;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.media.SoundPool;
@@ -14,8 +17,10 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.speech.tts.TextToSpeech;
+import android.util.DisplayMetrics;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.animation.LinearInterpolator;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.EditText;
@@ -26,6 +31,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -56,7 +62,7 @@ import java.util.Map;
 public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInitListener {
     private ProgressBar pbQuizProgress;
     private TextView tvQuizProgressText, tvCorrectAnswerHint;
-    private ImageView btnPlayQuizAudio;
+    private ImageView btnPlayQuizAudio, ivPandaAnimation;
     private LinearLayout layoutMultipleChoice, layoutTyping;
     private Button btnOptionA, btnOptionB, btnOptionC, btnOptionD, btnSubmitTyping;
     private EditText etTypingAnswer;
@@ -103,6 +109,7 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         currentUserId = FirebaseAuth.getInstance().getUid();
 
         findViews();
+        startPandaAnimation();
         loadAndShuffleQuestions();
         setupSoundEffect();
     }
@@ -111,6 +118,7 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         pbQuizProgress = findViewById(R.id.pbQuizProgress);
         tvQuizProgressText = findViewById(R.id.tvQuizProgressText);
         btnPlayQuizAudio = findViewById(R.id.btnPlayQuizAudio);
+        ivPandaAnimation = findViewById(R.id.ivPandaAnimation);
 
         layoutMultipleChoice = findViewById(R.id.layoutMultipleChoice);
         btnOptionA = findViewById(R.id.btnOptionA);
@@ -205,7 +213,7 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
             finishQuizSession();
             return;
         }
-
+        changePandaAnimation(index);
         pbQuizProgress.setProgress(index + 1);
         tvQuizProgressText.setText((index + 1) + " / " + questionList.size() + " câu");
 
@@ -474,6 +482,69 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         btnOptionC.setEnabled(false);
         btnOptionD.setEnabled(false);
         btnSubmitTyping.setEnabled(false);
+    }
+
+    private void changePandaAnimation(int questionIndex) {
+        if (ivPandaAnimation == null) return;
+
+        // 1. Dừng hoạt ảnh cũ (bắt buộc để giải phóng RAM)
+        Drawable currentDrawable = ivPandaAnimation.getDrawable();
+        if (currentDrawable instanceof AnimationDrawable) {
+            ((AnimationDrawable) currentDrawable).stop();
+        }
+
+        // 2. Thuật toán xoay vòng 12 mảng hoạt ảnh
+        int animType = questionIndex % 12;
+
+        switch (animType) {
+            case 0: ivPandaAnimation.setImageResource(R.drawable.anim_panda_board); break;
+            case 1: ivPandaAnimation.setImageResource(R.drawable.anim_panda_carpet); break;
+            case 2: ivPandaAnimation.setImageResource(R.drawable.anim_panda_jetpack); break;
+            case 3: ivPandaAnimation.setImageResource(R.drawable.anim_panda_mage); break;
+            case 4: ivPandaAnimation.setImageResource(R.drawable.anim_panda_pencil); break;
+            case 5: ivPandaAnimation.setImageResource(R.drawable.anim_panda_pogo); break;
+            case 6: ivPandaAnimation.setImageResource(R.drawable.anim_panda_sack); break;
+            case 7: ivPandaAnimation.setImageResource(R.drawable.anim_panda_scouter); break;
+            case 8: ivPandaAnimation.setImageResource(R.drawable.anim_panda_sketch); break;
+            case 9: ivPandaAnimation.setImageResource(R.drawable.anim_panda_tazan); break;
+            case 10: ivPandaAnimation.setImageResource(R.drawable.anim_panda_ufo); break;
+            case 11: ivPandaAnimation.setImageResource(R.drawable.anim_panda_warrior); break;
+        }
+
+        // 3. Kích hoạt hoạt ảnh mới lên màn hình
+        AnimationDrawable newAnimation = (AnimationDrawable) ivPandaAnimation.getDrawable();
+        if (newAnimation != null) {
+            newAnimation.start();
+        }
+    }
+
+    private void startPandaAnimation(){
+        // Lấy chiều rộng của màn hình điện thoại
+        DisplayMetrics metrics = new DisplayMetrics();
+        getWindowManager().getDefaultDisplay().getMetrics(metrics);
+        float screenWidth = metrics.widthPixels;
+
+        // Chiều rộng của con gấu trúc
+        float pandaWidth = 100 * getResources().getDisplayMetrics().density;
+
+        // Cho con gấu chạy từ lề trái sang phải
+        ValueAnimator animator = ValueAnimator.ofFloat(-pandaWidth, screenWidth);
+        animator.setDuration(12000);
+        animator.setRepeatCount(ValueAnimator.INFINITE);
+        animator.setInterpolator(new LinearInterpolator()); // LinearInterpolator giúp con gấu bò tốc độ bth, không bị giật hay tăng tốc, giảm tốc
+
+        animator.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+            @Override
+            public void onAnimationUpdate(@NonNull ValueAnimator animation) {
+                // Cập nhật tọa độ x liên tục cho panda
+                float value = (float) animation.getAnimatedValue();
+                if (ivPandaAnimation != null) {
+                    ivPandaAnimation.setTranslationX(value);
+                }
+            }
+        });
+
+        animator.start();
     }
 
     @Override

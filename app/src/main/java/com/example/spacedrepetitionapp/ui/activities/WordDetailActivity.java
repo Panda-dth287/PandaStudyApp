@@ -81,7 +81,7 @@ public class WordDetailActivity extends AppCompatActivity {
                 ivStardust.setVisibility(View.VISIBLE);
 
                 ObjectAnimator rotation = ObjectAnimator.ofFloat(ivStardust, "rotation", 0f, 360f);
-                rotation.setDuration(60000);
+                rotation.setDuration(180000);
                 rotation.setRepeatCount(ObjectAnimator.INFINITE);
                 rotation.setInterpolator(new LinearInterpolator());
                 rotation.start();
