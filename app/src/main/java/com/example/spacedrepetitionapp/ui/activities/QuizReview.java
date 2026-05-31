@@ -494,7 +494,7 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
         }
 
         // 2. Thuật toán xoay vòng 12 mảng hoạt ảnh
-        int animType = questionIndex % 12;
+        int animType = questionIndex % 21;
 
         switch (animType) {
             case 0: ivPandaAnimation.setImageResource(R.drawable.anim_panda_board); break;
@@ -509,6 +509,15 @@ public class QuizReview extends AppCompatActivity implements TextToSpeech.OnInit
             case 9: ivPandaAnimation.setImageResource(R.drawable.anim_panda_tazan); break;
             case 10: ivPandaAnimation.setImageResource(R.drawable.anim_panda_ufo); break;
             case 11: ivPandaAnimation.setImageResource(R.drawable.anim_panda_warrior); break;
+            case 12: ivPandaAnimation.setImageResource(R.drawable.anim_panda_book); break;
+            case 13: ivPandaAnimation.setImageResource(R.drawable.anim_panda_butterfly); break;
+            case 14: ivPandaAnimation.setImageResource(R.drawable.anim_panda_detective); break;
+            case 15: ivPandaAnimation.setImageResource(R.drawable.anim_panda_dragon); break;
+            case 16: ivPandaAnimation.setImageResource(R.drawable.anim_panda_origami); break;
+            case 17: ivPandaAnimation.setImageResource(R.drawable.anim_panda_ramen); break;
+            case 18: ivPandaAnimation.setImageResource(R.drawable.anim_panda_robot); break;
+            case 19: ivPandaAnimation.setImageResource(R.drawable.anim_panda_rocket); break;
+            case 20: ivPandaAnimation.setImageResource(R.drawable.anim_panda_snail); break;
         }
 
         // 3. Kích hoạt hoạt ảnh mới lên màn hình
