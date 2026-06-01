@@ -630,13 +630,13 @@ public class SearchFragment extends Fragment {
                     newCardModel.setExample(currentExample);
                     newCardModel.setTopicId(targetTopicId);
                     newCardModel.setWordType(wordType);
-                    newCardModel.setAudioUrl(currentAudioUrl); // <--- BỔ SUNG DÒNG NÀY LÀ XONG
+                    newCardModel.setAudioUrl(currentAudioUrl);
 
                     // rẽ nhánh phân chia thông số cho chức năng thêm luôn vòa danh sách ôn tập hoặc chỉ thêm vaào topic
                     if (isForReview) {
-                        // Tính toán ngày mai
+                        // Ép về đầu giờ ngày hôm nay
                         Calendar cal = Calendar.getInstance();
-                        cal.add(Calendar.DAY_OF_YEAR, 1);
+                        //cal.add(Calendar.DAY_OF_YEAR, 1);
                         cal.set(Calendar.HOUR_OF_DAY, 0); cal.set(Calendar.MINUTE, 0);
                         cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0);
 
@@ -644,7 +644,7 @@ public class SearchFragment extends Fragment {
                         newCardModel.setCorrectCount(0);
                         newCardModel.setInterval(1);
                         newCardModel.setLevel(1);
-                        newCardModel.setStatus("Learning"); // Trạng thái: Đang học
+                        newCardModel.setStatus("Learning"); // Trạng thái đang học
 
                         PandaSnackbar.show(requireView(), "Đã lưu từ mới vào topic " + selectedTopic.name + " và danh sách ôn tập.", PandaSnackbar.Type.SUCCESS);
                     } else {

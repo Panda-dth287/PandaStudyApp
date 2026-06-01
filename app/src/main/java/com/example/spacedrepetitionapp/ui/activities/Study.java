@@ -101,10 +101,17 @@ public class Study extends AppCompatActivity implements TextToSpeech.OnInitListe
 
     private void loadFlashcards() {
         String topicId = getIntent().getStringExtra("topicId");//lấy topicId được truyền qua từ activity trước
+        String singleCardId = getIntent().getStringExtra("cardId"); // Có thể null nếu học cả chủ đề
         String currentUserId = FirebaseAuth.getInstance().getUid();
 
         DatabaseHelper db = DatabaseHelper.getInstance(this);
-        Cursor cursor = db.getCardsByTopic(topicId, currentUserId); //Lấy bảng chứa danh sách các từ trong topic và lưu vào biến cursor
+        Cursor cursor = null;
+
+        if (singleCardId != null) {
+            cursor = db.getSingleCard(singleCardId, currentUserId); // Chế độ học 1 từ
+        } else if (topicId != null) {
+            cursor = db.getCardsByTopic(topicId, currentUserId); // Chế độ học cả chủ đề, lấy bảng chứa danh sách các từ trong topic và lưu vào biến cursor
+        }
 
         if (cursor != null) {
             if (cursor.moveToFirst()) {
