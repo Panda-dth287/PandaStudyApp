@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="24dp"
+    android:background="@android:color/white">
+
+    <!-- Mặt chữ và Phiên âm -->
+    <TextView
+        android:id="@+id/tvDialogWord"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="#0F172A"
+        android:textSize="28sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        tools:text="Panda" /> <!-- Chữ mẫu để xem trước -->
+
+    <TextView
+        android:id="@+id/tvDialogIpa"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textColor="#64748B"
+        android:textSize="16sp"
+        android:gravity="center"
+        android:layout_marginBottom="20dp"
+        tools:text="/ˈpændə/"/> <!-- Chữ mẫu để xem trước -->
+
+    <!-- Khối nền chứa Nghĩa và Ví dụ -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="#F8FAFC"
+        android:padding="16dp">
+
+        <TextView
+            android:id="@+id/tvDialogType"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#3B82F6"
+            android:textStyle="italic"
+            android:layout_marginBottom="8dp"
+            tools:text="(danh từ)"/>
+
+        <TextView
+            android:id="@+id/tvDialogMeaning"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#0F172A"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="12dp"
+            tools:text="Gấu trúc"/>
+
+        <TextView
+            android:id="@+id/tvDialogExample"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#475569"
+            android:textSize="15sp"
+            tools:text="Ví dụ: I love panda"/>
+    </LinearLayout>
+
+    <!-- Tên chủ đề hiển thị ở góc dưới -->
+    <TextView
+        android:id="@+id/tvDialogTopic"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:textColor="#10B981"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:gravity="end"
+        tools:text="Chủ đề: Động vật"/>
+
+</LinearLayout>
