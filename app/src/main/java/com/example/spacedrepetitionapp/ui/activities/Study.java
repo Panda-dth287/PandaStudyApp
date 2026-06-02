@@ -31,9 +31,13 @@ import com.example.spacedrepetitionapp.models.Flashcard;
 import com.example.spacedrepetitionapp.utils.PandaSnackbar;
 import com.google.firebase.auth.FirebaseAuth;
 
+import org.json.JSONArray;
+
+import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.util.ArrayList;
@@ -42,7 +46,8 @@ import java.util.List;
 public class Study extends AppCompatActivity implements TextToSpeech.OnInitListener{
 
     private ProgressBar pbStudyProgress;
-    private TextView tvProgressText, tvStudyWord, tvStudyExample, tvStudyIPA, tvStudyMeaning, tvFlipHint, tvFlipHintBack;
+    private TextView tvProgressText, tvStudyWord, tvStudyExample, tvStudyIPA, tvStudyMeaning,
+            tvFlipHint, tvFlipHintBack, tvStudyExampleBack, tvStudyExampleTranslated;
     private CardView cvFlashcard;
     private LinearLayout layoutFront, layoutBack, llActionButtons;
     private Button btnKnown, btnUnknown;
@@ -89,6 +94,8 @@ public class Study extends AppCompatActivity implements TextToSpeech.OnInitListe
 
         tvFlipHint = findViewById(R.id.tvFlipHint);
         tvFlipHintBack = findViewById(R.id.tvFlipHintBack);
+        tvStudyExampleBack = findViewById(R.id.tvStudyExampleBack);
+        tvStudyExampleTranslated = findViewById(R.id.tvStudyExampleTranslated);
         btnKnown = findViewById(R.id.btnKnown);
         btnUnknown = findViewById(R.id.btnUnknown);
 
@@ -168,6 +175,9 @@ public class Study extends AppCompatActivity implements TextToSpeech.OnInitListe
         tvStudyExample.setText("\"" + card.getExample() + "\"");
         tvStudyIPA.setText(card.getIpa());
         tvStudyMeaning.setText(card.getBackMeaning());
+        tvStudyExampleBack.setText("EN: \"" + card.getExample() + "\"");
+        tvStudyExampleTranslated.setText("VI: Đang dịch ví dụ...");
+        translateExample(card.getExample());
 
         isFront = true;
         cvFlashcard.setScaleX(1f);//đặt tỷ lệ trục X của CardView thành 1.0 kích thước gốc
@@ -251,7 +261,49 @@ public class Study extends AppCompatActivity implements TextToSpeech.OnInitListe
             }
         });
     }
+    // Hàm gọi API Google Translate không chính thức (client=gtx)
+    private void translateExample(String textToTranslate) {
+        if (textToTranslate == null || textToTranslate.isEmpty()) {
+            tvStudyExampleTranslated.setText("");
+            return;
+        }
 
+        new Thread(() -> {
+            try {
+                // Mã hóa chuỗi để bỏ vào URL (ví dụ khoảng trắng thành %20)
+                String encodedText = java.net.URLEncoder.encode(textToTranslate, "UTF-8");
+                String urlString = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=" + encodedText;
+
+                URL url = new URL(urlString);
+                HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+                connection.setRequestMethod("GET");
+                connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36");
+
+                BufferedReader in = new BufferedReader(new InputStreamReader(connection.getInputStream()));
+                String inputLine;
+                StringBuilder response = new StringBuilder();
+                while ((inputLine = in.readLine()) != null) {
+                    response.append(inputLine);
+                }
+                in.close();
+
+                // Cắt chuỗi JSON rắc rối để lấy đúng câu dịch tiếng Việt đầu tiên
+                JSONArray jsonArray = new JSONArray(response.toString());
+                String translatedText = jsonArray.getJSONArray(0).getJSONArray(0).getString(0);
+
+                // Cập nhật giao diện trên Main Thread
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    tvStudyExampleTranslated.setText(("VI: \"" + translatedText + "\""));
+                });
+
+            } catch (Exception e) {
+                e.printStackTrace();
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    tvStudyExampleTranslated.setText("(Lỗi dịch tự động, vui lòng kiểm tra mạng)");
+                });
+            }
+        }).start();
+    }
     private void flipCardAnimation() {
         ObjectAnimator flipOut = ObjectAnimator.ofFloat(cvFlashcard, "scaleX", 1f, 0f);
         flipOut.setDuration(300);
