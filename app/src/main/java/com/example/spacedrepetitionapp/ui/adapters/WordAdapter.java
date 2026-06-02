@@ -74,15 +74,34 @@ public class WordAdapter extends RecyclerView.Adapter<WordAdapter.WordViewHolder
                 return true;
             }
         });
+
+        holder.itemView.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if(clickListener != null && cursor.moveToPosition(holder.getBindingAdapterPosition())){
+                    String cardId = cursor.getString(cursor.getColumnIndexOrThrow("cardId"));
+                    clickListener.onWordClick(cardId);
+                }
+            }
+        });
     }
 
     public interface OnWordLongClickListener {
         void onWordLongClick(String cardId, String wordEng);
     }
 
+    public interface OnWordClickListener{
+        void onWordClick(String cardId);
+    }
+
     private OnWordLongClickListener longClickListener;
+    private OnWordClickListener clickListener;
 
     public void setOnWordLongClickListener(OnWordLongClickListener listener) {
         this.longClickListener = listener;
+    }
+
+    public void setOnWordClickListener (OnWordClickListener listener){
+        this.clickListener = listener;
     }
 }

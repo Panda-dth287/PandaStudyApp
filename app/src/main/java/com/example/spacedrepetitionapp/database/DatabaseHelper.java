@@ -32,14 +32,14 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     //Tao 1 doi tuong duy nhat ket noi voi DB
     //Dung synchronized de dam bao an toan khi nhieu luong cung truy cap DB mot luc
-    public static synchronized DatabaseHelper getInstance(Context context){ //Hieu
-        if(instance==null){
+    public static synchronized DatabaseHelper getInstance(Context context) { //Hieu
+        if (instance == null) {
             instance = new DatabaseHelper(context.getApplicationContext());
         }
         return instance;
     }
 
-    private DatabaseHelper(Context context){
+    private DatabaseHelper(Context context) {
         super(context, db_name, null, db_version);
         this.mContext = context;
     }
@@ -80,32 +80,32 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         onCreate(db);
     }
 
-    private String loadJSONFromAsset(String fileName){ //Hieu
+    private String loadJSONFromAsset(String fileName) { //Hieu
         StringBuilder content = new StringBuilder();
-        try(InputStream is = mContext.getAssets().open(fileName)){
+        try (InputStream is = mContext.getAssets().open(fileName)) {
             BufferedReader br = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8));
             String line;
-            while((line = br.readLine()) != null) content.append(line);
+            while ((line = br.readLine()) != null) content.append(line);
             return content.toString();
-        } catch (IOException ex) { ex.printStackTrace(); }
+        } catch (IOException ex) {
+            ex.printStackTrace();
+        }
         return null;
     }
 
     private void seedData(SQLiteDatabase db) { //Hieu
         String[] levels = {"b", "i", "a"};
-        for (String lv: levels){
-            try{
+        for (String lv : levels) {
+            try {
                 String label = "";
-                if(lv.equals("b")){
+                if (lv.equals("b")) {
                     label = "Trình độ A (Cơ bản)";
-                }
-                else if(lv.equals("i")){
+                } else if (lv.equals("i")) {
                     label = "Trình độ B (Trung cấp)";
-                }
-                else label = "Trình độ C (Cao cấp)";
+                } else label = "Trình độ C (Cao cấp)";
 
                 String topicJSON = loadJSONFromAsset("topics_" + lv + ".json");
-                if(topicJSON != null){
+                if (topicJSON != null) {
                     JSONArray topics = new JSONArray(topicJSON);
                     for (int i = 0; i < topics.length(); i++) {
                         JSONObject obj = topics.getJSONObject(i);
@@ -121,7 +121,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 }
 
                 String flashcardJSON = loadJSONFromAsset("flashcards_" + lv + ".json");
-                if(flashcardJSON != null){
+                if (flashcardJSON != null) {
                     JSONArray cards = new JSONArray(flashcardJSON);
                     for (int i = 0; i < cards.length(); i++) {
                         JSONObject obj = cards.getJSONObject(i);
@@ -192,7 +192,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return groupedData;
     }
 
-    public int getDueCardsCount(String currentUserId, int dailyLimit){ //Truong
+    public int getDueCardsCount(String currentUserId, int dailyLimit) { //Truong
         SQLiteDatabase db = this.getReadableDatabase(); //Chỉ đọc
         long endOfDay = getEndOfDayTimestamp();
         String query = "SELECT COUNT(*) FROM UserProgress P WHERE P.nextReviewDate <= ? " +
@@ -200,12 +200,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         Cursor cursor = db.rawQuery(query, new String[]{String.valueOf(endOfDay), currentUserId});
         //Lấy được tập kết quả chứa số từ đang học có ngày cần ôn tập (nextReviewDate) < hơn 23h59m59s999millis ngày hôm nay
         int actualCount = 0;
-        if(cursor.moveToFirst()) actualCount = cursor.getInt(0);
+        if (cursor.moveToFirst()) actualCount = cursor.getInt(0);
         cursor.close();
         return Math.min(actualCount, dailyLimit); //Trả về giá trị nhỏ nhất giữa số lượng từ cần ôn và số từ giới hạn
     }
 
-    public Cursor getDueCardsCursor(String currentUserId, int dailyLimit){ //Truong
+    public Cursor getDueCardsCursor(String currentUserId, int dailyLimit) { //Truong
         SQLiteDatabase db = this.getReadableDatabase(); //chỉ đọc
         long endOfDay = getEndOfDayTimestamp();
         String query = "SELECT F.*, P.nextReviewDate, P.correctCount, P.interval, P.level, P.status " +
@@ -253,19 +253,34 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return db.rawQuery(query, new String[]{currentUserId, topicId});
     }
 
-    public String getTopicNameIfWordExists(String word, String currentUserId){ //Truong
+    public Cursor getSingleCard(String cardId, String currentUserId) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        String query = "SELECT F.*, " +
+                "COALESCE(P.nextReviewDate, S.nextReviewDate) as nextReviewDate, " +
+                "COALESCE(P.correctCount, S.correctCount) as correctCount, " +
+                "COALESCE(P.interval, S.interval) as interval, " +
+                "COALESCE(P.level, S.level) as level, " +
+                "COALESCE(P.status, S.status) as status " +
+                "FROM Flashcard F " +
+                "LEFT JOIN UserProgress P ON F.cardId = P.cardId AND P.userId = ? " +
+                "LEFT JOIN UserProgress S ON F.cardId = S.cardId AND S.userId = 'SYSTEM' " +
+                "WHERE F.cardId = ?"; // Chỉ lấy 1 từ có cardId tương ứng
+        return db.rawQuery(query, new String[]{currentUserId, cardId});
+    }
+
+    public String getTopicNameIfWordExists(String word, String currentUserId) { //Truong
         SQLiteDatabase db = this.getReadableDatabase();
         String query = "SELECT T.topicName FROM Flashcard F JOIN Topic T ON F.topicId = T.topicId " +
                 "WHERE LOWER(F.frontWord) = LOWER(?) AND (T.userId = ? OR T.userId = 'SYSTEM')";
         //lấy bàng chứa topic name của từ nếu từ đó đã tồn tại trong db
         Cursor cursor = db.rawQuery(query, new String[]{word.trim(), currentUserId});
         String topicName = null;
-        if(cursor.moveToFirst()) topicName = cursor.getString(0);
+        if (cursor.moveToFirst()) topicName = cursor.getString(0);
         cursor.close();
         return topicName;
     }
 
-    public long addUser(String uid, String username, String email){ //Hieu
+    public long addUser(String uid, String username, String email) { //Hieu
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues v = new ContentValues();
         v.put("userId", uid);
@@ -275,12 +290,12 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return db.insert("User", null, v);
     }
 
-    public Cursor getUserById(String uid){ //Hieu
+    public Cursor getUserById(String uid) { //Hieu
         SQLiteDatabase db = this.getReadableDatabase();
         return db.rawQuery("SELECT * FROM User WHERE userId = ?", new String[]{uid});
     }
 
-    public boolean isUserExists(String uid){ //Hieu
+    public boolean isUserExists(String uid) { //Hieu
         SQLiteDatabase db = this.getReadableDatabase();
         Cursor cursor = db.rawQuery("SELECT 1 FROM User WHERE userId = ?", new String[]{uid});
         boolean exists = cursor.getCount() > 0;
@@ -309,7 +324,36 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             }
             db.setTransactionSuccessful();
             return rows > 0;
-        } catch (Exception e) { return false; } finally { db.endTransaction(); }
+        } catch (Exception e) {
+            return false;
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+
+    public boolean updateFlashcardMeaning(String cardId, String newMeaning, String currentUserId) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        db.beginTransaction();
+        try {
+            ContentValues values = new ContentValues();
+            values.put("backMeaning", newMeaning);
+
+            //Cập nhật nghĩa trong SQLite
+            int rows = db.update("Flashcard", values, "cardId=?", new String[]{cardId});
+
+            //Đồng bộ lên Firebase nếu SQLite cập nhật thành công
+            if (rows > 0) {
+                // Gọi hàm đồng bộ (Bạn cần tạo hàm này trong SyncService)
+                SyncService.updateCardMeaningRemote(currentUserId, cardId, newMeaning);
+            }
+            db.setTransactionSuccessful();
+            return rows > 0;
+        } catch (Exception e) {
+            return false;
+        } finally {
+            db.endTransaction();
+        }
     }
 
     public boolean deleteTopic(String topicId, String currentUserId) { //Truong
@@ -327,10 +371,15 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             //xóa tất cả các từ nằm trong topic cần xóa
             db.delete("Flashcard", "topicId = ?", new String[]{topicId});
             int rows = db.delete("Topic", "topicId = ? AND userId = ?", new String[]{topicId, currentUserId}); //xóa topic trong db
-            if(rows > 0) SyncService.deleteTopicRemote(currentUserId, topicId); //xóa topic trên cloud
+            if (rows > 0)
+                SyncService.deleteTopicRemote(currentUserId, topicId); //xóa topic trên cloud
             db.setTransactionSuccessful();
             return rows > 0;
-        } catch (Exception e) { return false; } finally { db.endTransaction(); }
+        } catch (Exception e) {
+            return false;
+        } finally {
+            db.endTransaction();
+        }
     }
 
     public boolean deleteAllFlashcardsInTopic(String topicId, String currenUserId) { //Truong
@@ -358,7 +407,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             topicCursor.close();
             db.setTransactionSuccessful();
             return true;
-        } catch (Exception e) { return false; } finally { db.endTransaction(); }
+        } catch (Exception e) {
+            return false;
+        } finally {
+            db.endTransaction();
+        }
     }
 
     // Hàm này quét toàn bộ bảng Topic và tự đếm số thẻ thực tế đang có trong bảng Flashcard
@@ -370,25 +423,25 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.execSQL(query);
     }
 
-    public long getLastSyncTime(String uid){ //Hieu
+    public long getLastSyncTime(String uid) { //Hieu
         SQLiteDatabase db = this.getReadableDatabase();
         long syncTime = 0;
         Cursor cursor = db.rawQuery("SELECT lastSyncTime FROM User WHERE userId = ?", new String[]{uid});
-        if(cursor.moveToFirst()){
+        if (cursor.moveToFirst()) {
             syncTime = cursor.getLong(0);
         }
         cursor.close();
         return syncTime;
     }
 
-    public void updateLastSyncTime(String uid, long newSyncTime){ //Hieu
+    public void updateLastSyncTime(String uid, long newSyncTime) { //Hieu
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put("lastSyncTime", newSyncTime);
         db.update("User", values, "userId = ?", new String[]{uid});
     }
 
-    public void saveProgressFromCloud(Flashcard flashcard, String userId){ //Hieu
+    public void saveProgressFromCloud(Flashcard flashcard, String userId) { //Hieu
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues v = new ContentValues();
         v.put("userId", userId);
@@ -402,7 +455,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.insertWithOnConflict("UserProgress", null, v, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
-    public void insertFlashcardFromCloud(Flashcard flashcard){ //Hieu
+    public void insertFlashcardFromCloud(Flashcard flashcard) { //Hieu
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put("cardId", flashcard.getCardId());
@@ -417,7 +470,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         db.insertWithOnConflict("Flashcard", null, values, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
-    public void inserTopicFromCloud(String id, String name, int count, String userId, String levelLabel){ //Hieu
+    public void inserTopicFromCloud(String id, String name, int count, String userId, String levelLabel) { //Hieu
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
         values.put("topicId", id);
@@ -438,7 +491,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         //Ép thời gian về 23 giườ 59 phút 59 giây 999 mili giaay
         return calendar.getTimeInMillis(); //Đổi giờ về milli giây và trả về
     }
-
 
 
     public int countCardsByLevel(String currentUserId, int levelValue) { //Hung
@@ -516,23 +568,23 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return wordList;
     }
 
-    public List<String> getWrongMeanings(int limit, String correctMeaning){
+    public List<String> getWrongMeanings(int limit, String correctMeaning) {
         List<String> wrongMeanings = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
 
         String query = "select backMeaning from Flashcard where backMeaning != ? and backMeaning is not null and backMeaning != '' order by random() limit ?";
         Cursor cursor = db.rawQuery(query, new String[]{correctMeaning, String.valueOf(limit)});
 
-        if(cursor.moveToFirst()){
+        if (cursor.moveToFirst()) {
             do {
                 wrongMeanings.add(cursor.getString(0));
-            }while (cursor.moveToNext());
+            } while (cursor.moveToNext());
         }
         cursor.close();
 
         //Trường hợp học quá ít từ mới không 3 đáp án sai thì thêm các đáp án nhiễu vào.
         int count = 1;
-        while (wrongMeanings.size() < limit){
+        while (wrongMeanings.size() < limit) {
             wrongMeanings.add("Đáp án nhiễu " + count);
             ++count;
         }

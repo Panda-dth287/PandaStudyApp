@@ -40,6 +40,20 @@ public class SyncService {
                 .addOnFailureListener(e -> Log.e("Sync", "Lỗi xóa thẻ trên Cloud: " + e.getMessage()));
     }
 
+    public static void updateCardMeaningRemote(String userId, String cardId, String newMeaning) {
+        Map<String, Object> data = new HashMap<>();
+        data.put("backMeaning", newMeaning);
+
+        // Bắt buộc phải cập nhật lại timestamp để hàm pullAllDataFromCloud ở máy khác
+        // nhận diện được đây là dữ liệu mới và tải về.
+        data.put("timestamp", FieldValue.serverTimestamp());
+
+        dbCloud.collection("Users").document(userId)
+                .collection("UserProgress").document(cardId)
+                .set(data, SetOptions.merge())
+                .addOnFailureListener(e -> Log.e("Sync", "Lỗi cập nhật nghĩa trên Cloud: " + e.getMessage()));
+    }
+
     public static void deleteTopicRemote(String userId, String topicId){
         Map<String, Object> data = new HashMap<>();
         data.put("isDeleted", true);
