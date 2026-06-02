@@ -120,9 +120,31 @@
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
                     android:text="Bài tập về nhà"
+                    android:textAlignment="center"
                     android:textColor="@color/on_surface"
                     android:textSize="24sp"
                     android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/tvStudyExampleBack"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="Ex: &quot;I do my homework at home&quot;"
+                    android:textAlignment="center"
+                    android:textColor="@color/grey_700"
+                    android:textSize="16sp"
+                    android:textStyle="italic" />
+
+                <TextView
+                    android:id="@+id/tvStudyExampleTranslated"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="VI: Đang dịch ví dụ..."
+                    android:textAlignment="center"
+                    android:textColor="#10B981"
+                    android:textSize="16sp"
+                    android:textStyle="italic" />
             </LinearLayout>
         </FrameLayout>
     </androidx.cardview.widget.CardView>
