@@ -1,6 +1,7 @@
 package com.example.spacedrepetitionapp.ui.activities;
 
 import android.animation.ObjectAnimator;
+import android.database.Cursor;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
@@ -11,8 +12,10 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.cardview.widget.CardView;
 
@@ -126,5 +129,62 @@ public class WordDetailActivity extends AppCompatActivity {
         WordDetailAdapter customAdapter =
                 new WordDetailAdapter(this, wordList, levelValue);
         lvWords.setAdapter(customAdapter);
+        lvWords.setOnItemClickListener((parent, view, position, id) -> {
+            String selectedWord = wordList.get(position);
+            showFlashcardDetailDialog(selectedWord, uid, dbHelper);
+        });
+    }
+    // Hàm xử lý hiển thị Dialog chi tiết từ vựng
+    private void showFlashcardDetailDialog(String word, String uid, DatabaseHelper dbHelper) {
+        Cursor cursor = dbHelper.getFlashcardDetailByWord(word, uid);
+
+        if (cursor != null && cursor.moveToFirst()) {
+            // 1. Lấy dữ liệu từ DB lên
+            String frontWord = cursor.getString(0);
+            String backMeaning = cursor.getString(1);
+            String ipa = cursor.getString(2);
+            String wordType = cursor.getString(3);
+            String example = cursor.getString(4);
+            String topicName = cursor.getString(5);
+            cursor.close();
+
+            // 2. Gọi file XML dialog_flashcard_detail vừa tạo để làm giao diện
+            AlertDialog.Builder builder = new AlertDialog.Builder(this);
+            View view = getLayoutInflater().inflate(R.layout.dialog_flashcard_detail, null);
+            builder.setView(view);
+
+            // 3. Ánh xạ các thành phần
+            TextView tvWord = view.findViewById(R.id.tvDialogWord);
+            TextView tvIpa = view.findViewById(R.id.tvDialogIpa);
+            TextView tvType = view.findViewById(R.id.tvDialogType);
+            TextView tvMeaning = view.findViewById(R.id.tvDialogMeaning);
+            TextView tvExample = view.findViewById(R.id.tvDialogExample);
+            TextView tvTopic = view.findViewById(R.id.tvDialogTopic);
+
+            // 4. Bơm chữ vào giao diện (Kiểm tra null cẩn thận)
+            tvWord.setText(frontWord);
+            tvIpa.setText(ipa != null && !ipa.isEmpty() ? ipa : "");
+            // Thay thế dòng tvType.setText cũ bằng đoạn xử lý đồng bộ này:
+            if (wordType != null && !wordType.isEmpty()) {
+                // Bóc hết các dấu ngoặc cũ đi (để xử lý dữ liệu từ file JSON)
+                String cleanType = wordType.replace("(", "").replace(")", "").trim();
+                // Bọc lại 1 lớp ngoặc chuẩn duy nhất cho cả dữ liệu JSON và API
+                tvType.setText("(" + cleanType + ")");
+            } else {
+                tvType.setText("");
+            }
+            tvMeaning.setText(backMeaning != null ? backMeaning : "Chưa có nghĩa");
+            tvExample.setText(example != null && !example.isEmpty() ? "Ví dụ: " + example : "");
+            tvTopic.setText("Chủ đề: " + (topicName != null ? topicName : "Tự do"));
+
+            // 5. Hiển thị Dialog (Hỗ trợ chạm ra ngoài để đóng)
+            AlertDialog dialog = builder.create();
+            dialog.setCanceledOnTouchOutside(true); // Chạm ra viền ngoài tự tắt thẻ
+            dialog.show();
+
+        } else {
+            if (cursor != null) cursor.close();
+            Toast.makeText(this, "Lỗi: Không tìm thấy chi tiết thẻ!", android.widget.Toast.LENGTH_SHORT).show();
+        }
     }
 }

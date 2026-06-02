@@ -533,7 +533,13 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             return count;
         }
     }
-
+    public Cursor getFlashcardDetailByWord(String word, String currentUserId){
+        SQLiteDatabase db = this.getReadableDatabase();
+        String query = "SELECT F.frontWord, F.backMeaning, F.ipa, F.wordType, F.example, T.topicName" +
+                " FROM Flashcard F JOIN Topic T ON F.topicId = T.topicId WHERE LOWER(F.frontWord) = LOWER(?)" +
+                " AND (T.userId = ? or T.userId = 'SYSTEM') LIMIT 1";
+        return db.rawQuery(query, new String[]{word.trim(), currentUserId});
+    }
     public List<String> getWordsByLevel(String currentUserId, int levelValue) { // Hung
         List<String> wordList = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
