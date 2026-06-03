@@ -178,7 +178,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="🚀 Lưu và Ôn tập ngay: Đưa từ thẳng vào danh sách cần học vào ngày mai!"
+                    android:text="🚀 Lưu và Ôn tập ngay: Đưa từ thẳng vào danh sách ôn tập ngày hôm nay!"
                     android:textColor="@color/grey_700"
                     android:textSize="14sp"
                     android:lineSpacingExtra="4dp" />

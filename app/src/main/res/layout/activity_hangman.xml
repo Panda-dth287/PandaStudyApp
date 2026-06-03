@@ -16,7 +16,21 @@
             android:id="@+id/btnBack"
             android:layout_width="32dp"
             android:layout_height="32dp"
+            android:layout_centerVertical="true"
             android:src="@drawable/baseline_arrow_back_24"
+            app:tint="@color/primary" />
+
+        <ImageView
+            android:id="@+id/btnRules"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:layout_centerVertical="true"
+            android:layout_toStartOf="@id/layoutLives"
+            android:layout_marginEnd="16dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:clickable="true"
+            android:focusable="true"
+            android:src="@drawable/ic_help"
             app:tint="@color/primary" />
 
         <LinearLayout

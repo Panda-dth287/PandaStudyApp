@@ -36,7 +36,7 @@ import java.util.List;
 
 public class Millionaire extends AppCompatActivity implements View.OnClickListener {
     private TextView tvTimer, tvPrize, tvQuestionNo, tvQuestionWord;
-    private ImageView btnBack;
+    private ImageView btnBack, btnRules;
     private MaterialButton btnAnswerA, btnAnswerB, btnAnswerC, btnAnswerD, btnHelp5050, btnHelpCall;
     private MaterialButton[] answerButtons;
 
@@ -58,6 +58,7 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
     private MediaPlayer bgmPlayer, victoryPlayer, defeatPlayer; //dùng để phát nhạc nền
     private SoundPool soundPool;   //dùng để phát SFX
     private int sfxCorrect, sfxWrong, sfxTimeTick, sfxHelp, sfxTimeOut, sfxWinning;
+    private long timeLeftInMillis = TIME_PER_QUESTION; // Biến lưu thời gian còn lại
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -84,6 +85,7 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
         tvQuestionWord = findViewById(R.id.tvQuestionWord);
 
         btnBack = findViewById(R.id.btnBack);
+        btnRules = findViewById(R.id.btnRules);
 
         btnAnswerA = findViewById(R.id.btnAnswerA);
         btnAnswerB = findViewById(R.id.btnAnswerB);
@@ -117,6 +119,12 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
             @Override
             public void onClick(View v) {
                 handle5050();
+            }
+        });
+        btnRules.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showRulesDialog();
             }
         });
     }
@@ -198,6 +206,7 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
             answerButtons[i].setVisibility(View.VISIBLE); // Đảm bảo hiện lại nếu câu trước bị ẩn bởi 50:50
         }
 
+        timeLeftInMillis = TIME_PER_QUESTION;
         startTimer();
 
     }
@@ -273,9 +282,10 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
     private void startTimer() {
         if (countDownTimer != null)
             countDownTimer.cancel();
-        countDownTimer = new CountDownTimer(TIME_PER_QUESTION, 1000) {
+        countDownTimer = new CountDownTimer(timeLeftInMillis, 1000) {
             @Override
             public void onTick(long millisUntilFinished) {
+                timeLeftInMillis = millisUntilFinished;
                 int secondLeft = (int) millisUntilFinished / 1000;
                 tvTimer.setText(secondLeft + "");
 
@@ -289,6 +299,7 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
 
             @Override
             public void onFinish() {
+                timeLeftInMillis = 0;
                 tvTimer.setText("0");
                 handleTimeOut();
             }
@@ -453,6 +464,43 @@ public class Millionaire extends AppCompatActivity implements View.OnClickListen
         }
         btnHelpCall.setEnabled(false);
         btnHelp5050.setEnabled(false);
+    }
+
+    private void pauseTimer() {
+        if (countDownTimer != null) {
+            countDownTimer.cancel(); // Hủy đồng hồ hiện tại (thời gian đã được lưu trong biến timeLeftInMillis)
+        }
+    }
+
+    private void showRulesDialog() {
+        pauseTimer(); // BƯỚC 1: Tạm dừng đồng hồ ngay lập tức
+
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_game_rules, null);
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setView(dialogView);
+        builder.setCancelable(false); // Bắt buộc bấm "Đã hiểu" mới thoát được
+
+        AlertDialog alertDialog = builder.create();
+        if (alertDialog.getWindow() != null) {
+            alertDialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        TextView tvRuleObjective = dialogView.findViewById(R.id.tvRuleObjective);
+        TextView tvRuleContent = dialogView.findViewById(R.id.tvRuleContent);
+        MaterialButton btnGotIt = dialogView.findViewById(R.id.btnGotIt);
+
+        tvRuleObjective.setText("Vượt qua 10 câu hỏi từ vựng để giành $32,000!");
+        tvRuleContent.setText("• Chọn đáp án đúng (A, B, C, D) trong 30 giây.\n• Sai hoặc hết giờ sẽ dừng cuộc chơi.\n\nQuyền trợ giúp:\n🌟 50:50: Loại bỏ 2 đáp án sai.\n🌟 Gọi điện: Nhận 1 câu ví dụ.");
+
+        btnGotIt.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                alertDialog.dismiss();
+                startTimer(); // BƯỚC 2: Khôi phục lại đồng hồ khi đóng hộp thoại
+            }
+        });
+
+        alertDialog.show();
     }
 
     @Override
