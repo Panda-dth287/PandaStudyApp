@@ -86,7 +86,7 @@ public class WordList extends AppCompatActivity {
                 return;
             }
 
-            showOptionsDialog(cardId, wordEng, currentUserId);
+            showDeleteWordDialog(cardId, wordEng, currentUserId);
         });
 
         wordAdapter.setOnWordClickListener(cardId -> {
@@ -99,103 +99,7 @@ public class WordList extends AppCompatActivity {
         rvWords.setAdapter(wordAdapter);
     }
 
-    private void showOptionsDialog(String cardId, String wordEng, String currentUserId) {
-        View dialogView = getLayoutInflater().inflate(R.layout.dialog_word_long_click_options, null);
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setView(dialogView);
-        builder.setCancelable(false);
-
-        AlertDialog alertDialog = builder.create();
-        if (alertDialog.getWindow() != null) {
-            alertDialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-        }
-
-        TextView tvOptionWord = dialogView.findViewById(R.id.tvOptionWord);
-        MaterialButton btnOptionEdit = dialogView.findViewById(R.id.btnOptionEdit);
-        MaterialButton btnOptionDelete = dialogView.findViewById(R.id.btnOptionDelete);
-        Button btnCancelOptions = dialogView.findViewById(R.id.btnCancelOptions);
-
-        tvOptionWord.setText("Từ vựng: " + wordEng);
-
-        btnOptionEdit.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                alertDialog.dismiss();
-                showEditWorđialog(cardId, wordEng, currentUserId);
-            }
-        });
-
-        btnOptionDelete.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                alertDialog.dismiss();
-                showDeleteWorđialog(cardId, wordEng, currentUserId);
-            }
-        });
-
-        btnCancelOptions.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                alertDialog.dismiss();
-            }
-        });
-
-        alertDialog.show();
-
-    }
-
-    private void showEditWorđialog(String cardId, String wordEng, String currentUserId) {
-        View dialogView = getLayoutInflater().inflate(R.layout.dialog_edit_meaning, null);
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setView(dialogView);
-        builder.setCancelable(false);
-
-        AlertDialog alertDialog = builder.create();
-        if (alertDialog.getWindow() != null) {
-            alertDialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-        }
-
-        TextView tvEditWordTarget = dialogView.findViewById(R.id.tvEditWordTarget);
-        EditText etNewMeaning = dialogView.findViewById(R.id.etNewMeaning);
-        MaterialButton btnCancelEdit = dialogView.findViewById(R.id.btnCancelEdit);
-        MaterialButton btnSaveMeaning = dialogView.findViewById(R.id.btnSaveMeaning);
-
-        tvEditWordTarget.setText("Đang cập nhật nghĩa cho từ: " + wordEng);
-
-        btnCancelEdit.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                alertDialog.dismiss();
-            }
-        });
-
-        btnSaveMeaning.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                String newMeaning = etNewMeaning.getText().toString().trim();
-                newMeaning = newMeaning.substring(0,1).toUpperCase() + newMeaning.substring(1).toLowerCase();
-                if(newMeaning.isEmpty()){
-                    etNewMeaning.setError("Vui lòng nhập mới cho từ!");
-                    return;
-                }
-
-                boolean isUpdated = databaseHelper.updateFlashcardMeaning(cardId, newMeaning, currentUserId);
-                if (isUpdated) {
-                    View rootView = findViewById(android.R.id.content);
-                    PandaSnackbar.show(rootView, "Đã cập nhật nghĩa thành công!", PandaSnackbar.Type.SUCCESS);
-                    alertDialog.dismiss();
-                    initData(); // Tải lại danh sách từ vựng trên giao diện
-                } else {
-                    View rootView = findViewById(android.R.id.content);
-                    PandaSnackbar.show(rootView, "Lỗi khi cập nhật nghĩa!", PandaSnackbar.Type.ERROR);
-                }
-            }
-        });
-
-        alertDialog.show();
-    }
-
-    private void showDeleteWorđialog(String cardId, String wordEng, String currentUserId) {
+    private void showDeleteWordDialog(String cardId, String wordEng, String currentUserId) {
         View dialogView = getLayoutInflater().inflate(R.layout.dialog_delete_word, null);
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setView(dialogView);
