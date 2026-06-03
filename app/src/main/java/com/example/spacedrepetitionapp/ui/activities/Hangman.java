@@ -40,7 +40,7 @@ import java.util.List;
 
 public class Hangman extends AppCompatActivity {
     private TextView tvHint;
-    private ImageView btnBack, ivHangman;
+    private ImageView btnBack, ivHangman, btnRules;
     private FlexboxLayout gridKeyboard, layoutWordDisplay;
     private LinearLayout layoutLives;
 
@@ -80,6 +80,7 @@ public class Hangman extends AppCompatActivity {
         layoutLives = findViewById(R.id.layoutLives);
         layoutWordDisplay = findViewById(R.id.layoutWordDisplay);
         btnBack = findViewById(R.id.btnBack);
+        btnRules = findViewById(R.id.btnRules);
         ivHangman = findViewById(R.id.ivHangman);
         gridKeyboard = findViewById(R.id.gridKeyboard);
     }
@@ -89,6 +90,12 @@ public class Hangman extends AppCompatActivity {
             @Override
             public void onClick(View v) {
                 finish();
+            }
+        });
+        btnRules.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showRulesDialog();
             }
         });
     }
@@ -378,6 +385,29 @@ public class Hangman extends AppCompatActivity {
             public void onClick(View v) {
                 alertDialog.dismiss();
                 finish();
+            }
+        });
+
+        alertDialog.show();
+    }
+
+    private void showRulesDialog(){
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_game_rules, null);
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setView(dialogView);
+        builder.setCancelable(false);
+
+        AlertDialog alertDialog = builder.create();
+        if(alertDialog.getWindow() != null){
+            alertDialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        MaterialButton btnGotIt = dialogView.findViewById(R.id.btnGotIt);
+
+        btnGotIt.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                alertDialog.dismiss();
             }
         });
 
