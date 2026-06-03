@@ -331,31 +331,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         }
     }
 
-
-    public boolean updateFlashcardMeaning(String cardId, String newMeaning, String currentUserId) {
-        SQLiteDatabase db = this.getWritableDatabase();
-        db.beginTransaction();
-        try {
-            ContentValues values = new ContentValues();
-            values.put("backMeaning", newMeaning);
-
-            //Cập nhật nghĩa trong SQLite
-            int rows = db.update("Flashcard", values, "cardId=?", new String[]{cardId});
-
-            //Đồng bộ lên Firebase nếu SQLite cập nhật thành công
-            if (rows > 0) {
-                // Gọi hàm đồng bộ (Bạn cần tạo hàm này trong SyncService)
-                SyncService.updateCardMeaningRemote(currentUserId, cardId, newMeaning);
-            }
-            db.setTransactionSuccessful();
-            return rows > 0;
-        } catch (Exception e) {
-            return false;
-        } finally {
-            db.endTransaction();
-        }
-    }
-
     public boolean deleteTopic(String topicId, String currentUserId) { //Truong
         SQLiteDatabase db = this.getWritableDatabase();
         db.beginTransaction();
