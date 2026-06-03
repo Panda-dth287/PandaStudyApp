@@ -270,16 +270,16 @@ public class Study extends AppCompatActivity implements TextToSpeech.OnInitListe
 
         new Thread(() -> {
             try {
-                // Mã hóa chuỗi để bỏ vào URL (ví dụ khoảng trắng thành %20)
+                // Mã hóa chuỗi để bỏ vào URL
                 String encodedText = java.net.URLEncoder.encode(textToTranslate, "UTF-8");
                 String urlString = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=vi&dt=t&q=" + encodedText;
 
-                URL url = new URL(urlString);
-                HttpURLConnection connection = (HttpURLConnection) url.openConnection();
+                java.net.URL url = new java.net.URL(urlString);
+                java.net.HttpURLConnection connection = (java.net.HttpURLConnection) url.openConnection();
                 connection.setRequestMethod("GET");
                 connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36");
 
-                BufferedReader in = new BufferedReader(new InputStreamReader(connection.getInputStream()));
+                java.io.BufferedReader in = new java.io.BufferedReader(new java.io.InputStreamReader(connection.getInputStream()));
                 String inputLine;
                 StringBuilder response = new StringBuilder();
                 while ((inputLine = in.readLine()) != null) {
@@ -287,13 +287,21 @@ public class Study extends AppCompatActivity implements TextToSpeech.OnInitListe
                 }
                 in.close();
 
-                // Cắt chuỗi JSON rắc rối để lấy đúng câu dịch tiếng Việt đầu tiên
-                JSONArray jsonArray = new JSONArray(response.toString());
-                String translatedText = jsonArray.getJSONArray(0).getJSONArray(0).getString(0);
+                // LỚP 1: Vòng lặp gom TẤT CẢ các câu dịch lại
+                org.json.JSONArray jsonArray = new org.json.JSONArray(response.toString());
+                org.json.JSONArray textChunks = jsonArray.getJSONArray(0);
+                StringBuilder fullTranslation = new StringBuilder();
 
-                // Cập nhật giao diện trên Main Thread
+                for (int i = 0; i < textChunks.length(); i++) {
+                    fullTranslation.append(textChunks.getJSONArray(i).getString(0));
+                }
+
+                // LỚP 2: Cắt tỉa khoảng trắng/xuống dòng thừa ở đuôi
+                String translatedText = fullTranslation.toString().trim();
+
+                // Cập nhật giao diện trên Main Thread (Bọc ngoặc kép an toàn)
                 new Handler(Looper.getMainLooper()).post(() -> {
-                    tvStudyExampleTranslated.setText(("VI: \"" + translatedText + "\""));
+                    tvStudyExampleTranslated.setText("\"" + translatedText + "\"");
                 });
 
             } catch (Exception e) {
