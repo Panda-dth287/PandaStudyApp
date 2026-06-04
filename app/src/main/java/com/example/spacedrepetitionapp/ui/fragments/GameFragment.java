@@ -16,8 +16,12 @@ import android.widget.ImageView;
 import com.bumptech.glide.Glide;
 import com.example.spacedrepetitionapp.R;
 import com.example.spacedrepetitionapp.database.DatabaseHelper;
+import com.example.spacedrepetitionapp.models.Game;
 import com.example.spacedrepetitionapp.ui.adapters.GameAdapter;
 import com.google.firebase.auth.FirebaseAuth;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class GameFragment extends Fragment {
     private RecyclerView rvGames;
@@ -52,8 +56,20 @@ public class GameFragment extends Fragment {
 
         databaseHelper = DatabaseHelper.getInstance(requireContext());
         cursor = databaseHelper.getReadableDatabase().rawQuery("SELECT * FROM Game", null);
+        List<Game> gameList = new ArrayList<>();
+        if (cursor != null && cursor.moveToFirst()) {
+            do {
+                Game game = new Game(
+                        cursor.getString(0), // gameId
+                        cursor.getString(1), // gameName
+                        cursor.getString(2)  // gameDesc
+                );
+                gameList.add(game);
+            } while (cursor.moveToNext());
+            cursor.close();
+        }
 
-        gameAdapter = new GameAdapter(cursor);
+        gameAdapter = new GameAdapter(gameList);
         rvGames.setAdapter(gameAdapter);
 
         Glide.with(this).load(R.drawable.panda_game).into(ivGamePanda);

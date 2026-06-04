@@ -8,15 +8,17 @@ public class Topic {
     private boolean isDefault;
     private int totalCards;
     private String userId;
+    private String levelLabel;
 
     public Topic() {
     }
 
-    public Topic(String topicId, String topicName, boolean isDefault, int totalCards, String userId) {
+    public Topic(String topicId, String topicName, boolean isDefault, int totalCards, String levelLabel, String userId) {
         this.topicId = topicId;
         this.topicName = topicName;
         this.isDefault = isDefault;
         this.totalCards = totalCards;
+        this.levelLabel = levelLabel;
         this.userId = userId;
     }
 
@@ -34,6 +36,14 @@ public class Topic {
 
     public void setTopicName(String topicName) {
         this.topicName = topicName;
+    }
+
+    public String getLevelLabel() {
+        return levelLabel;
+    }
+
+    public void setLevelLabel(String levelLabel) {
+        this.levelLabel = levelLabel;
     }
 
     public boolean isDefault() {
@@ -68,6 +78,7 @@ public class Topic {
                 ", isDefault=" + isDefault +
                 ", totalCards=" + totalCards +
                 ", userId='" + userId + '\'' +
+                ", levelLabel='" + levelLabel + '\'' +
                 '}';
     }
 }
