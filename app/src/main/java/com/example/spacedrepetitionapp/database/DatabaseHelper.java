@@ -178,7 +178,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                         cursor.getString(cursor.getColumnIndexOrThrow("topicName")),
                         cursor.getInt(cursor.getColumnIndexOrThrow("isDefault")) == 1,
                         cursor.getInt(cursor.getColumnIndexOrThrow("totalCards")),
-                        cursor.getString(cursor.getColumnIndexOrThrow("userId"))
+                        cursor.getString(cursor.getColumnIndexOrThrow("userId")),
+                        label
                 );
 
                 // Nhóm vào Map
