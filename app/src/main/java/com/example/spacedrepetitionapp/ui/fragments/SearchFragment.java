@@ -150,13 +150,18 @@ public class SearchFragment extends Fragment {
             @Override
             public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
                 //Bắt sự kiến ấn nút hình kính nút trên bàn phím điện thoại, hoặc enter trên máy tính
-                if (actionId == EditorInfo.IME_ACTION_SEARCH || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER)) {
+                if (actionId == EditorInfo.IME_ACTION_SEARCH || (event != null && event.getKeyCode() == KeyEvent.KEYCODE_ENTER && event.getAction() == KeyEvent.ACTION_DOWN)) {
                     String query = etSearchWord.getText().toString().trim().toLowerCase();
                     if (!query.isEmpty()) {
+                        if (debounceRunnable != null) {
+                            debounceHandler.removeCallbacks(debounceRunnable);
+                        }
                         lvSuggestions.setVisibility(View.GONE);
+                        KeyboardUtils.hideKeyboard(getActivity());
+                        etSearchWord.clearFocus();
+
                         performSearch(query);
                         v.setText("");
-                        KeyboardUtils.hideKeyboard(getActivity());
                     }
                     return true;
                 }
@@ -691,6 +696,15 @@ public class SearchFragment extends Fragment {
         api.getSuggestions(query).enqueue(new Callback<List<DatamuseResponse>>() {
             @Override
             public void onResponse(Call<List<DatamuseResponse>> call, Response<List<DatamuseResponse>> response) {
+                // Kiểm tra xem ô nhập liệu có còn focus hay không
+                // Nếu người dùng đã ấn Enter hoặc xóa hết chữ, ta lập tức dọn dẹp và chặn luồng này
+                if (!etSearchWord.hasFocus() || etSearchWord.getText().toString().trim().isEmpty()) {
+                    suggestionList.clear();
+                    suggestionAdapter.notifyDataSetChanged();
+                    lvSuggestions.setVisibility(View.GONE);
+                    return; // Thoát ngay, không cho chạy code hiện ListView bên dưới nữa
+                }
+
                 if (response.isSuccessful() && response.body() != null) {
                     suggestionList.clear(); //xóa hết các gợi ý cũ
                     int limit = Math.min(response.body().size(), 5); //lấy tối đa 5 gợi ý đầu tiên nếu số gợi ý > 5
