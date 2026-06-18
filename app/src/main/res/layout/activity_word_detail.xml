@@ -70,8 +70,7 @@
                     android:layout_marginTop="2dp"
                     android:text="Số lượng: 0 từ"
                     android:textColor="#64748B"
-                    android:textSize="14sp"
-                    android:textStyle="italic" />
+                    android:textSize="14sp" />
             </LinearLayout>
         </RelativeLayout>
 
