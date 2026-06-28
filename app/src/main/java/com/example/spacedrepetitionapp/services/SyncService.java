@@ -102,10 +102,8 @@ public class SyncService {
         DatabaseHelper dbLocal = DatabaseHelper.getInstance(context);
         long lastSyncTime = dbLocal.getLastSyncTime(userId);
 
-        // 1. Tạo mảng 1 phần tử để giữ giá trị timestamp lớn nhất thực sự kéo về được
         final long[] maxTimestampFetched = {lastSyncTime};
 
-        // 2. Chuyển đổi lastSyncTime sang java.util.Date để tương thích với ServerTimestamp của Firestore
         Date lastSyncDate = new Date(lastSyncTime);
 
         Query topicQuery = dbCloud.collection("Users").document(userId).collection("Topics");
@@ -129,16 +127,12 @@ public class SyncService {
                     SQLiteDatabase db = dbLocal.getWritableDatabase();
                     String deletedTopicId = doc.getId();
 
-                    // 1. Quét tìm tất cả các thẻ Flashcard "mồ côi" thuộc Topic bị xóa này
                     Cursor cursor = db.rawQuery("SELECT cardId FROM Flashcard WHERE topicId = ?", new String[]{deletedTopicId});
                     if (cursor.moveToFirst()) {
                         do {
                             String orphanedCardId = cursor.getString(0);
-
-                            // 2. Bắn lệnh lên Cloud: Đổi cờ isDeleted = true và gắn mốc 30 ngày tự hủy cho thẻ
                             deleteCardRemote(userId, orphanedCardId);
 
-                            // 3. Xóa đồng bộ ở cả 2 bảng Local cho từ vựng này
                             db.delete("UserProgress", "cardId = ?", new String[]{orphanedCardId});
                             db.delete("Flashcard", "cardId = ?", new String[]{orphanedCardId}); // Đưa vào trong vòng lặp
 
@@ -147,10 +141,7 @@ public class SyncService {
                     if (cursor != null) {
                         cursor.close();
                     }
-
-                    // 4. Cuối cùng, xóa cái "vỏ" Topic
                     db.delete("Topic", "topicId = ?", new String[]{deletedTopicId});
-
                     continue; // Bỏ qua đoạn đắp dữ liệu insertTopicFromCloud bên dưới
                 }
                 // =====================================================
@@ -168,8 +159,8 @@ public class SyncService {
             progressQuery.get().addOnSuccessListener(queryDocumentSnapshots1 -> {
                 boolean isProgressFromCache = queryDocumentSnapshots1.getMetadata().isFromCache();
                 boolean hasDataChanged = !queryDocumentSnapshots1.isEmpty() || !queryDocumentSnapshots.isEmpty();
-                for(DocumentSnapshot doc : queryDocumentSnapshots1){
 
+                for(DocumentSnapshot doc : queryDocumentSnapshots1){
                     // So sánh và lưu lại thời gian mới nhất từ UserProgress
                     if (doc.contains("timestamp") && doc.getTimestamp("timestamp") != null) {
                         long docTimestamp = doc.getTimestamp("timestamp").toDate().getTime();
@@ -177,7 +168,7 @@ public class SyncService {
                             maxTimestampFetched[0] = docTimestamp;
                         }
                     }
-                    // === CHÈN THÊM ĐOẠN NÀY ĐỂ XỬ LÝ XÓA TỪ VỰNG CỤC BỘ ===
+                    // === XỬ LÝ XÓA TỪ VỰNG CỤC BỘ ===
                     Boolean isDeleted = doc.getBoolean("isDeleted");
                     if (isDeleted != null && isDeleted) {
                         SQLiteDatabase db = dbLocal.getWritableDatabase();
@@ -224,15 +215,10 @@ public class SyncService {
                     onFinished.run();
                 }
                 if(showNotification && hasDataChanged && lastSyncTime > 0){
-                    // 1. Kiểm tra xem Context truyền vào có phải là Activity không
                     if (context instanceof Activity) {
-                        // 2. Ép kiểu Context thành Activity
                         Activity activity = (Activity) context;
-
-                        // 3. Lấy ra View gốc của Activity đó
                         View rootView = activity.findViewById(android.R.id.content);
 
-                        // 4. Hiển thị Snackbar lên View gốc
                         if (rootView != null) {
                             PandaSnackbar.show(rootView, "Đã đồng bộ tiến trình học mới!", PandaSnackbar.Type.SUCCESS);
                         }

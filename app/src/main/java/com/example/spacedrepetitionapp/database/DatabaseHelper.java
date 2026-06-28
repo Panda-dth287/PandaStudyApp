@@ -254,7 +254,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return db.rawQuery(query, new String[]{currentUserId, topicId});
     }
 
-    public Cursor getSingleCard(String cardId, String currentUserId) {
+    public Cursor getSingleCard(String cardId, String currentUserId) { //Truong
         SQLiteDatabase db = this.getReadableDatabase();
         String query = "SELECT F.*, " +
                 "COALESCE(P.nextReviewDate, S.nextReviewDate) as nextReviewDate, " +
@@ -391,7 +391,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     // Hàm này quét toàn bộ bảng Topic và tự đếm số thẻ thực tế đang có trong bảng Flashcard
-    public void recalculateAllTopicCards() {
+    public void recalculateAllTopicCards() { //Hieu
         SQLiteDatabase db = this.getWritableDatabase();
         String query = "UPDATE Topic SET totalCards = (" +
                 "SELECT COUNT(*) FROM Flashcard WHERE Flashcard.topicId = Topic.topicId" +
@@ -509,7 +509,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             return count;
         }
     }
-    public Cursor getFlashcardDetailByWord(String word, String currentUserId){
+    public Cursor getFlashcardDetailByWord(String word, String currentUserId){ //Hung
         SQLiteDatabase db = this.getReadableDatabase();
         String query = "SELECT F.frontWord, F.backMeaning, F.ipa, F.wordType, F.example, T.topicName" +
                 " FROM Flashcard F JOIN Topic T ON F.topicId = T.topicId WHERE LOWER(F.frontWord) = LOWER(?)" +
@@ -550,7 +550,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return wordList;
     }
 
-    public List<String> getWrongMeanings(int limit, String correctMeaning) {
+    public List<String> getWrongMeanings(int limit, String correctMeaning) { //Truong
         List<String> wrongMeanings = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
 

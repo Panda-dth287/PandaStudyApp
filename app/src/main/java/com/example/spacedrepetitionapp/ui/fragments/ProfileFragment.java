@@ -160,6 +160,7 @@ public class ProfileFragment extends Fragment {
                     alertDialog.dismiss();
 
                     FirebaseAuth.getInstance().signOut();
+
                     Intent intent = new Intent(getActivity(), com.example.spacedrepetitionapp.ui.activities.DangNhap.class);
                     startActivity(intent);
                     if(getActivity() != null){
@@ -248,7 +249,62 @@ public class ProfileFragment extends Fragment {
             }
         });
     }
+    private void scheduleNotification(int hour, int minute) { //Hieu
+        AlarmManager alarmManager = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
 
+        // 1. Kiểm tra quyền "Con tên lửa" trước khi làm bất cứ việc gì (Android 12+)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (alarmManager != null && !alarmManager.canScheduleExactAlarms()) {
+                //Chua cho phep dat bao thuc chinh xac -> Mo trang cai dat cua he thong de gat "Cho phep"
+                Intent intentSettings = new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+                startActivity(intentSettings);
+                return; // Thoát ra để user bật xong mới quay lại set lịch
+            }
+        }
+
+        // 2. Thiết lập Intent gửi tới NotificationReceiver
+        Intent intentBroadcast = new Intent(getContext(), NotificationReceiver.class);
+        //Thiet lap requestCode cung la 100 de ghi de du lieu len gio phut cu
+        PendingIntent pIntent = PendingIntent.getBroadcast(getContext(), 100, intentBroadcast,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+        Calendar calendar = Calendar.getInstance();
+        calendar.set(Calendar.HOUR_OF_DAY, hour);
+        calendar.set(Calendar.MINUTE, minute);
+        calendar.set(Calendar.SECOND, 0);
+        //Neu gio chon da qua gio hien tai -> Cong them 1 ngay cho bao thuc vao gio nay ngay mai
+        if (calendar.getTimeInMillis() <= System.currentTimeMillis()) {
+            calendar.add(Calendar.DAY_OF_YEAR, 1);
+        }
+
+        // 3. Đặt báo thức chính xác cao
+        try {
+            if (alarmManager != null) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    // Ép nổ đúng giờ kể cả khi máy đang ngủ sâu (Doze Mode) Android 6.0
+                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), pIntent);
+                } else {
+                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), pIntent);
+                }
+            }
+        } catch (SecurityException e) {
+            // Phòng hờ trường hợp hiếm hoi bị thu hồi quyền đột ngột
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                Intent intentSettings = new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+                startActivity(intentSettings);
+            }
+        }
+    }
+
+    private void cancelNotification() { //Hieu
+        AlarmManager alarmManager = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
+        Intent intent = new Intent(getContext(), NotificationReceiver.class);
+        //Dung chinh ma 100 de he thong tim dung lenh bao thuc he thong
+        PendingIntent pIntent = PendingIntent.getBroadcast(getContext(), 100, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        if (alarmManager != null) {
+            alarmManager.cancel(pIntent); //Huy dat lich bao thuc he thong
+        }
+    }
     private void saveDailyLimit(int limit) {
         SharedPreferences prefs = getContext().getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);//truy xuất vào hệ thống lưu trữ cục bộc của hdh Android.
         prefs.edit().putInt(KEY_DAILY_LIMIT, limit).apply();//Lưu lại giá trị limit theo cặp key value là (KEY_DAILY_LIMIT, limit)
@@ -317,62 +373,7 @@ public class ProfileFragment extends Fragment {
         }
     }
 
-    private void scheduleNotification(int hour, int minute) { //Hieu
-        AlarmManager alarmManager = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
 
-        // 1. Kiểm tra quyền "Con tên lửa" trước khi làm bất cứ việc gì (Android 12+)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            if (alarmManager != null && !alarmManager.canScheduleExactAlarms()) {
-                //Chua cho phep dat bao thuc chinh xac -> Mo trang cai dat cua he thong de gat "Cho phep"
-                Intent intentSettings = new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
-                startActivity(intentSettings);
-                return; // Thoát ra để user bật xong mới quay lại set lịch
-            }
-        }
-
-        // 2. Thiết lập Intent gửi tới NotificationReceiver
-        Intent intentBroadcast = new Intent(getContext(), NotificationReceiver.class);
-        //Thiet lap requestCode cung la 100 de ghi de du lieu len gio phut cu
-        PendingIntent pIntent = PendingIntent.getBroadcast(getContext(), 100, intentBroadcast,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-        Calendar calendar = Calendar.getInstance();
-        calendar.set(Calendar.HOUR_OF_DAY, hour);
-        calendar.set(Calendar.MINUTE, minute);
-        calendar.set(Calendar.SECOND, 0);
-        //Neu gio chon da qua gio hien tai -> Cong them 1 ngay cho bao thuc vao gio nay ngay mai
-        if (calendar.getTimeInMillis() <= System.currentTimeMillis()) {
-            calendar.add(Calendar.DAY_OF_YEAR, 1);
-        }
-
-        // 3. Đặt báo thức chính xác cao
-        try {
-            if (alarmManager != null) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    // Ép nổ đúng giờ kể cả khi máy đang ngủ sâu (Doze Mode)
-                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), pIntent);
-                } else {
-                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), pIntent);
-                }
-            }
-        } catch (SecurityException e) {
-            // Phòng hờ trường hợp hiếm hoi bị thu hồi quyền đột ngột
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                Intent intentSettings = new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
-                startActivity(intentSettings);
-            }
-        }
-    }
-
-    private void cancelNotification() { //Hieu
-        AlarmManager alarmManager = (AlarmManager) getContext().getSystemService(Context.ALARM_SERVICE);
-        Intent intent = new Intent(getContext(), NotificationReceiver.class);
-        //Dung chinh ma 100 de he thong tim dung lenh bao thuc he thong
-        PendingIntent pIntent = PendingIntent.getBroadcast(getContext(), 100, intent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        if (alarmManager != null) {
-            alarmManager.cancel(pIntent); //Huy dat lich bao thuc he thong
-        }
-    }
 
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {

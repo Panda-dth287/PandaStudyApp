@@ -86,7 +86,6 @@ public class TopicAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> 
 
             tHolder.itemView.setOnLongClickListener(v -> {
                 if (longClickListener != null) {
-                    // Gọi đúng method isDefault() từ model
                     longClickListener.onTopicLongClick(topic.getTopicId(), topic.getTopicName(), topic.isDefault());
                 }
                 return true;
